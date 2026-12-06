@@ -63,4 +63,87 @@ function go(id){let p=D[id]||D.home;document.getElementById('crumb').textContent
 function mode(m){document.body.classList.toggle('mobile',m==='mobile');document.getElementById('web').classList.toggle('active',m==='web');document.getElementById('mob').classList.toggle('active',m==='mobile')}
 function toast(t){let x=document.getElementById('toast');if(!x){x=document.createElement('div');x.id='toast';x.style='position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#14213a;color:white;padding:12px 17px;border-radius:9px;z-index:10';document.body.append(x)}x.textContent=t;x.hidden=false;clearTimeout(window.t);window.t=setTimeout(()=>x.hidden=true,2500)}
 drawNav();go('home');
+</script>
+<style id="profitlens-redesign">
+:root{--nav:#173d3a;--blue:#256b62;--teal:#25a88f;--bg:#f5f7f3;--ink:#20342f;--muted:#788982;--line:#e6ece6}
+body{background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif}
+.side{background:#173d3a;box-shadow:none;width:250px;padding:23px 15px}
+.logo{font-size:24px;color:#fff}.logo i{color:#7ce0bd}
+.workspace{background:#24534d;border:1px solid #3c6a62;border-radius:12px;color:#e8f5ef;padding:13px}
+.group{color:#9bbcb1;font-size:9px;font-weight:700}
+.nav{color:#d2e2dc;font-size:12px;padding:11px 12px;border-radius:8px}
+.nav.active{background:#2d6259;box-shadow:inset 3px 0 #80e1bb;color:#fff}
+.nav:hover{background:#28554e}
+.main{background:var(--bg)}.top{height:64px;background:#fff;border-bottom:1px solid #e7ece7;box-shadow:none}
+.content{max-width:1450px;padding:27px 30px 50px}
+.head{display:flex;align-items:center;justify-content:space-between;margin:12px 0 22px}
+.head h1{font-size:27px;letter-spacing:-.8px;color:#1c3832;margin:0 0 5px}
+.desc{font-size:13px;color:#74857d;line-height:1.5}
+.btn{background:#247a6b;color:white;border:0;border-radius:8px;padding:11px 16px;box-shadow:0 3px 8px #1c5f5120;font-weight:700}
+.btn:hover{background:#185f53;transform:translateY(-1px)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{background:#fff;border:1px solid #e5ebe5;border-radius:12px;padding:16px;box-shadow:0 2px 8px #243c3008}
+.card:hover{transform:none;box-shadow:0 5px 16px #243c3010}
+.grid>.card:nth-child(1){border-top:3px solid #247a6b}.grid>.card:nth-child(2){border-top:3px solid #4d8bb9}.grid>.card:nth-child(3){border-top:3px solid #d99a43}.grid>.card:nth-child(4){border-top:3px solid #9a83c6}
+.label{font-size:11px;color:#77877e;font-weight:600}
+.value{font-size:26px;color:#203b34;margin:8px 0 3px}
+.hint{font-size:10px;color:#23856f;font-weight:600}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.filter{background:#fff;border:1px solid #e1e8e1;color:#52655b;border-radius:7px;padding:9px 11px;font-size:11px}
+.two{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:13px;margin-top:13px}
+.title{font-size:14px;color:#25453b;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th{text-align:left;padding:11px 9px;background:#f7f9f6;border-bottom:1px solid #e9eee8;color:#87958d;font-size:9px;letter-spacing:.5px}
+td{padding:13px 9px;border-bottom:1px solid #edf1ec;font-size:11px;color:#607168}
+td:first-child{font-weight:700;color:#29463c}
+.tag{display:inline-block;border-radius:20px;padding:5px 9px;background:#e7f4ee;color:#247b60;font-size:9px}
+.tag.warn{background:#fff2df;color:#a66a1d}
+.notice{margin:13px 0;background:#edf5f0;border:1px solid #dcebe1;border-left:3px solid #4a9b7e;border-radius:8px;padding:11px 14px;color:#5e7568;font-size:11px;line-height:1.5}
+.list div{padding:12px 0;border-bottom:1px solid #edf1ec;color:#355349;font-size:11px;line-height:1.5}
+.list small{display:block;color:#819087;font-size:10px;margin-top:3px}
+.foot{margin-top:14px;color:#96a39a;font-size:9px}
+.dashboard-extra{display:grid;grid-template-columns:1.5fr 1fr;gap:13px;margin-top:13px}
+.panel{background:white;border:1px solid #e5ebe5;border-radius:12px;padding:17px}
+.panel-title{font-size:13px;font-weight:700;color:#29463c;margin-bottom:4px}
+.panel-sub{font-size:10px;color:#8a9890}
+.chart{height:175px;margin-top:13px;width:100%}
+.action{display:flex;gap:10px;padding:13px 0;border-bottom:1px solid #edf1ec;align-items:flex-start}
+.action:last-child{border:0}.action-icon{width:29px;height:29px;border-radius:8px;background:#fff1df;color:#b97828;display:grid;place-items:center;flex:none}
+.action-icon.green{background:#e5f4ed;color:#25866c}.action b{font-size:11px;color:#2d4b40}.action small{display:block;color:#839188;font-size:10px;margin-top:4px;line-height:1.45}
+.progress{height:7px;background:#edf1ed;border-radius:9px;overflow:hidden;min-width:80px}.progress i{display:block;height:100%;background:#4a9d7f;border-radius:9px}
+@media(max-width:950px){.content{padding:22px 18px}.two,.dashboard-extra{grid-template-columns:1fr}}
+@media(max-width:680px){.side{display:none}.top{height:56px;padding:0 12px}.content{padding:18px 12px 86px}.head{align-items:flex-start;gap:12px}.head h1{font-size:22px}.desc{font-size:11px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card{padding:12px}.value{font-size:21px}.two,.dashboard-extra{grid-template-columns:1fr;gap:9px}.toolbar{margin:12px 0}.mobilebar{display:flex;background:#fff;border-top:1px solid #e3eae3;box-shadow:0 -3px 14px #243c300b}.mobilebar button{color:#65786e;font-size:10px}.mobilebar button.active{color:#197b68;font-weight:800}.notice{font-size:10px}}
+</style>
+<script id="profitlens-simple-ux">
+function go(id){
+ const p=D[id]||D.home;document.getElementById('crumb').textContent=p[0];
+ document.querySelectorAll('[data-id]').forEach(x=>x.classList.toggle('active',x.dataset.id===id));
+ const metrics=p.slice(2,6).map((m,i)=>'<div class="card"><div class="label">'+m[1]+'</div><div class="value">'+m[0]+'</div><div class="hint">'+m[2]+'</div></div>').join('');
+ const data=R[id]||[['Sample record 1048','Example details','Updated today','Ready','View'],['Sample record 1047','Example details','Yesterday','Review','Open'],['Sample record 1046','Example details','Dec 03','Ready','View']];
+ const heads=H[id]||['Record','Details','Updated','Status','Action'];
+ const table='<div class="card"><h3 class="title">'+p[5]+'</h3><div style="overflow:auto"><table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+data.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i===4?'<span class="tag '+(/High|Review|Low stock|Open|Candidate|Watch/.test(v)?'warn':'')+'">'+v+'</span>':v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>';
+ let note='Sample data only. Metrics are illustrative and must be replaced by validated business records.';
+ if(['payments','f4'].includes(id))note='Payments are recorded separately. An invoice is not proof that money was received or paid.';
+ if(['customers','f3'].includes(id))note='Only customers with a confirmed, stable identity are included. Unidentified sales are excluded.';
+ if(['staff','f5'].includes(id))note='Team insights require recorded staff, shifts and roles. Individual data is access-controlled.';
+ if(['cases','f8'].includes(id))note='Themes are identified only from feedback or complaint cases that have actually been recorded.';
+ if(['f1','f7'].includes(id))note='These are early-warning signals, not proof of wrongdoing. Open the source record before taking action.';
+ if(id==='f9')note='Reorder suggestions use item-level sales and stock records. You approve every suggested order.';
+ if(id==='home')note='Your quick view: what you earned, what changed, and what needs your attention. Select an item below to take action.';
+ const extra=id==='upload'?'<div class="dashboard-extra"><div class="panel"><div class="panel-title">Add your business records</div><div class="panel-sub">No manual data entry needed for every product.</div><div class="action"><div class="action-icon green">▧</div><div><b>Scan a bill with your phone</b><small>Take a clear photo of a purchase invoice or sales bill.</small></div><button class="btn" onclick="toast(\'Camera demo only\')">Scan</button></div><div class="action"><div class="action-icon">⇧</div><div><b>Upload files</b><small>PDF, photo, Excel or CSV. Upload a monthly batch together.</small></div><button class="btn" onclick="toast(\'File upload demo only\')">Choose</button></div></div><div class="panel"><div class="panel-title">What happens next?</div><div class="list"><div>1. We read your bills<small>AI extracts the details.</small></div><div>2. You check anything unclear<small>We ask only when something needs your attention.</small></div><div>3. Your dashboard updates<small>Approved records power your insights.</small></div></div></div></div>':
+ id==='f10'?'<div class="panel" style="margin-top:13px"><div class="panel-title">Ask ProfitLens in plain language</div><div class="panel-sub">No reports or formulas to learn.</div><div style="display:flex;gap:8px;margin-top:13px;flex-wrap:wrap"><input id="askq" class="filter" style="flex:1;min-width:200px" placeholder="Example: Which items are reducing my profit?"><button class="btn" onclick="toast(\'Demo answer: LED panel margin fell 4.2 points. Open the linked supplier invoice to verify.\')">Ask</button></div><div style="margin-top:12px;font-size:10px;color:#718278">Try: “What should I reorder?” · “Which supplier increased prices?” · “Where did expenses rise?”</div></div>':'';
+ let rightTitle=id==='home'?'Your next best actions':id==='f1'||id==='f7'?'Why this was flagged':id==='f9'?'Suggested next steps':'What this means';
+ let rightItems=id==='home'?[['!','Review 4 records','A few uploaded documents need your confirmation.','review'],['↗','Check supplier price rises','6 matched products show a price change.','f2'],['▣','Prevent a stockout','USB-C cable has about 8 days of stock.','f9']]:
+ id==='f1'||id==='f7'?[['₹','Estimated impact','Potential impact is calculated from available records.'],['▤','See the source','Compare original bills and the previous period.'],['✓','Confirm before action','Mark as valid, explain, or dismiss the signal.']]:
+ id==='f9'?[['1','Review suggested quantity','Check stock, lead time and expected demand.'],['2','Choose supplier','Compare confirmed price and delivery history.'],['3','Approve order','Nothing is purchased automatically.']]:
+ [['✓','See the source record','Open the document or transaction behind this result.'],['↗','Compare with last period','Understand whether the change is meaningful.'],['→','Take the next step','Review, export or assign an action.']];
+ const right='<div class="panel"><div class="panel-title">'+rightTitle+'</div><div class="panel-sub">Plain-language guidance. No training required.</div>'+rightItems.map((a,i)=>'<div class="action"><div class="action-icon '+(i===1?'green':'')+'">'+a[0]+'</div><div><b>'+a[1]+'</b><small>'+a[2]+'</small></div>'+(a[3]?'<button class="filter" onclick="go(\''+a[3]+'\')">Open →</button>':'')+'</div>').join('')+'</div>';
+ let mainContent='';
+ if(id==='home')mainContent='<div class="dashboard-extra"><div class="panel"><div class="panel-title">Sales over the last 30 days</div><div class="panel-sub">See whether sales are moving up or down.</div><div class="chart"><svg viewBox="0 0 650 175" preserveAspectRatio="none" width="100%" height="100%"><g stroke="#edf1ed"><path d="M0 25H650M0 70H650M0 115H650M0 160H650"/></g><path d="M0 130 C45 120 55 140 100 110 S160 120 205 88 S270 110 310 77 S370 89 415 60 S470 75 520 42 S590 55 650 24 L650 160 L0 160Z" fill="#dcefe6"/><path d="M0 130 C45 120 55 140 100 110 S160 120 205 88 S270 110 310 77 S370 89 415 60 S470 75 520 42 S590 55 650 24" fill="none" stroke="#27856f" stroke-width="3" stroke-linecap="round"/></svg></div><div style="font-size:10px;color:#84948a">Sales are up 8.4% compared with the previous 30 days.</div></div><div class="panel"><div class="panel-title">Your next best actions</div><div class="panel-sub">Three useful things to look at first.</div>'+rightItems.map(a=>'<div class="action"><div class="action-icon green">'+a[0]+'</div><div><b>'+a[1]+'</b><small>'+a[2]+'</small></div>'+(a[3]?'<button class="filter" onclick="go(\''+a[3]+'\')">Open →</button>':'')+'</div>').join('')+'</div></div>';
+ else mainContent='<div class="two">'+table+right+'</div>';
+ const readiness=id==='home'?'<div class="panel" style="margin-top:13px"><div class="panel-title">How complete is your business picture?</div><div class="panel-sub">ProfitLens tells you when a number is based on incomplete information.</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:15px"><div><div style="display:flex;justify-content:space-between;font-size:10px"><b>Sales records</b><b>92%</b></div><div class="progress"><i style="width:92%"></i></div></div><div><div style="display:flex;justify-content:space-between;font-size:10px"><b>Product costs</b><b>82%</b></div><div class="progress"><i style="width:82%"></i></div></div><div><div style="display:flex;justify-content:space-between;font-size:10px"><b>Expense records</b><b>76%</b></div><div class="progress"><i style="width:76%"></i></div></div></div></div>':'';
+ document.getElementById('view').innerHTML='<div class="label" style="color:#247a6b;font-weight:800;letter-spacing:1px">YOUR BUSINESS AT A GLANCE</div><div class="head"><div><h1>'+p[0]+'</h1><div class="desc">'+p[1]+'</div></div><button class="btn" onclick="toast(\'Prototype preview only — no live records changed\')">'+(id==='upload'?'＋ Add records':id==='home'?'View business report':'＋ Add new')+'</button></div><div class="grid">'+metrics+'</div><div class="toolbar"><button class="filter">Last 30 days ▾</button><button class="filter">All locations ▾</button><button class="filter">All categories ▾</button></div>'+mainContent+extra+readiness+'<div class="notice">'+note+'</div><div class="foot">SAMPLE WORKSPACE · Illustrative values only · ProfitLens P1 prototype</div>';
+ if(innerWidth<680)scrollTo(0,0);
+}
+drawNav();go('home');
 </script></body></html>
