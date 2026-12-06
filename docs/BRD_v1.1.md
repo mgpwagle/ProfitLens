@@ -286,3 +286,141 @@ See `docs/IMPLEMENTATION_PLAN_v1.1.md` for phase-by-phase implementation, depend
 
 ## 18. Design-first approval gate
 **No production coding until the complete clickable prototype has been reviewed and explicitly approved.** Prototype all ten feature workspaces, enabling workflows, empty/partial-data states, exception handling, mobile capture and responsive dashboard using clearly labelled sample data. Product owner approval is required before architecture implementation begins.
+
+
+---
+
+# 19. Feature-based subscription plans and access control
+
+## 19.1 Commercial principle
+ProfitLens is a modular subscription product. Each of the ten Intelligence tabs is a named feature. Customers receive access according to their active plan; higher plans unlock additional intelligence features. The feature catalogue should be visible to every user so they can understand what is available, but a locked feature must never pretend to be active.
+
+Core business records are the foundation of the product. Plan restrictions must not prevent customers from viewing, correcting, exporting or deleting their own uploaded records and historical business data.
+
+## 19.2 Proposed plan structure
+The names and packaging below are a proposal for product review. Prices, quotas and final commercial terms are not approved yet.
+
+| Feature / capability | Free Preview | Starter | Growth | Pro | Business |
+|---|---|---|---|---|---|
+| Workspace, business profile and basic dashboard | Yes | Yes | Yes | Yes | Yes |
+| Upload, review and core records | Limited quota | Yes | Yes | Yes | Yes |
+| Purchases, sales, expenses and inventory ledger | Trial/limited | Yes | Yes | Yes | Yes |
+| F1 AI Profit Leakage Detector | Preview | Locked | Yes | Yes | Yes |
+| F2 Supplier Price Intelligence | Preview | Yes | Yes | Yes | Yes |
+| F3 Customer Retention Analysis | Preview | Locked | Yes | Yes | Yes |
+| F4 Cash-Flow Analysis | Preview | Locked | Yes | Yes | Yes |
+| F5 Employee Productivity Analysis | Preview | Locked | Locked | Locked/optional add-on | Yes |
+| F6 Product Profitability Analysis | Preview | Yes | Yes | Yes | Yes |
+| F7 Expense Leak Detector | Preview | Basic | Advanced | Advanced | Advanced |
+| F8 Customer Complaint Analysis | Preview | Locked | Locked | Locked/optional add-on | Yes |
+| F9 Smart Purchasing Assistant | Preview | Locked | Yes | Yes | Yes |
+| F10 AI Business Decision Assistant | Example only | Locked | Limited | Full | Full |
+| Advanced reports, team roles and locations | Basic | Standard | Expanded | Advanced | Configurable |
+
+**Packaging rationale**
+- **Free Preview:** Lets a prospective customer experience the workflow with limited processing and clearly marked sample/preview insights.
+- **Starter:** Core records plus essential product, supplier and expense visibility for a small owner-operated business.
+- **Growth:** Adds active operational intelligence: leakage, retention, cash-flow and smart purchasing.
+- **Pro:** Adds broader decision support, deeper analysis and advanced reporting.
+- **Business:** Adds people and complaint intelligence, expanded governance and configurable multi-user/multi-location capability.
+
+Employee productivity and complaint analysis depend on explicit staff/shift and complaint data. Their presence in the Business plan does not mean those metrics can be generated without those inputs.
+
+## 19.3 Feature catalogue and entitlement keys
+Use stable, non-display feature keys so names and plan packaging can change without rewriting business logic:
+
+| Key | Display name | Minimum proposed plan |
+|---|---|---|
+| `profit_leakage` | AI Profit Leakage Detector | Growth |
+| `supplier_intelligence` | Supplier Price Intelligence | Starter |
+| `customer_retention` | Customer Retention Analysis | Growth |
+| `cash_flow` | Cash-Flow Analysis | Growth |
+| `employee_productivity` | Employee Productivity Analysis | Business |
+| `product_profitability` | Product Profitability Analysis | Starter |
+| `expense_leak` | Expense Leak Detector | Starter (basic); Growth (advanced) |
+| `complaint_analysis` | Customer Complaint Analysis | Business |
+| `smart_purchasing` | Smart Purchasing Assistant | Growth |
+| `decision_assistant` | AI Business Decision Assistant | Pro (limited from Growth) |
+
+Plan-to-feature mapping must be data/configuration driven, versioned and editable by an authorized administrator. Do not hard-code plan names or feature checks throughout the React, Flutter or Laravel codebase.
+
+## 19.4 Navigation and locked-tab experience
+- Show all ten Intelligence tabs consistently on web and Android so customers can discover the full product.
+- An included feature opens its working dashboard.
+- A feature not included in the current plan opens a **locked feature preview page**, not a blank page, error or disabled dead-end tab.
+- Locked tabs display a lock icon and a concise “Included in Growth/Pro/Business” badge.
+- The preview page explains the feature's purpose, example business value, required source data, minimum plan and upgrade action.
+- Preview numbers must be clearly labelled as illustrative sample data; never mix them with the customer's live business data.
+- If the plan includes a feature but its data prerequisites are missing, show “Needs setup” or “Not enough data”, explain exactly what is missing and provide a route to upload/configure it. Do not show a paywall for a feature the customer already owns.
+- If a recommendation points to a locked feature, show the same preview and upgrade route.
+- The upgrade prompt should be contextual and respectful; it must not block uploads, review/correction, record posting, exports or access to core records.
+
+## 19.5 Subscription lifecycle and entitlements
+Required subscription states: `trial`, `active`, `past_due`, `grace_period`, `cancelled_at_period_end`, `expired`, `suspended`.
+
+Requirements:
+1. Every workspace has an authoritative subscription record and a set of feature entitlements.
+2. The server determines access from the workspace subscription, plan version, add-ons (if introduced) and entitlement state. Never trust a plan value sent by the client.
+3. Check entitlements on every protected API endpoint and background job. Hiding a tab in the UI is not access control.
+4. A payment-success redirect from the browser is not sufficient to unlock features. Verify signed payment-provider webhooks and reconcile provider status.
+5. Webhook handling must be idempotent and auditable.
+6. Support configurable grace periods and retry policy. Exact durations are an open commercial decision.
+7. On expiry/downgrade, preserve source records and historical insight results. Features not included in the new plan become read-only/locked after the disclosed grace period; do not delete customer data.
+8. A successful upgrade unlocks entitled features without reinstalling the app or re-uploading existing records.
+9. Feature usage quotas must be checked before billable OCR/AI processing starts. Show usage and limits to the owner.
+10. Keep plan versions so changes to future plan packaging do not silently change existing customer terms.
+11. Support an audited support override with actor, reason, expiry and affected workspace.
+12. Provide data export and deletion regardless of subscription status, subject to applicable legal retention requirements.
+
+## 19.6 Billing and plan-management screens
+Add **Settings → Plan & Billing** with:
+- Current plan, status, renewal date and next billing amount (when approved).
+- Included and locked feature list.
+- Usage counters and limits (uploads, pages, AI processing, users and locations where applicable).
+- Side-by-side plan comparison and contextual upgrade/downgrade action.
+- Payment history and invoice/receipt access.
+- Cancellation, renewal and payment-status messaging.
+- Clear explanation of what changes on downgrade, expiry or cancellation.
+
+Support/admin view should show workspace, plan/version, entitlements, usage, payment reconciliation state and audited overrides.
+
+## 19.7 Additional data model
+Add these entities to the architecture/schema design:
+- `Plan`, `PlanVersion`, `Feature`, `PlanFeature`
+- `Subscription`, `SubscriptionEvent`, `Entitlement`
+- `UsageEvent`, `UsageLimit`, `PaymentEvent`, `BillingInvoice`
+- `FeatureAccessAudit`, `GracePeriod`
+- `AddOn` and `SubscriptionAddOn` reserved for a later individual-feature purchase option.
+
+Keep billing-provider integration behind an adapter. The payment provider is not selected in this BRD.
+
+## 19.8 Acceptance criteria for plan-based access
+- All ten feature tabs are visible and navigable in the approved web/mobile prototype.
+- A feature included in the active plan opens its workspace.
+- A feature excluded from the plan opens an informative locked preview with minimum plan and upgrade route.
+- A plan-included feature with missing data shows a data-readiness state, not an upgrade prompt.
+- Backend denies protected API access when the entitlement is absent, even if the client manually calls the endpoint.
+- Verified payment updates subscription/entitlement state; a client-side success message alone cannot unlock a feature.
+- Downgrade/expiry preserves customer records and historical results and applies the disclosed read-only/locked policy.
+- Usage limits are visible and enforced before paid processing starts.
+- Subscription and entitlement changes are recorded in an audit history.
+- Customers can export their own business records even if their plan has expired.
+
+## 20. Commercial decisions requiring owner approval
+Do not implement live billing or advertise final plan prices until the product owner approves:
+1. Final plan names and monthly/annual prices.
+2. Free preview duration and upload, page and AI quotas.
+3. Whether individual intelligence features can be bought as add-ons, or only through plan upgrades.
+4. Seat and location limits for each plan.
+5. Grace period, payment retry, cancellation and downgrade policy.
+6. Refund policy, tax treatment and billing provider.
+7. Whether F5 and F8 are included in the first paid Business release or remain a later release.
+
+**Status:** The plan matrix is a proposed packaging model for prototype and product review. Pricing and legal/commercial terms remain unapproved.
+
+## 21. Updated delivery gates
+- **P1 UX prototype:** Add locked/unlocked states for every feature, plan comparison, feature preview and Plan & Billing screen. Demonstrate the same behaviour on web and mobile using sample subscription states. Every tab must work.
+- **P2 architecture:** Design tenant-scoped plan, plan-version, feature, subscription, entitlement, usage and audit schema.
+- **P3 foundation:** Implement server-side entitlement middleware and a testable mock subscription provider before connecting real payments.
+- **Billing release:** Integrate the selected payment provider only after plan names, prices, quotas, cancellation and tax rules are approved.
+- **Production gate:** Run tests proving both allowed and denied feature access, payment webhook idempotency, downgrade preservation and export access.
