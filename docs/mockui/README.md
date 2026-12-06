@@ -1,24 +1,21 @@
-# ProfitLens Mock UI
+# ProfitLens P1 — Responsive Clickable UI Prototype
 
-## Dashboard mockup
+Open [index.html](./index.html) in a modern browser. No build tools, backend or credentials are required.
 
-- `dashboard.svg` — scalable dashboard design mockup.
-- The dashboard shows a sample retail workspace for Ravi Stores.
-- All displayed values and alerts are illustrative sample data, not live business records.
+## Preview modes
+Use the Web / Mobile switch in the top bar. Web mode shows the desktop navigation and dashboard. Mobile mode presents a narrow phone-like layout with a bottom navigation bar. The layout also responds to actual narrow browser widths.
 
-## Design notes
+## Coverage
+- Workspace: overview, business setup, upload centre, review & validation.
+- Records: product catalogue, suppliers, customers, purchases, sales, inventory ledger, expenses, cash/payments, employees/shifts, complaints.
+- Intelligence: all ten BRD v1.1 feature workspaces.
+- Control: alerts/approvals, reports/exports, audit history, settings/access.
 
-This is the first visual direction for the ProfitLens owner dashboard:
-- Left navigation for Overview, Upload Centre, Sales, Purchases, Inventory, Profit Intelligence, Suppliers, Expenses and Smart Purchasing.
-- Daily KPI cards for sales, estimated gross profit, inventory value and low-stock count.
-- Sales and gross-profit trend panel.
-- Evidence-led insight cards for supplier price changes, margin opportunities and reorder reminders.
-- Product performance and stock-to-watch tables.
+## Prototype notes
+- All data is illustrative sample data.
+- Buttons show demo feedback only. No records are saved and no backend/API is connected.
+- This is a navigation/layout prototype for P1 review, not production software or final approval.
+- Screen-specific flows, edge states, visual polish and accessibility should be iterated with product-owner feedback.
 
-## Important data-quality labels
-
-The prototype uses the phrase **estimated gross profit**. In the actual product, ProfitLens must distinguish verified, calculated and estimated values based on the completeness of uploaded records. Aggregate-only daily sales summaries must not be used to invent item-level stock deductions.
-
-## Status
-
-P1 visual exploration only. This is not production UI and is not connected to a backend. Review and approval are required before production implementation.
+## Important product guardrails represented
+Invoice != payment; aggregate Z reports do not create item-level stock movements; customer retention needs stable IDs; employee analysis needs explicit staff/shift attribution; complaint insights require recorded cases; leakage alerts are not proof of misconduct; reorder suggestions require owner approval; the decision assistant must ground answers in authorized evidence.
