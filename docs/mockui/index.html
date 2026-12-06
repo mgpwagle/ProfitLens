@@ -146,4 +146,48 @@ function go(id){
  if(innerWidth<680)scrollTo(0,0);
 }
 drawNav();go('home');
-</script></body></html>
+</script>
+<style id="profitlens-metal-glass">
+:root{--glass-border:rgba(255,255,255,.78);--metal-shadow:0 12px 34px rgba(31,64,55,.09);--good:#16866c;--watch:#d28a32;--risk:#cf5b65;--info:#6484c5}
+body{background:radial-gradient(ellipse at 80% 0%,#e9f4ef 0%,transparent 36%),linear-gradient(135deg,#f4f7f4,#edf2f0 55%,#f7f7f3)}
+.side{background:linear-gradient(155deg,#102f2d,#1c4a42 58%,#173b38);box-shadow:8px 0 32px #163e351c}
+.top{background:rgba(255,255,255,.74);backdrop-filter:blur(22px);border-bottom:1px solid rgba(255,255,255,.9)}
+.card,.panel{background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(246,250,247,.83));border:1px solid var(--glass-border);box-shadow:var(--metal-shadow),inset 0 1px 0 #fff;backdrop-filter:blur(18px);border-radius:15px}
+.grid>.card{position:relative;overflow:hidden}
+.grid>.card:after{content:"";position:absolute;right:-24px;top:-30px;width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,#ffffffaa,#dfeee8aa);filter:blur(1px);pointer-events:none}
+.grid>.card:nth-child(1){border-top:3px solid #249477}.grid>.card:nth-child(2){border-top:3px solid #6c94c5}.grid>.card:nth-child(3){border-top:3px solid #dda04d}.grid>.card:nth-child(4){border-top:3px solid #9a83c6}
+.value{letter-spacing:-1px}.hint{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border-radius:20px;background:#e8f5ee;color:#16866c}
+.toolbar .filter{background:#ffffffb8;backdrop-filter:blur(12px)}
+.btn{background:linear-gradient(135deg,#278873,#175f54);box-shadow:0 7px 18px #1a766222;border:1px solid #ffffff55}
+.notice{background:linear-gradient(110deg,#eaf4ef,#eef2fa);border:1px solid #dfeae4;border-left:3px solid #4d9b7e}
+.tag.warn{background:#fff0dc;color:#a96c1f}.tag.risk{background:#fde9e9;color:#b64d57}.tag.good{background:#e4f4ec;color:#18785f}
+.trend-panel{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(210px,.7fr);gap:14px;margin:14px 0}
+.trend-chart{height:190px;width:100%;display:block;margin-top:8px}
+.trend-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:10px;color:#718278;margin-top:4px}
+.legend-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.trend-kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.trend-kpi{border:1px solid #e8eee9;background:linear-gradient(145deg,#fff,#f1f6f2);border-radius:10px;padding:11px}
+.trend-kpi b{display:block;font:800 18px Manrope;color:#24463a}.trend-kpi small{font-size:9px;color:#7d8d83}
+.trend-insight{padding:12px;border-radius:10px;background:linear-gradient(130deg,#e7f4ed,#f3f7f3);font-size:10px;color:#557166;line-height:1.55;margin-top:12px}
+.trend-insight.attention{background:linear-gradient(130deg,#fff1df,#fff8ef);color:#986a2d}
+@media(max-width:680px){.trend-panel{grid-template-columns:1fr;gap:9px}.trend-chart{height:160px}.trend-kpis{gap:7px}}
+</style>
+<script id="profitlens-trend-graphs">
+const profitLensOriginalGo=go;
+function go(id){
+ profitLensOriginalGo(id);
+ const view=document.getElementById('view');
+ if(!view||view.querySelector('.trend-panel'))return;
+ const p=D[id]||D.home;
+ const trendTitles={home:'Sales growth trend',f1:'Profit leakage signals over time',f2:'Supplier price movement',f3:'Repeat customer trend',f4:'Cash movement trend',f5:'Team activity trend',f6:'Product gross profit trend',f7:'Expense movement trend',f8:'Customer complaint trend',f9:'Stock cover trend',f10:'Business performance signals',sales:'Sales trend',purchases:'Purchase value trend',stock:'Inventory value trend',expenses:'Expense trend',payments:'Recorded cash movement',customers:'Customer activity trend'};
+ const title=trendTitles[id]||p[0]+' · 30-day trend';
+ const warning=['f1','f7','f8','f4'].includes(id);
+ const chart='<div class="panel"><div class="panel-title">'+title+'</div><div class="panel-sub">Illustrative weekly pattern · sample workspace data</div><svg class="trend-chart" viewBox="0 0 720 190" preserveAspectRatio="none" role="img" aria-label="Illustrative trend line chart"><defs><linearGradient id="plArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#36a486" stop-opacity=".25"/><stop offset="100%" stop-color="#36a486" stop-opacity="0"/></linearGradient><linearGradient id="plMetal" x1="0" x2="1"><stop offset="0%" stop-color="#318d78"/><stop offset="100%" stop-color="#6d9fc5"/></linearGradient></defs><g stroke="#e9efea" stroke-width="1"><path d="M38 24H700M38 64H700M38 104H700M38 144H700"/></g><g fill="#89988f" font-size="10"><text x="38" y="177">Week 1</text><text x="205" y="177">Week 2</text><text x="370" y="177">Week 3</text><text x="535" y="177">Week 4</text></g><path d="M38 135 C95 128 112 112 160 119 S245 94 280 101 S365 76 410 85 S500 52 535 62 S640 34 700 27 L700 150 L38 150Z" fill="url(#plArea)"/><path d="M38 135 C95 128 112 112 160 119 S245 94 280 101 S365 76 410 85 S500 52 535 62 S640 34 700 27" fill="none" stroke="url(#plMetal)" stroke-width="4" stroke-linecap="round"/><path d="M38 145 C100 142 120 139 160 140 S245 131 280 134 S365 126 410 129 S500 118 535 121 S640 112 700 108" fill="none" stroke="#d99a48" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round"/><g fill="#fff" stroke="#27866f" stroke-width="3"><circle cx="160" cy="119" r="4"/><circle cx="280" cy="101" r="4"/><circle cx="410" cy="85" r="4"/><circle cx="535" cy="62" r="4"/><circle cx="700" cy="27" r="4"/></g></svg><div class="trend-legend"><span><i class="legend-dot" style="background:#318d78"></i>Current period</span><span><i class="legend-dot" style="background:#d99a48"></i>Previous period</span><span>↑ Directional improvement shown for demo</span></div></div>';
+ const insight='<div class="panel"><div class="panel-title">'+(warning?'Needs attention':'What changed?')+'</div><div class="panel-sub">A quick read without digging through reports</div><div class="trend-kpis"><div class="trend-kpi"><b>'+(warning?'−2.4%':'+8.4%')+'</b><small>Change vs previous period</small></div><div class="trend-kpi"><b>'+(warning?'3':'5')+'</b><small>'+(warning?'Items to review':'Positive signals')+'</small></div></div><div class="trend-insight '+(warning?'attention':'')+'">'+(warning?'Amber highlights show a possible issue. Open the evidence and confirm before acting.':'Green highlights show a positive direction. Check the source records and compare like-for-like periods.')+'</div></div>';
+ const wrapper=document.createElement('div');wrapper.className='trend-panel';wrapper.innerHTML=chart+insight;
+ const metricGrid=view.querySelector('.grid');
+ if(metricGrid)metricGrid.insertAdjacentElement('afterend',wrapper);
+}
+go('home');
+</script>
+</body></html>
