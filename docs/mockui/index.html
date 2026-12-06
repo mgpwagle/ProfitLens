@@ -173,8 +173,8 @@ body{background:radial-gradient(ellipse at 80% 0%,#e9f4ef 0%,transparent 36%),li
 @media(max-width:680px){.trend-panel{grid-template-columns:1fr;gap:9px}.trend-chart{height:160px}.trend-kpis{gap:7px}}
 </style>
 <script id="profitlens-trend-graphs">
-const profitLensOriginalGo=go;
-function go(id){
+const profitLensOriginalGo=window.go;
+function goWithTrend(id){
  profitLensOriginalGo(id);
  const view=document.getElementById('view');
  if(!view||view.querySelector('.trend-panel'))return;
@@ -188,6 +188,7 @@ function go(id){
  const metricGrid=view.querySelector('.grid');
  if(metricGrid)metricGrid.insertAdjacentElement('afterend',wrapper);
 }
-go('home');
+window.go=goWithTrend;
+window.go('home');
 </script>
 </body></html>
