@@ -1,0 +1,46 @@
+# ProfitLens
+
+AI-assisted business intelligence for independent small businesses.
+
+ProfitLens turns the business records owners already have—purchase invoices, sales bills, expense records, stock files and payment records—into explainable business insights and practical next actions.
+
+## Product workflow
+
+Capture/upload → extract → validate → owner review → post approved records → calculate → analyse → recommend → owner decides.
+
+## Repository layout
+
+- `apps/web` — React web dashboard.
+- `apps/mobile` — Flutter Android application.
+- `services/api` — Laravel REST API.
+- `database` — database documentation, schema and seed assets.
+- `infra` — Docker and local development infrastructure.
+- `docs` — BRD, project plans, architecture and API documentation.
+- `tests` — contract, integration and end-to-end test plans.
+- `scripts` — developer and maintenance scripts.
+
+## Current status
+
+This repository is in the product-design and P1 clickable-prototype stage. The folders are an implementation scaffold; production application code, database migrations, integrations and live billing have not yet been implemented.
+
+Start with [SETUP.md](./SETUP.md), then review [BRD v1.1](./docs/BRD_v1.1.md) and the [P1 mock UI](./docs/mockui/README.md).
+
+## Technology baseline
+
+- Web: React + Vite
+- Android: Flutter
+- API: PHP 8.3+ / Laravel
+- Database: MySQL 8
+- API style: REST / JSON
+- Authentication baseline: Laravel Sanctum, subject to security review
+- Background processing: Laravel Queue
+- Local infrastructure: Docker
+
+## Product guardrails
+
+- AI/OCR extracts and assists; deterministic backend rules validate and calculate financial and inventory records.
+- An invoice is not proof of payment.
+- Aggregate daily Z reports reconcile totals; they do not create item-level stock movements.
+- Ambiguous extraction results require human review before posting.
+- Insights must disclose source coverage, assumptions and confidence.
+- Recommendations never execute purchases, payments, staff actions or price changes automatically.
