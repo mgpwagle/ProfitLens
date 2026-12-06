@@ -3,6 +3,40 @@
 @media(max-width:950px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
 @media(max-width:680px){.side{display:none}.main{margin:0}.top{padding:0 14px}.content{padding:18px 13px 80px}.head{display:block}.head h1{font-size:22px}.head .btn{margin-top:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card{padding:12px}.value{font-size:21px}.two{grid-template-columns:1fr}.mobilebar{display:flex;position:fixed;bottom:0;left:0;width:100%;background:white;border-top:1px solid var(--line);justify-content:space-around;padding:10px 2px;z-index:5}.mobilebar button{border:0;background:none;color:#6d7b91;font-size:10px}.mobilebar button.active{color:var(--blue);font-weight:800}}
 body.mobile .side{display:none}body.mobile .main{margin:0}body.mobile .content{max-width:430px;background:white;border:8px solid #182338;border-radius:28px;margin:18px auto 30px;min-height:790px;padding:17px 13px 90px}body.mobile .top{max-width:430px;margin:auto;border-radius:18px 18px 0 0}body.mobile .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}body.mobile .two{grid-template-columns:1fr}body.mobile .head{display:block}body.mobile .head .btn{margin-top:12px}body.mobile .mobilebar{width:min(400px,calc(100% - 50px));left:50%;transform:translateX(-50%);bottom:12px;border:1px solid var(--line);border-radius:0 0 20px 20px}
+
+/* ProfitLens visual refresh v2 — premium glass / confident business aesthetic */
+:root{--nav:#101b35;--blue:#3867f5;--bg:#edf2fb;--line:rgba(255,255,255,.62);--muted:#66758f}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 8% 0%,#dce8ff 0,transparent 34%),radial-gradient(ellipse at 92% 12%,#d8f5ee 0,transparent 30%),linear-gradient(135deg,#f4f7fc,#eaf0fa 55%,#f7f9fd);color:#17243b;letter-spacing:.05px}
+.side{background:linear-gradient(160deg,rgba(15,27,54,.97),rgba(22,42,77,.94));border-right:1px solid rgba(255,255,255,.12);box-shadow:12px 0 40px rgba(24,43,79,.12);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.logo{font-size:24px;letter-spacing:-.8px;padding:5px 12px 22px}.logo i{color:#5ee3c0}
+.workspace{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);border-radius:14px;padding:14px}
+.nav{padding:10px 13px;border-radius:10px;transition:background .18s ease,transform .18s ease}.nav:hover{background:rgba(255,255,255,.1);transform:translateX(2px)}.nav.active{background:linear-gradient(100deg,rgba(67,112,245,.38),rgba(69,218,190,.12));box-shadow:inset 3px 0 #66e3c5;color:#fff}
+.main{min-height:100vh}
+.top{background:rgba(255,255,255,.72);border-bottom:1px solid rgba(255,255,255,.8);box-shadow:0 5px 24px rgba(31,53,92,.045);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.content{padding:30px 30px 42px}
+.head{margin:10px 0 24px}.head h1{font-size:29px;letter-spacing:-.9px;font-weight:850;color:#14233e}.desc{font-size:13px;color:#687895}
+.btn{background:linear-gradient(115deg,#315ee8,#547efb);border-radius:11px;padding:11px 17px;box-shadow:0 8px 18px rgba(56,103,245,.22);transition:transform .18s ease,box-shadow .18s ease}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(56,103,245,.3)}
+.grid{gap:15px}
+.card{background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,255,255,.62));border:1px solid rgba(255,255,255,.92);border-radius:17px;padding:19px;box-shadow:0 10px 30px rgba(35,55,92,.07),inset 0 1px rgba(255,255,255,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .2s ease,box-shadow .2s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(35,55,92,.11),inset 0 1px rgba(255,255,255,.95)}
+.label{font-size:11px;font-weight:700;letter-spacing:.35px;color:#73819a}.value{font-size:27px;letter-spacing:-.8px;color:#152644}.hint{font-weight:700}
+.two .card{min-height:190px}
+.title{font-size:14px;color:#1b2b49}
+.filter{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);border-radius:10px;box-shadow:0 3px 12px rgba(31,53,92,.04)}
+.mode{background:rgba(225,232,245,.72);border:1px solid rgba(255,255,255,.85);border-radius:11px}.mode button{border-radius:8px}.mode button.active{box-shadow:0 2px 8px rgba(32,51,88,.1)}
+.notice{background:linear-gradient(110deg,rgba(232,241,255,.9),rgba(236,250,247,.86));border:1px solid rgba(255,255,255,.95);border-radius:13px;box-shadow:0 5px 18px rgba(37,75,125,.045)}
+.tag{font-weight:750;padding:5px 9px}
+table{border-spacing:0}th{color:#7c8aa3}td{color:#53627a}
+.list div{border-bottom:1px solid rgba(120,140,175,.13)}
+.foot{color:#8491a8}
+.mobilebar{background:rgba(255,255,255,.88);border-top:1px solid rgba(255,255,255,.95);box-shadow:0 -8px 28px rgba(31,53,92,.08);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+@media(max-width:680px){.content{padding:21px 13px 88px}.head h1{font-size:23px}.card{border-radius:14px;padding:13px}.value{font-size:22px}.top{height:58px}.side{display:none}}
+body.mobile .content{background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(245,248,255,.9));border:8px solid #17243d;box-shadow:0 24px 70px rgba(18,34,65,.2);border-radius:30px}
+body.mobile .top{background:rgba(255,255,255,.8)}
+body.mobile .mobilebar{background:rgba(255,255,255,.94);box-shadow:0 8px 30px rgba(18,34,65,.14)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
 </style></head><body><aside class="side"><div class="logo">profit<i>lens</i> ✳</div><div class="workspace"><b>Northstar Retail</b>Sample workspace · INR ₹</div><div id="nav"></div></aside><main class="main"><header class="top"><span class="muted">Workspace / <b id="crumb">Overview</b></span><div style="display:flex;align-items:center;gap:12px"><span class="filter">Last 30 days ▾</span><div class="mode"><button id="web" class="active" onclick="mode('web')">Web</button><button id="mob" onclick="mode('mobile')">Mobile</button></div><b>NW</b></div></header><section class="content" id="view"></section><nav class="mobilebar" id="mb"></nav></main><script>
 const groups=[['WORKSPACE',[['home','Overview'],['setup','Business setup'],['upload','Upload centre'],['review','Review & validation']]],['RECORDS',[['products','Product catalogue'],['suppliers','Suppliers'],['customers','Customers'],['purchases','Purchases'],['sales','Sales'],['stock','Inventory ledger'],['expenses','Expenses'],['payments','Cash & payments'],['staff','Employees & shifts'],['cases','Complaints']]],['INTELLIGENCE',[['f1','AI Profit Leakage Detector'],['f2','Supplier Price Intelligence'],['f3','Customer Retention Analysis'],['f4','Cash-Flow Analysis'],['f5','Employee Productivity Analysis'],['f6','Product Profitability Analysis'],['f7','Expense Leak Detector'],['f8','Customer Complaint Analysis'],['f9','Smart Purchasing Assistant'],['f10','AI Business Decision Assistant']]],['CONTROL',[['alerts','Alerts & approvals'],['reports','Reports & exports'],['audit','Audit history'],['settings','Settings & access']]]];
 const D={
