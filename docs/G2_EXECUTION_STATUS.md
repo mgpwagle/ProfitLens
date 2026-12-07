@@ -62,3 +62,15 @@ Review report: [G2 Ten-Role Architecture Review](reviews/G2_TEN_ROLE_ARCHITECTUR
 Review method: ten role-specific AI-assisted simulated reviewer lenses over the repository documents. They were not ten separately deployed agents or independent human reviewers.
 Outcome: CONDITIONAL FAIL. Scorecard: 0 PASS, 5 CONDITIONAL FAIL, 5 FAIL. Critical blockers include accounting/ledger policy, implementable ERD and tenant constraints, duplicate document model, sale fulfilment semantics, RBAC/authorization matrix, authentication/session design, privacy/data lifecycle and precise API command contracts.
 G2 remains IN PROGRESS. P0/P1 remediation is required; independent human architecture, security and accounting reviews remain necessary. G3 implementation remains blocked.
+
+## G2 remediation round 1 — 7 December 2026
+
+Created:
+- docs/architecture/G2_REMEDIATION_AND_DESIGN_ADDENDUM_v2.md
+- docs/architecture/openapi-v1.yaml
+
+All 16 findings G2R-001–G2R-016 now have explicit design dispositions. The addendum defines the operational BI boundary, proposed WAC/COGS and worked examples, core relational data dictionary and tenant FK/deletion rules, canonical blob/document occurrence model, receipt/fulfilment trigger proposal, RBAC/scope matrix, authentication/session/upload controls, privacy/retention/deletion/vendor gate, server-owned posting policy and durable command semantics, payment/refund/bank matching, queue/outbox recovery, Flutter offline upload, metric registry, workload/SLO/DR/deploy design, test traceability, module ownership and OCR confidence calibration.
+
+Status: DESIGN REMEDIATION DRAFTED; NOT VALIDATED OR APPROVED. The OpenAPI contract has not yet been run through an OpenAPI validator. No migrations, application code, automated tests, independent human reviews, penetration tests, OCR benchmark, load tests or restore drills have been performed. G2 remains IN PROGRESS. G3 remains blocked.
+
+Critical owner/specialist approvals still required: pilot workflow; fulfilment trigger; WAC/tax/discount/returns policy; currency and workspace cardinality; retention/legal and AI vendor terms; hosting/provider/budget; SLO/RPO/RTO; MFA/recovery. Obtain independent accountant, security and architecture reviews before G2 closure.
