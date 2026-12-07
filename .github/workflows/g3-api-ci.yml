@@ -42,8 +42,13 @@ jobs:
           php-version: '8.3'
           extensions: mbstring, pdo_mysql, sqlite3, pdo_sqlite, xml, ctype, curl, fileinfo, tokenizer
           coverage: none
-      - name: Resolve Composer dependencies
-        run: composer update --no-interaction --prefer-dist --no-progress
+      - name: Install reproducible Composer dependencies
+        run: |
+          if [ -f composer.lock ]; then
+            composer install --no-interaction --prefer-dist --no-progress
+          else
+            composer update --no-interaction --prefer-dist --no-progress
+          fi
       - name: PHP syntax check
         run: find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Apply code formatting
