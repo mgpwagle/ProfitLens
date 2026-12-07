@@ -424,3 +424,179 @@ Do not implement live billing or advertise final plan prices until the product o
 - **P3 foundation:** Implement server-side entitlement middleware and a testable mock subscription provider before connecting real payments.
 - **Billing release:** Integrate the selected payment provider only after plan names, prices, quotas, cancellation and tax rules are approved.
 - **Production gate:** Run tests proving both allowed and denied feature access, payment webhook idempotency, downgrade preservation and export access.
+
+
+## 22. Synthetic 100-persona review: questions, requirements and product solutions
+
+**Review evidence and wording:** The 100 entries below represent scenario questions assigned to synthetic personas U001–U100. They are concise normalized review prompts, not verbatim quotations from real customers. The panel was simulated from requirements and prototype source; it is not 100 recruited/interviewed users or 100 independently hosted AI agents. These findings are design inputs, not proof of market validation. The detailed roster and review-round record remain in `docs/reviews/PROTOTYPE_100_AGENT_REVIEW_v1.md`.
+
+### 22.1 U001–U010 — Independent retail owners
+
+| Persona | Review question / concern | Required product solution |
+|---|---|---|
+| U001 Kirana owner | Can I understand today's sales and margin without accounting knowledge? | Plain-language owner dashboard; separate sales, gross profit and net profit; show period, coverage and definitions. |
+| U002 Provision-store owner | Can I upload supplier invoices and daily sales summaries? | Guided camera/PDF/spreadsheet upload; batch status; distinguish itemised sales from aggregate Z summaries; explain reconciliation. |
+| U003 Grocery owner | Can I distinguish stock value from cash in hand? | Separate inventory valuation, recorded cash/bank balance and receivables; never infer cash from stock or invoices. |
+| U004 Hardware owner | Can I identify slow-moving items and compare pack sizes? | Stock-age/velocity views with date coverage; confirmed unit/pack conversions before supplier comparison. |
+| U005 Electrical-shop owner | Can I verify supplier price changes on matching units? | Supplier-product history with normalized units, tax, discounts and source invoice evidence; flag incomparable lines. |
+| U006 Mobile-shop owner | Can I see profitability when product costs differ by batch? | Auditable weighted-average cost snapshots for MVP; show cost coverage and returns; disclose that FIFO is not MVP. |
+| U007 Electronics retailer | Can I trace a margin alert to the source bill? | Every alert links to source document, posted lines, formula, comparison period and confidence. |
+| U008 Apparel owner | Can I filter category performance without complex setup? | Simple category filters, sensible defaults, saved date ranges and clear empty states. |
+| U009 Cosmetics retailer | Are repeat customers counted only when IDs are reliable? | Stable customer IDs and reviewed identity matching; anonymous/ambiguous sales excluded and coverage disclosed. |
+| U010 Stationery owner | Can I start with spreadsheets instead of a new POS? | XLS/XLSX/CSV import, column mapping, preview, validation and correction; no mandatory POS integration. |
+
+### 22.2 U011–U020 — Business operating models
+
+| Persona | Review question / concern | Required product solution |
+|---|---|---|
+| U011 Single-outlet operator | Is the overview understandable for one small shop? | Single-location defaults and concise dashboard without enterprise setup. |
+| U012 Two-branch owner | Can I tell which location each metric belongs to? | Location dimension on records, filters and reports; branch-scoped permissions and consolidated view. |
+| U013 Small wholesaler | Can I handle bulk purchase lines and units? | Large-line imports, pack/unit catalogue, confirmed conversions and bulk review tools. |
+| U014 Distributor | Are supplier comparisons based on equivalent units? | Normalize product, pack, quantity, tax, discounts and landed-cost components; suppress invalid comparisons. |
+| U015 Rural retailer | Are actions clear without advanced digital skills? | Plain language, guided steps, minimal jargon, helpful examples and recoverable workflows. |
+| U016 Seasonal retailer | Can I compare periods without misleading seasonality? | Like-for-like date comparison, seasonality caveats and minimum-history checks; no unsupported seasonal forecast. |
+| U017 Family-run shop | Can multiple family roles work with accountability? | Owner-configurable roles, least-privilege access, named approvals and audit history. |
+| U018 Owner plus cashier | Are owner decisions separated from cashier tasks? | Role-based navigation and API authorization; cashier sees only assigned operational actions. |
+| U019 Cash-and-UPI retailer | Are receipts distinct from invoices? | Separate invoice, receipt, payment and allocation records; reconcile UPI/bank imports without double counting. |
+| U020 Credit-sales retailer | Are receivables distinguished from cash received? | Receivable ageing based on due dates and allocations; unpaid invoice never counted as cash. |
+
+### 22.3 U021–U030 — Low-tech and first-time users
+
+| Persona | Review question / concern | Required product solution |
+|---|---|---|
+| U021 First-time smartphone user | Are labels and actions obvious? | Plain-language labels, one primary action per step, contextual help and undo/recovery where safe. |
+| U022 Low digital-literacy owner | Can I upload and review without training? | Guided upload wizard, annotated examples, progress states and clear exception resolution. |
+| U023 Non-English-first owner | Is the language simple and extensible? | Localization-ready UI, simple English baseline, locale-aware dates/numbers and translated validation messages in supported locales. |
+| U024 Busy owner | Can I find the most important next action quickly? | Prioritized action inbox with impact/urgency, concise summaries and deferred follow-up. |
+| U025 Older shopkeeper | Are text, contrast and tap targets comfortable? | Scalable typography, accessible contrast, large touch targets and reduced visual density. |
+| U026 WhatsApp-oriented owner | Does upload feel familiar and guided? | Camera/gallery/file picker, clear upload confirmation and status; do not imply WhatsApp integration unless built. |
+| U027 Spreadsheet-only user | Can I map columns correctly? | Import preview, column mapping, sample rows, type validation and reusable mapping profiles. |
+| U028 Paper-bill user | Is camera capture prominent and understandable? | Guided capture, edge/blur checks, multi-page capture, retake and source-image preservation. |
+| U029 Part-time owner | Can I resume unfinished review work? | Persistent draft/review queue, saved progress, reminders and safe resume after sign-in. |
+| U030 New business owner | Does onboarding explain what data is needed first? | Business-type onboarding checklist, minimum viable upload sequence and feature readiness explanation. |
+
+### 22.4 U031–U040 — Inventory-focused operators
+
+| Persona | Review question / concern | Required product solution |
+|---|---|---|
+| U031 Fast-moving goods manager | Are stock and reorder signals actionable? | Velocity, days-of-cover and reorder rationale based on posted sales and current ledger; disclose freshness. |
+| U032 Slow-moving stock manager | Can I identify ageing inventory? | Ageing buckets based on traceable receipt/movement dates; distinguish estimated age where opening stock history is incomplete. |
+| U033 Perishable-goods retailer | Can I track expiry and near-expiry stock? | Optional batch/lot and expiry capture, near-expiry alerts and FEFO workflow where batch data is recorded; do not infer expiry. |
+| U034 Mixed-unit clerk | Are pack conversions confirmed? | Conversion setup/review with effective date and audit; block calculations when pack size is ambiguous. |
+| U035 High-SKU owner | Can I find products quickly? | Search, filters, aliases, barcode field reserved/optional, pagination and duplicate-candidate review. |
+| U036 Stock-count supervisor | Can I distinguish physical count from ledger balance? | Stock-count sessions, variance report, approval and adjustment movement; preserve before/after audit trail. |
+| U037 Returns-heavy retailer | Are customer and supplier returns separate? | Distinct return workflows, links to original sale/purchase where available and correct inventory/financial reversals. |
+| U038 Damage-prone owner | Can I record damage and wastage explicitly? | Reason-coded wastage/damage movements, quantity/cost impact, evidence and approval. |
+| U039 New-product buyer | Are ambiguous catalogue matches reviewed? | Confidence-based product matching queue; no silent merge; owner confirmation and alias history. |
+| U040 Multi-supplier buyer | Can I compare equivalent products across vendors? | Canonical product identity and normalized units; show non-comparable status when equivalence is unconfirmed. |
+
+### 22.5 U041–U050 — Finance and reconciliation users
+
+| Persona | Review question / concern | Required product solution |
+|---|---|---|
+| U041 Cashbook maintainer | Are inflows/outflows based on recorded payments? | Payment/receipt/bank ledger as source of cash movement; invoices remain separate. |
+| U042 UPI-heavy merchant | Can receipts be allocated without double counting? | Allocation workflow, unmatched receipt queue, idempotent import and reconciliation status. |
+| U043 Bank-reconciliation user | Can I see unmatched bank transactions? | Bank import, candidate matching, manual review, partial allocation and reconciliation report. |
+| U044 GST invoice user | Are tax and discounts handled fairly in comparisons? | Configurable tax/discount treatment and comparable landed/unit-cost basis; retain original values and calculation breakdown. |
+| U045 Credit-control clerk | Are due invoices not shown as cash? | Receivables/payables ageing separated from cash balances and forecasts. |
+| U046 Gross-profit owner | Is gross profit limited to known COGS coverage? | COGS coverage thresholds, known/estimated/unavailable labels and no net-profit mislabeling. |
+| U047 Expense-book maintainer | Can I categorize and review expenses? | Expense categories, confidence, correction, duplicate candidates and audit trail. |
+| U048 Finance consultant | Can I export traceable source records? | Role-controlled CSV/XLSX/PDF exports with date filters, source IDs and export audit. |
+| U049 Irregular-cash-flow owner | Are forecast assumptions visible? | Scenario-based forecast with explicit assumptions, confidence and actual-versus-forecast distinction. |
+| U050 Period-comparison owner | Are date ranges comparable? | Visible date range, prior-period logic, timezone and incomplete-period warnings. |
+
+### 22.6 U051–U060 — Staff and daily operations
+
+| Persona | Review question / concern | Required product solution |
+|---|---|---|
+| U051 Cashier | Are daily tasks simple and separated from analytics? | Task-focused cashier view and least-privilege permissions. |
+| U052 Store manager | Can I see assigned actions without restricted staff data? | Assignment inbox and field-level/API authorization for sensitive employee insights. |
+| U053 Purchase clerk | Can I review invoice exceptions? | Supplier invoice review queue with source preview, editable fields and approval/posting separation. |
+| U054 Stock clerk | Can I record movement types clearly? | Guided movement reasons for purchase, sale, return, damage, wastage, count and adjustment. |
+| U055 Accountant | Can I audit corrections and postings? | Immutable audit events, reversal/correction workflow and actor/time/source references. |
+| U056 Shift supervisor | Are shift/task measures contextualized? | Shift/role/time denominators and coverage warnings; compare like-for-like shifts. |
+| U057 Part-time employee | Is productivity not inferred from missing shifts? | No inferred attendance; missing data state and transparent attribution rules. |
+| U058 Team owner | Are permissions and approvals understandable? | Role matrix, approval thresholds, access preview and permission-change audit. |
+| U059 Back-office operator | Can I correct OCR before posting? | Field-level correction with original extraction retained, confidence and validation feedback. |
+| U060 Temporary-staff manager | Can access be limited and revoked? | Time-bounded/invited accounts, least privilege, session revocation and access audit. |
+
+### 22.7 U061–U070 — Supplier and purchasing workflows
+
+| Persona | Review question / concern | Required product solution |
+|---|---|---|
+| U061 Single-supplier buyer | Can I see historical price movement? | Supplier-product timeline with invoice date, quantity, price basis and source link. |
+| U062 Multi-supplier buyer | Are alternatives compared fairly? | Equivalent-product matching and normalized net unit cost; disclose non-comparable records. |
+| U063 Bulk-discount buyer | Are discounts normalized? | Store gross price, discount, tax and net landed-cost components separately; expose formula. |
+| U064 Variable-pack buyer | Are pack sizes confirmed? | Pack-size/unit conversion review; block ranking until confirmed. |
+| U065 Lead-time buyer | Are reorder suggestions based on confirmed lead time? | Supplier/product lead-time field with source/owner confirmation, freshness and conservative fallback. |
+| U066 MOQ buyer | Are reorder quantities advisory and reviewable? | Apply configured MOQ/pack multiples; show unrounded need and final suggested quantity; owner approval only. |
+| U067 Supplier-returns buyer | Are returns reflected in movement history? | Supplier return record and linked reversal movement/cost treatment. |
+| U068 Price-change buyer | Can I verify each alert? | Alert-to-invoice evidence, formula and comparison window. |
+| U069 Substitute-product buyer | Are non-equivalent items kept separate? | Substitution groups explicitly configured by owner; never equate substitutes automatically. |
+| U070 Purchase approver | Is approval required before ordering? | Recommendation-only MVP; draft/export purchase request optional; no automatic order placement. |
+
+### 22.8 U071–U080 — Customer and complaint workflows
+
+| Persona | Review question / concern | Required product solution |
+|---|---|---|
+| U071 Repeat-customer owner | Are repeat rates based on stable IDs? | Stable customer identity and disclosed denominator/period. |
+| U072 Anonymous-sales retailer | Is low identity coverage visible? | Anonymous-sale share and partial/unavailable retention state. |
+| U073 Loyalty operator | Can identity matches be reviewed? | Candidate merge queue, audit trail and reversible merge policy. |
+| U074 Customer-service lead | Can complaints be imported and tracked? | Complaint case intake/import, status, owner, category, resolution and source retention. |
+| U075 WhatsApp-complaint owner | Does the app avoid inventing complaints? | Manual/imported case creation only; integration only when explicitly implemented and authorized. |
+| U076 Returns desk | Are complaints distinct from returns? | Separate complaint and return records with optional evidence-linked relationship. |
+| U077 Privacy-conscious owner | Are customer identifiers minimized? | Data minimization, masking, role-based access, retention and deletion controls. |
+| U078 Low-volume complaint owner | Are small samples labeled? | Sample-size thresholds and caveats; suppress overconfident trend/sentiment claims. |
+| U079 Multi-language feedback reviewer | Can classifications be checked against original text? | Preserve original text, language/confidence metadata, editable tags and translation disclosure. |
+| U080 Sensitive-complaint owner | Are access and source records controlled? | Restricted case permissions, sensitive-data masking, audit and retention policy. |
+
+### 22.9 U081–U090 — Trust, privacy and risk
+
+| Persona | Review question / concern | Required product solution |
+|---|---|---|
+| U081 Employee privacy advocate | Are staff insights role-limited and transparent? | Role-based access, team-first reporting, transparent metrics and access audit. |
+| U082 False-positive-sensitive owner | Are leakage alerts investigation leads, not accusations? | Use anomaly language, evidence/confidence and owner review; never infer theft/fraud. |
+| U083 Data-protection reviewer | Are export, deletion, retention and consent discoverable? | Privacy centre/settings, clear retention controls, export/delete workflows and audit. |
+| U084 Audit reviewer | Can corrections and approvals be traced? | Append-only audit trail for uploads, edits, approvals, postings, exports and permissions. |
+| U085 Tenant-isolation reviewer | Is each business's data isolated? | Tenant-scoped data access, object-storage authorization and automated cross-tenant denial tests. |
+| U086 AI reliability reviewer | Can the assistant abstain without evidence? | Evidence-grounded responses, source links, confidence and explicit insufficient-data response. |
+| U087 AI-error-conscious owner | Is human confirmation required before posting? | AI extraction remains draft; deterministic validation and authorized human approval before posting. |
+| U088 Security-conscious owner | Does prototype avoid requesting secrets/payment credentials? | No real credentials in prototype; secure provider-hosted payment flow later; never store card secrets. |
+| U089 Subscription-fairness reviewer | Are records preserved after downgrade? | Preserve customer data/history; apply disclosed read-only/locked policy; export remains accessible. |
+| U090 Commercial-transparency reviewer | Are prices and quotas clearly unapproved? | Label plan packaging as proposed; no live charge or final pricing claim before owner approval. |
+
+### 22.10 U091–U100 — Mobile, accessibility and edge cases
+
+| Persona | Review question / concern | Required product solution |
+|---|---|---|
+| U091 Android small-screen user | Does navigation fit a narrow phone? | Responsive navigation, no clipped controls, device-width testing and reachable primary actions. |
+| U092 Older Android user | Is the experience lightweight? | Performance budget, compressed assets, graceful loading and low-memory testing. |
+| U093 Low-bandwidth user | Is it clear when no live service is connected? | Explicit demo/sample-data banner and clear offline, pending, failed and retry states in production. |
+| U094 One-handed user | Are key actions reachable? | Thumb-reachable primary actions, sensible bottom navigation and large tap targets. |
+| U095 Screen-reader user | Are controls and charts accessible? | Semantic labels, focus order, accessible names, chart text summaries and screen-reader testing. |
+| U096 Keyboard-only user | Can all controls be operated without a pointer? | Keyboard navigation, visible focus, logical tab order and no keyboard traps. |
+| U097 High-zoom user | Does layout avoid horizontal overflow? | Reflow at 200% zoom, responsive tables/cards and no loss of essential content. |
+| U098 Web/mobile switcher | Is preview state understandable across clients? | Consistent terminology, responsive parity and clearly disclosed prototype-only local state. |
+| U099 Shared-device user | Is workspace context visible without exposing real data? | Workspace/account indicator, session timeout/sign-out and privacy-safe demo data. |
+| U100 Subscription-newcomer | Can I distinguish feature lock from missing data? | Separate entitlement and data-readiness states, minimum-plan explanation and setup guidance. |
+
+### 22.11 Cross-cutting product requirements derived from the panel
+
+1. **Usability:** Plain-language onboarding, guided upload/review, resumable work, useful defaults, localization readiness, accessible typography and predictable navigation.
+2. **Inventory integrity:** Ageing/slow-moving analysis, optional batch/expiry tracking, stock counts, returns, damage/wastage and explicit movement reasons.
+3. **Finance integrity:** Separate invoices from receipts/payments, bank reconciliation, partial allocations, receivable ageing and explicit forecast assumptions.
+4. **Supplier/purchasing integrity:** Confirmed product equivalence, normalized units/discount/tax/landed cost, confirmed lead times/MOQs and owner-approved recommendations.
+5. **Customer/staff privacy:** Stable identifiers, reviewable identity matches, role restrictions, masking, retention and no inferred attribution.
+6. **AI trust:** Source-linked claims, deterministic calculations, confidence/coverage disclosure, abstention on insufficient evidence and human approval before posting.
+7. **Multi-location:** Location-aware records, dashboards, consolidated views and branch-level permissions; scope and rollout sequencing to be confirmed.
+8. **Mobile/accessibility:** Responsive web, Flutter device testing, keyboard and screen-reader access, zoom/reflow, low-bandwidth and shared-device handling.
+9. **Commercial fairness:** Clear proposed-plan disclosure, separation of locked versus missing-data states, preservation of records after downgrade and export rights.
+10. **Prototype honesty:** All sample data and local demo controls labeled; no implication of live OCR, AI, billing, database, bank or messaging integrations.
+
+### 22.12 Scope classification and release guardrails
+
+- **MVP/core correctness:** upload and resumable review, source traceability, ledger movements, returns, stock counts, explicit payment/receipt records, bank reconciliation basics, role/tenant security, data-readiness states, evidence-grounded AI and accessible responsive navigation.
+- **MVP where needed by pilot:** category filtering, supplier price normalization, stock ageing, expense review and customer identity review.
+- **Optional/phase-later:** expiry/batch/lot tracking, advanced multi-branch consolidation, advanced localization, barcode workflows, WhatsApp integrations, advanced forecast scenarios and richer staff/task analytics.
+- Do not claim any item is implemented solely because it is added to this BRD. Each requires backlog work, acceptance tests and evidence.
+- Commercial packaging and precise release scope remain subject to owner approval.
