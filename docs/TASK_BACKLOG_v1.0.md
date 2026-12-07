@@ -735,3 +735,28 @@ These are role-based review passes performed in this session, not ten separately
 | OCR confidence calibration, abstention and matching thresholds undefined | P1 | G2R-016 — extraction/matching evaluation protocol |
 
 All listed remediation tasks are OPEN/BACKLOG; no remediation is claimed complete. Re-run the ten role reviews after P0 closure. Obtain independent human architect, application-security and accounting reviews before G2 approval.
+
+## 36. G2 architecture remediation — design disposition and validation gates
+
+Remediation design: docs/architecture/G2_REMEDIATION_AND_DESIGN_ADDENDUM_v2.md. Canonical API draft: docs/architecture/openapi-v1.yaml. These artifacts provide a proposed design disposition for every G2R-001–G2R-016 finding. Design drafted does not mean approved, implemented or tested.
+
+| Task ID | Remediation / acceptance evidence | Status |
+|---|---|---|
+| G2R-001 | Operational BI boundary, WAC/COGS/returns/tax examples; owner and independent accountant approval | DESIGN DRAFTED — APPROVAL PENDING |
+| G2R-002 | Table dictionary, tenant composite FK/deletion rules; visual ERD, DDL and data architect review still required | DESIGN DRAFTED — REVIEW PENDING |
+| G2R-003 | Canonical blob/document occurrence/link model; unique constraints and duplicate lifecycle tests still required | DESIGN DRAFTED — TEST PENDING |
+| G2R-004 | Receipt and fulfilment state machines; owner must approve pilot sale stock trigger | DESIGN DRAFTED — OWNER DECISION PENDING |
+| G2R-005 | Role/action/resource/branch scope matrix; independent security review and endpoint test mapping required | DESIGN DRAFTED — REVIEW PENDING |
+| G2R-006 | Identity/session/recovery/upload threat controls; security review and implementation tests required | DESIGN DRAFTED — REVIEW PENDING |
+| G2R-007 | Data inventory, proposed retention/deletion/hold and AI vendor checklist; legal/privacy approval required | DESIGN DRAFTED — APPROVAL PENDING |
+| G2R-008 | Server-owned posting policy, immutable review revisions, command lifecycle and OpenAPI 3.1 draft; validator/contract tests required | DESIGN DRAFTED — VALIDATION PENDING |
+| G2R-009 | Payment/credit/refund/overpayment/bank matching scenarios; accountant review; FX deferred | DESIGN DRAFTED — REVIEW PENDING |
+| G2R-010 | Outbox lease/order/retry/DLQ/replay semantics; fault-injection tests required | DESIGN DRAFTED — TEST PENDING |
+| G2R-011 | Flutter offline capture/upload state model; mobile implementation and interruption tests required | DESIGN DRAFTED — TEST PENDING |
+| G2R-012 | Metric registry, versioning, coverage and reproducibility; golden fixtures required | DESIGN DRAFTED — TEST PENDING |
+| G2R-013 | Workload/SLO/DR/deploy proposal; owner approval and load/restore evidence required | DESIGN DRAFTED — APPROVAL/TEST PENDING |
+| G2R-014 | Requirements-to-test traceability and release gates; CI evidence required | DESIGN DRAFTED — IMPLEMENTATION PENDING |
+| G2R-015 | Module ownership and dependency matrix; static boundary tests required | DESIGN DRAFTED — TEST PENDING |
+| G2R-016 | Confidence calibration and matching thresholds; labelled corpus and evaluation results required | DESIGN DRAFTED — DATA/TEST PENDING |
+
+**No G2R finding is marked production-closed.** All P0 design gaps have a proposed disposition, but P0 approvals and validation remain open. P1 design dispositions are drafted, with tests/evidence outstanding. The original review score is retained as the historical result; a fresh review must be performed after validation. Independent human architect, application-security and accounting reviews remain mandatory. G3 production implementation remains blocked.
