@@ -75,3 +75,10 @@ See `../reviews/G2_EXPERT_LENS_REREVIEW_ROUND4_v1.md`. Round 4 score: 0 PASS, 3 
 ## Current consolidated schema draft
 - [G2 canonical schema draft v2](G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql) consolidates the current base and extension DDL in dependency order (47 CREATE TABLE statements, no duplicate table names in the authoring scan).
 - The canonical file remains a draft. It explicitly lists missing product-domain tables and has not been parsed or executed on MySQL 8. Do not treat it as a deployable migration.
+
+
+## G2 validation and latest schema
+- Canonical draft: [G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql](G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql) — base + extensions v2/v3, 69 table definitions in the current authoring inventory.
+- Automated validation: [.github/workflows/g2-validation.yml](../../.github/workflows/g2-validation.yml), with MySQL 8 DDL execution, tenant branch-integrity smoke test, OpenAPI 3.1 validation and exact RBAC route coverage.
+- Transaction rules and test IDs: [G2_TRANSACTIONAL_INVARIANTS_AND_TESTS_v2.md](G2_TRANSACTIONAL_INVARIANTS_AND_TESTS_v2.md).
+- CI results, not documentation statements, determine whether the schema and contracts pass. Owner/legal/security/accounting/device/data approvals remain separate release gates.
