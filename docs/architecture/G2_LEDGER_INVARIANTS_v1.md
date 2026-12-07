@@ -43,3 +43,19 @@ Status: Draft critical constraints for review.
 ## Audit and required tests
 Audit actor, tenant, action, entity, time, correlation id and safe before/after diff. Never log secrets or raw sensitive documents.
 Tests: idempotent duplicate post creates one movement set; altered payload with same key rejected; concurrent sales cannot oversell; Z report creates no SKU movements; invoice without receipt creates no stock; invoice without payment creates no cash; partial allocations cannot over-allocate; zero stock count works; returns preserve linkage/cost; cross-tenant IDs rejected; queue retry cannot double-post; reversal preserves original.
+
+
+## G2 remediation — explicit conservative inventory policy proposal
+Pending owner and accountant approval:
+- Negative on-hand is prohibited in MVP. Fulfilment locks the branch/product balance and rejects quantity above available sellable stock; no negative valuation is fabricated.
+- Posted inventory events are not backdated in MVP. Late documents enter a review/import queue; any approved correction is a linked reversal and replacement at current effective time. Historical migration is a separately controlled process.
+- WAC is maintained per workspace/business/branch/product/base currency. Receipt cost includes only approved eligible landed-cost components; tax recoverability and discount/freight treatment remain accountant decisions.
+- Branch transfer removes quantity at source carrying WAC, records an in-transit asset, then receives the same carrying value at destination. Transit loss/damage is separately adjusted with reason and approval. Direct branch reassignment is forbidden.
+- A linked resalable customer return reverses the exact original sale COGS snapshot. Damaged return enters non-sellable disposition. Return without source sale requires manual valuation/approval.
+- Supplier return reverses the original receipt cost basis where traceable. Otherwise manual valuation/approval is required.
+- Quantity precision proposal DECIMAL(20,6); money uses integer minor units. WAC calculations retain high-precision decimal intermediate; final minor-unit rounding is currency-exponent aware. Residual rounding is stored in explicit rounding adjustment, never silently discarded.
+- If on-hand reaches zero while residual inventory value remains, block further posting for that product and create a valuation reconciliation exception; do not divide by zero or spread residual silently.
+- Opening stock requires dated signed count evidence, source, unit conversion and owner-approved cost basis. Unknown cost means quantity may be recorded but inventory value/COGS is unavailable until resolved.
+- Purchase price variance, tax, freight and discounts must be separately represented; no automatic capitalization without approved policy.
+- Golden fixtures must cover opening stock, two receipts, partial fulfilment, return, supplier return, branch transfer/in-transit, damage, stock count, insufficient stock, zero-on-hand residual, rounding and late receipt.
+No accountant or owner approval is implied by this proposal.
