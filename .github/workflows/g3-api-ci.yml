@@ -78,8 +78,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git rebase --autostash origin/main
           git add services/api/composer.lock services/api/app services/api/bootstrap services/api/config services/api/database services/api/routes services/api/tests
           if ! git diff --cached --quiet; then
             git commit -m "build(api): lock validated Composer dependencies"
-            git push
+            git push origin HEAD:main
           fi
