@@ -27,3 +27,14 @@ In one MySQL transaction: lock aggregate in stable order; validate state/version
 
 ## Reconciliation and fault tests
 Reconcile committed commands to outbox events and consumer effects. Alert on stale leases, sequence gaps, unconsumed inbox, DLQ age, duplicate attempts and terminal-state mismatch. Test crash before/after commit, publish-before-ack, duplicate/out-of-order events, lease expiry, worker restart, poison payload, provider 429, DB deadlock, DLQ replay and tenant ID tampering. Prove no duplicate posting or cross-tenant effects.
+
+
+## Required persisted envelope and worker state (schema must match before implementation)
+
+The event envelope is persisted as first-class columns, not only nested JSON. Required outbox columns: event_id, workspace_id, aggregate_type/id/version/sequence, event_type, schema_version, occurred_at_utc, recorded_at_utc, correlation_id, causation_id, producer_module, payload, payload_hash, classification, contains_personal_data, retention_class, status, available_at, lease_owner, lease_until, heartbeat_at, attempt_count, first_attempt_at, last_attempt_at, published_at, last_failure_class, last_failure_code, sanitized_last_error, dead_lettered_at, replay_count, replayed_by, replay_reason, created_at. Payload schema is versioned and hash-verified.
+
+Inbox persists consumer_key + event_id unique key, workspace_id, aggregate identity/version/sequence, received_at, processing_state, processed_at, result_hash, last_failure_class/code, retry_after, sequence_gap_since and effect_reference. Consumer business effect and inbox completion commit in one transaction. Duplicate event IDs return the prior result. For ordered aggregates, sequence N+1 is held until N is committed; a gap timeout raises an operator-visible incident and never skips silently.
+
+Lease protocol: claim and lease mutation in a short transaction with SKIP LOCKED; worker heartbeat extends only its own unexpired lease; expired lease may be reclaimed; publish acknowledgement is idempotent. Every state transition records attempt/failure metadata. DLQ replay reuses event_id and is separately authorized/audited. Financial command events are never silently expired.
+
+The current base SQL table definitions are abbreviated and do not yet persist all fields above. Treat this contract as a required schema change, not evidence that the current DDL implements it. Before G2 closure, update the canonical SQL/ERD and prove duplicate, sequence-gap, lease-expiry, poison-message and replay behaviour with MySQL 8 integration tests.
