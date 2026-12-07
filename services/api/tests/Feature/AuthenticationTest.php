@@ -57,6 +57,15 @@ class AuthenticationTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
     }
 
+    public function test_expired_session_cannot_access_protected_routes(): void
+    {
+        $this->registerUser();
+        $token = $this->loginUser();
+        \Illuminate\Support\Facades\DB::table('auth_sessions')->where('token_hash', hash('sha256', $token))
+            ->update(['expires_at' => now()->subMinute()]);
+        $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
+    }
+
     private function registerUser(): void
     {
         $this->postJson('/api/v1/auth/register', [
