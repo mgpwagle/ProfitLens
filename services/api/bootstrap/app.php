@@ -21,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'api.token' => AuthenticateApiToken::class,
-            'workspace' => ResolveWorkspace::class,
+            'workspace' => ResolveWorkspace::class,\n            'feature' => RequireFeatureEntitlement::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
