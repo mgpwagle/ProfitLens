@@ -21,3 +21,9 @@ Exact match for identifiers/date/currency; normalized numeric accuracy for quant
 
 ## Acceptance gate
 Owner approves supported document/language scope; privacy review approves corpus/provider processing; locked test report meets field-specific thresholds; no unresolved critical field errors; abstention/review queue capacity tested; provider outage, timeout, malformed output, prompt injection and duplicate cases tested.
+
+
+## Benchmark execution package and data gate
+A benchmark cannot be claimed without a permissioned, de-identified corpus and adjudicated labels. The dataset manifest must record document ID (pseudonymous), business/supplier split group, type, language, image quality, consent/authority basis, annotator IDs, adjudicator, label version and retention expiry. Never commit raw bills or personal data to GitHub.
+
+Locked test report must break down exact match / normalized numeric accuracy / line-item precision-recall-F1 / arithmetic checks / calibration (Brier + ECE) / critical field error / abstention by document type, language and image quality. Confidence thresholds are set only from calibration data. Until a corpus and thresholds are approved, OCR must abstain to human review for all uncertain critical fields; no automatic posting.
