@@ -58,6 +58,11 @@ jobs:
           else
             composer update --no-interaction --prefer-dist --no-progress
           fi
+      - name: Install PHPStan static analyzer
+        run: composer global require phpstan/phpstan:^2.1 --no-interaction --no-progress
+      - name: PHP static analysis
+        run: |
+          "$(composer global config bin-dir --absolute)/phpstan" analyse --no-progress --level=0 --autoload-file=vendor/autoload.php app/Services/FeatureEntitlementService.php app/Http/Middleware/RequireFeatureEntitlement.php
       - name: PHP syntax check
         run: find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Apply code formatting
