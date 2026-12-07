@@ -1,5 +1,12 @@
 name: G2 Architecture Validation
 
+concurrency:
+  group: g2-architecture-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
