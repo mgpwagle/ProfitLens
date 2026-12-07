@@ -1153,6 +1153,4 @@ components:
       description: Standardized unexpected or unclassified API error; response includes stable error code and request_id.
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }      content:
-        application/json:
           schema: { $ref: '#/components/schemas/Error' }
