@@ -2,9 +2,15 @@
 
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -19,6 +25,73 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->render(function (ValidationException $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => [
+                    'code' => 'VALIDATION_FAILED',
+                    'message' => 'One or more fields need attention.',
+                    'details' => $exception->errors(),
+                ],
+            ], 422);
+        });
+
+        $exceptions->render(function (AuthenticationException $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => ['code' => 'UNAUTHENTICATED', 'message' => 'Authentication is required.'],
+            ], 401);
+        });
+
+        $exceptions->render(function (AuthorizationException $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => ['code' => 'FORBIDDEN', 'message' => 'This action is not permitted.'],
+            ], 403);
+        });
+
+        $exceptions->render(function (NotFoundHttpException $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => ['code' => 'NOT_FOUND', 'message' => 'The requested resource was not found.'],
+            ], 404);
+        });
+
+        $exceptions->render(function (HttpExceptionInterface $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            $status = $exception->getStatusCode();
+
+            return response()->json([
+                'error' => [
+                    'code' => match ($status) {
+                        400 => 'BAD_REQUEST',
+                        401 => 'UNAUTHENTICATED',
+                        403 => 'FORBIDDEN',
+                        404 => 'NOT_FOUND',
+                        409 => 'CONFLICT',
+                        413 => 'PAYLOAD_TOO_LARGE',
+                        415 => 'UNSUPPORTED_MEDIA_TYPE',
+                        429 => 'RATE_LIMITED',
+                        default => 'HTTP_ERROR',
+                    },
+                    'message' => $status >= 500 ? 'The request could not be completed.' : ($exception->getMessage() ?: 'The request could not be completed.'),
+                ],
+            ], $status);
+        });
     })
     ->create();
