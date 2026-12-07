@@ -1,72 +1,143 @@
-version: 1
-status: PROPOSED_OWNER_AND_SECURITY_REVIEW_REQUIRED
-scope_model:
-  tenant: workspace_id
-  business: business_id
-  branch: branch_id
-  rule: "Server derives permitted scopes from active membership; client-supplied IDs are selectors only."
-  deny_by_default: true
-  cross_workspace_access: false
+version: 2
+status: IMPLEMENTABLE_POLICY_DRAFT_REQUIRES_OWNER_AND_SECURITY_APPROVAL
+policy:
+  tenant_key: workspace_id
+  scope_keys: [business_id, branch_id]
+  default_effect: DENY
+  client_ids_are_authoritative: false
+  membership_must_be_active: true
+  branch_scope_mode: explicit_allow_list
+  no_branch_assignment_means: DENY_ALL_BRANCH_RESOURCES
+  support_access: "No standing access; time-bound, customer-approved break-glass only."
+  enforcement: "Authorize every API command and query in Laravel policy layer; never trust UI hiding."
+  audit_required_for: [membership_change, approval, posting, reversal, inventory_adjustment, payment, export, deletion, role_change, break_glass]
 roles:
   owner:
-    assignable_by: [owner]
-    capabilities: [workspace.manage, membership.manage, billing.manage, business.manage, branch.manage, records.read, records.create, records.edit_draft, records.approve, records.post, records.reverse, inventory.adjust, payments.manage, reports.read, reports.export, audit.read, data.export, data.delete_request]
+    rank: 100
+    grants: ["*"]
+    exclusions: []
   admin:
-    assignable_by: [owner]
-    capabilities: [membership.invite_limited, business.manage, branch.manage, records.read, records.create, records.edit_draft, records.approve, records.post, records.reverse, inventory.adjust, payments.manage, reports.read, reports.export, audit.read]
-    exclusions: [workspace.transfer_ownership, billing.manage, data.delete_request, assign_owner]
+    rank: 80
+    grants: [workspace.read, business.manage, branch.manage, membership.invite, membership.revoke, records.read, records.create, records.edit_draft, records.approve, records.post, records.reverse, inventory.read, inventory.count, inventory.adjust, payments.read, payments.record, payments.refund_request, expenses.manage, reports.read, reports.export, audit.read]
+    exclusions: [workspace.transfer_owner, billing.manage, data.delete, role.assign_owner, security.policy.manage]
   manager:
-    assignable_by: [owner, admin]
-    capabilities: [records.read, records.create, records.edit_draft, records.approve_limited, records.post_limited, inventory.adjust_limited, payments.read, payments.record_limited, reports.read, reports.export_limited]
+    rank: 60
+    grants: [business.read, branch.read, membership.invite_limited, records.read, records.create, records.edit_draft, records.approve, records.post, inventory.read, inventory.count, inventory.adjust_request, payments.read, payments.record_limited, expenses.create, reports.read, reports.export_limited]
+    exclusions: [records.reverse, payments.refund_approve, membership.role_admin, reports.export_financial, audit.read]
   accountant:
-    assignable_by: [owner, admin]
-    capabilities: [records.read, records.create, records.edit_draft, records.approve_financial, payments.manage, expenses.manage, reports.read, reports.export_financial, audit.read_limited]
+    rank: 60
+    grants: [business.read, branch.read, records.read, records.create, records.edit_draft, records.approve_financial, payments.read, payments.record, payments.allocate, payments.refund_request, expenses.manage, reports.read, reports.export_financial, audit.read_limited]
+    exclusions: [inventory.adjust, records.reverse, membership.manage, billing.manage]
   inventory_operator:
-    assignable_by: [owner, admin, manager]
-    capabilities: [catalogue.read, catalogue.edit_limited, receipts.create, receipts.edit_draft, receipts.post_if_approved, fulfilments.create, inventory.count, inventory.adjust_request, reports.inventory_read]
+    rank: 40
+    grants: [catalogue.read, catalogue.edit_limited, receipts.create, receipts.edit_draft, receipts.submit, fulfilments.create, inventory.read, inventory.count, inventory.adjust_request, transfers.create, reports.inventory_read]
+    exclusions: [receipts.approve, receipts.post, fulfilments.approve, inventory.adjust_post, payments.manage, reports.export_financial]
   viewer:
-    assignable_by: [owner, admin, manager]
-    capabilities: [records.read, inventory.read, reports.read]
-resource_policies:
-  records.approve:
-    requires: [same_workspace, assigned_business, assigned_branch, record_state_draft, fresh_if_match]
-    dual_control: "If actor created or materially edited a financial record above owner-configured threshold, a different approver is required."
+    rank: 10
+    grants: [business.read, branch.read, records.read, inventory.read, reports.read]
+    exclusions: [records.create, records.edit_draft, records.approve, records.post, inventory.count, inventory.adjust, payments.record, reports.export, membership.manage]
+actions:
+  - action: workspace.read
+    endpoints: ["GET /workspaces/{workspaceId}", "GET /workspaces/{workspaceId}/businesses"]
+    resource_scope: workspace
+    conditions: [active_membership]
+    audit: false
+  - action: membership.invite
+    endpoints: ["POST /workspaces/{workspaceId}/invitations"]
+    resource_scope: workspace
+    conditions: [active_membership, role_ceiling, verified_invitee_email, requested_branches_within_actor_scope, invitation_expiry_max_14_days]
     audit: true
-  records.post:
-    requires: [same_workspace, assigned_business, assigned_branch, approved_record, idempotency_key, server_posting_policy]
-    dual_control: "Same-actor approval/post is prohibited above configured high-risk threshold."
+  - action: records.create
+    endpoints: ["POST /workspaces/{workspaceId}/documents"]
+    resource_scope: business_branch
+    conditions: [active_membership, assigned_business, assigned_branch, supported_document_type]
     audit: true
-  records.reverse:
-    requires: [same_workspace, assigned_business, assigned_branch, reason, linked_original_posting, idempotency_key]
-    dual_control: "Owner-configured threshold; never hard-delete posted record."
+  - action: records.edit_draft
+    endpoints: ["PATCH /workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}"]
+    resource_scope: business_branch_record
+    conditions: [active_membership, assigned_business, assigned_branch, state_is_draft, if_match_required]
     audit: true
-  inventory.adjust:
-    requires: [same_workspace, assigned_business, assigned_branch, count_evidence, reason]
-    dual_control: "Second approver required above workspace variance threshold."
+  - action: records.approve
+    endpoints: ["POST */approve"]
+    resource_scope: business_branch_record
+    conditions: [active_membership, assigned_business, assigned_branch, state_is_reviewable, actor_not_creator_for_high_risk, threshold_configured]
     audit: true
-  reports.export:
-    requires: [same_workspace, assigned_business, assigned_branch, export_scope_authorized]
+  - action: records.post
+    endpoints: ["POST */post"]
+    resource_scope: business_branch_record
+    conditions: [active_membership, assigned_business, assigned_branch, approved_state, idempotency_key_required, if_match_required, server_policy_only]
     audit: true
-  membership.invite:
-    requires: [inviter_role_ceiling, requested_role_within_ceiling, requested_branches_within_inviter_scope, verified_email]
+  - action: records.reverse
+    endpoints: ["POST */reverse"]
+    resource_scope: business_branch_record
+    conditions: [owner_or_admin, linked_original_posting, reason_required, idempotency_key_required, second_approver_if_threshold_exceeded]
     audit: true
-assignment_rules:
-  - "No member may grant a role equal to or higher than their own role ceiling."
-  - "Branch IDs must be active branches in the same workspace and business; empty branch list means no branch access."
-  - "Only owner can assign owner or transfer ownership; recent MFA and confirmation required."
-  - "Support staff have no standing tenant-data access; time-bound customer-approved break-glass access is separately audited."
-field_visibility:
-  secrets: deny_all
-  authentication_recovery_material: deny_all
-  payment_instrument_secrets: deny_all
-  customer_personal_data: minimum_necessary_by_role
-  financial_cost_and_margin: owner_admin_accountant_manager_by_config
-  audit_actor_identity: owner_admin_accountant
-approval_thresholds:
-  status: MUST_BE_CONFIGURED_PER_WORKSPACE_BEFORE_ENABLEMENT
-  currency: workspace_base_currency
-  defaults: null
-  rule: "No silent universal monetary threshold; missing threshold means high-risk action requires owner approval."
-decision_log:
-  unresolved: [exact_role_to_endpoint_binding, field_level_masking, threshold_values, manager_approval_ceiling, break_glass_workflow]
-  gate: "Security reviewer and product owner must approve before production authorization."
+  - action: inventory.adjust_request
+    endpoints: ["POST */inventory-adjustments"]
+    resource_scope: business_branch_product
+    conditions: [active_membership, assigned_business, assigned_branch, reason_required, evidence_required]
+    audit: true
+  - action: inventory.adjust
+    endpoints: ["POST */inventory-adjustments/{adjustmentId}/approve", "POST */inventory-adjustments/{adjustmentId}/post"]
+    resource_scope: business_branch_product
+    conditions: [owner_or_admin_or_authorized_accountant, second_approver_if_variance_threshold_exceeded, idempotency_key_required, no_negative_stock]
+    audit: true
+  - action: payments.allocate
+    endpoints: ["POST */payments/{paymentId}/allocations"]
+    resource_scope: business_financial_record
+    conditions: [active_membership, currency_match, allocation_within_payment_and_document_balance, transactional_lock]
+    audit: true
+  - action: payments.refund_request
+    endpoints: ["POST */payments/{paymentId}/refunds"]
+    resource_scope: business_financial_record
+    conditions: [active_membership, refund_within_settled_net_amount, reason_required]
+    audit: true
+  - action: payments.refund_approve
+    endpoints: ["POST */refunds/{refundId}/approve"]
+    resource_scope: business_financial_record
+    conditions: [owner_or_accountant, actor_not_requester, refund_within_settled_net_amount]
+    audit: true
+  - action: reports.export
+    endpoints: ["POST */exports"]
+    resource_scope: business_branch_report
+    conditions: [active_membership, assigned_business, assigned_branch, export_columns_authorized, purpose_logged, export_size_quota]
+    audit: true
+  - action: data.delete
+    endpoints: ["POST /workspaces/{workspaceId}/data-deletion-requests"]
+    resource_scope: workspace
+    conditions: [owner_only, recent_mfa, confirmation_required, legal_hold_check, export_offer]
+    audit: true
+field_rules:
+  password_hash: deny_all
+  session_tokens_refresh_tokens_mfa_secrets_recovery_codes: deny_all
+  payment_credentials: deny_all
+  customer_contact: minimum_necessary
+  employee_personal_data: owner_and_explicitly_authorized_manager_only
+  cost_margin_and_profit: [owner, admin, accountant]
+  financial_export: [owner, admin, accountant]
+  audit_actor_identity: [owner, admin, accountant]
+thresholds:
+  monetary_currency: workspace_base_currency
+  monetary_amount_minor: owner_configured_per_action
+  inventory_variance_quantity: owner_configured_per_product_unit
+  missing_or_unconfigured_threshold: deny_high_risk_action
+  no_global_default_threshold: true
+assignment:
+  owner_role_assignable_by: current_owner_only
+  role_ceiling: actor_rank_strictly_greater_than_target_rank
+  owner_transfer: [current_owner_recent_mfa, new_owner_acceptance, audit_event, atomic_membership_transition]
+  admin_cannot_grant: [owner, admin]
+  manager_cannot_grant: [owner, admin, manager]
+  branch_ids_must_belong_to_workspace: true
+  branch_scope_empty_means: deny_all
+authorization_response:
+  unauthorized: 403
+  unauthenticated: 401
+  cross_tenant_resource: 404
+  policy_evaluation_failure: deny
+  log_policy_version_and_decision_id: true
+unresolved_before_production:
+  - "Confirm role capabilities and financial visibility with product owner."
+  - "Set per-workspace monetary and inventory variance thresholds."
+  - "Approve dual-control exceptions and role hierarchy with security reviewer."
+  - "Bind every remaining API operationId to an action; no wildcard route may ship without explicit policy mapping."
