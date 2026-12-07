@@ -865,7 +865,6 @@ paths:
         '410': { $ref: '#/components/responses/ExpiredToken' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
-
 components:
   securitySchemes:
     WebSession:
@@ -908,4 +907,204 @@ components:
       required: [token_type, access_token, access_expires_at, refresh_token, refresh_expires_at, session_id, user]
       properties:
         token_type: { type: string, const: Bearer }
-        access_token: { type: string, minLength: 32
+        access_token: { type: string, minLength: 32, writeOnly: true }
+        access_expires_at: { type: string, format: date-time }
+        refresh_token: { type: string, minLength: 32, writeOnly: true }
+        refresh_expires_at: { type: string, format: date-time }
+        session_id: { type: string, format: uuid }
+        user: { $ref: '#/components/schemas/AuthenticatedUser' }
+    AuthenticatedUser:
+      type: object
+      required: [id, email, display_name, email_verified]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        display_name: { type: string, maxLength: 120 }
+        email_verified: { type: boolean }
+    MfaChallengeRequired:
+      type: object
+      required: [mfa_required, challenge_token, challenge_expires_at, methods]
+      properties:
+        mfa_required: { type: boolean, const: true }
+        challenge_token: { type: string, minLength: 32, maxLength: 512, writeOnly: true }
+        challenge_expires_at: { type: string, format: date-time }
+        methods:
+          type: array
+          minItems: 1
+          items: { type: string, enum: [totp, recovery_code] }
+        masked_destination: { type: string, maxLength: 100 }
+    MfaEnrollment:
+      type: object
+      required: [enrollment_id, method, secret, otpauth_uri, expires_at]
+      properties:
+        enrollment_id: { type: string, format: uuid }
+        method: { type: string, const: totp }
+        secret: { type: string, writeOnly: true }
+        otpauth_uri: { type: string, format: uri, writeOnly: true }
+        expires_at: { type: string, format: date-time }
+      description: Secret is displayed once; enrollment expires after 10 minutes and remains inactive until confirmation.
+    MfaRecoveryCodes:
+      type: object
+      required: [recovery_codes, generated_at]
+      properties:
+        recovery_codes:
+          type: array
+          minItems: 8
+          maxItems: 12
+          items: { type: string, minLength: 12, maxLength: 32, writeOnly: true }
+        generated_at: { type: string, format: date-time }
+      description: Each code is single-use, stored only as a verifier hash and never retrievable again.
+    SessionList:
+      type: object
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          items: { $ref: '#/components/schemas/SessionSummary' }
+    SessionSummary:
+      type: object
+      required: [session_id, client_type, created_at, last_seen_at, expires_at, current, revoked]
+      properties:
+        session_id: { type: string, format: uuid }
+        client_type: { type: string, enum: [web, mobile] }
+        device_label: { type: string, maxLength: 100 }
+        created_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        current: { type: boolean }
+        revoked: { type: boolean }
+        revoked_at: { type: string, format: date-time }
+    UploadStatus:
+      type: object
+      additionalProperties: false
+      required: [upload_id, state, part_size_bytes, total_parts, received_parts, expires_at]
+      properties:
+        upload_id: { type: string, format: uuid }
+        state: { type: string, enum: [CREATED, UPLOADING, VERIFYING, ACCEPTED, REJECTED, EXPIRED, ABORTED] }
+        part_size_bytes: { type: integer, const: 8388608 }
+        total_parts: { type: integer, minimum: 1, maximum: 10000 }
+        received_parts: { type: array, items: { type: integer, minimum: 1 } }
+        expires_at: { type: string, format: date-time }
+    GoodsReceiptDraftInput:
+      type: object
+      additionalProperties: false
+      required: [business_id, lines]
+      properties:
+        business_id: { type: string, format: uuid }
+        purchase_document_id: { type: string, format: uuid }
+        received_at: { type: string, format: date-time }
+        lines:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [product_id, quantity, unit_id, condition]
+            properties:
+              product_id: { type: string, format: uuid }
+              purchase_line_id: { type: string, format: uuid }
+              quantity: { type: string, pattern: '^(0|[1-9][0-9]*)(\\.[0-9]{1,6})?$' }
+              unit_id: { type: string, format: uuid }
+              condition: { type: string, enum: [accepted, damaged, rejected] }
+    GoodsReceipt:
+      type: object
+      required: [receipt_id, state, branch_id, business_id, lines, version]
+      properties:
+        receipt_id: { type: string, format: uuid }
+        state: { type: string, enum: [DRAFT, APPROVED, POSTING, POSTED, CANCELLED, REVERSED] }
+        branch_id: { type: string, format: uuid }
+        business_id: { type: string, format: uuid }
+        lines: { type: array, items: { $ref: '#/components/schemas/GoodsReceiptLine' } }
+        version: { type: integer, minimum: 1 }
+        command_id: { type: string, format: uuid }
+    GoodsReceiptLine:
+      type: object
+      required: [product_id, quantity, unit_id, condition]
+      properties:
+        product_id: { type: string, format: uuid }
+        purchase_line_id: { type: string, format: uuid }
+        quantity: { type: string, pattern: '^(0|[1-9][0-9]*)(\\.[0-9]{1,6})?$' }
+        unit_id: { type: string, format: uuid }
+        condition: { type: string, enum: [accepted, damaged, rejected] }
+    CommandAccepted:
+      type: object
+      required: [command_id, state, status_url, request_id]
+      properties:
+        command_id: { type: string, format: uuid }
+        state: { type: string, enum: [ACCEPTED, RUNNING] }
+        status_url: { type: string, format: uri-reference }
+        request_id: { type: string }
+    CommandStatus:
+      type: object
+      required: [command_id, state, created_at, updated_at]
+      properties:
+        command_id: { type: string, format: uuid }
+        state: { type: string, enum: [ACCEPTED, RUNNING, SUCCEEDED, FAILED_RETRYABLE, FAILED_FINAL, CANCELLED] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        result: { type: object, additionalProperties: true }
+        applied_policy_id: { type: string }
+        applied_policy_version: { type: string }
+        error_code: { type: string }
+        request_id: { type: string }
+    Error:
+      type: object
+      required: [error, request_id]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: array, items: { type: object, additionalProperties: true } }
+        request_id: { type: string }
+  responses:
+    ValidationError:
+      description: Validation or business rule failure
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Stale version, invalid state or idempotency mismatch
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthenticated:
+      description: Missing, expired or revoked authentication
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Authenticated but action or scope is not permitted
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Missing or concealed cross-tenant resource
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ExpiredToken:
+      description: Token is expired, consumed, revoked or otherwise no longer valid; response does not disclose which condition applies.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Rate limit reached
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    FileTooLarge:
+      description: Upload exceeds configured size limit
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UnsupportedMedia:
+      description: Detected media type is not allowed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
