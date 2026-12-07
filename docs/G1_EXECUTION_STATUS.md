@@ -24,11 +24,11 @@ Deliver a clear, testable web and mobile prototype covering the complete owner j
 
 ## Important limitations
 
-This is still a static browser prototype. No OCR, AI, database, authentication, tenant security, cloud file storage, real posting, live subscription, payment, bank integration or persistent saving is connected. Selecting a local file does not upload it. Demo approval and movement controls do not change business records or stock balances.
+This is still a static browser prototype. No OCR, AI, database, authentication, tenant security, cloud file storage, real posting, live subscription, payment gateway or bank integration is connected. Selecting a local file does not upload it. Local browser storage now preserves selected-file metadata (not file contents), checklist state, demo movement previews and payment-allocation examples. Demo actions do not change real business records or stock balances.
 
 The invoice review and stock-movement interactions are representative UX demonstrations, not complete accounting/ledger workflows. Return handling, partial payments, bank reconciliation, full product matching, multi-branch workflows and complete role-based permissions remain to be designed and tested.
 
-## Latest revalidation (7 December 2026)
+## Remediation update (7 December 2026)\n\nA first prototype remediation has been committed in `docs/mockui/g1-workflows.js` (commit `a3179d9`, followed by syntax correction `37a4d91`): local browser storage now restores demo checklist, queue metadata, movement previews and payment allocations; duplicate file candidates are flagged; stock movement previews show before/after sample balances and block negative stock; a basic payment-allocation interaction is available. This is **prototype-only**. File bytes are not persisted, no server upload or database ledger exists, and no real payment/bank reconciliation is performed. The script passed a JavaScript syntax compilation check after the fix.\n\n## Latest revalidation (7 December 2026)
 
 - Five simulated specialist architect lenses reviewed product UX, ledger/data integrity, security/privacy, mobile/accessibility and reliability.
 - The same 100 synthetic persona scenarios were re-evaluated: 23 PASS* (visible concept only), 40 PARTIAL and 37 FAIL.
@@ -53,7 +53,7 @@ The invoice review and stock-movement interactions are representative UX demonst
 - [Latest G1 revalidation report](./reviews/G1_REVALIDATION_ARCHITECT_100_PERSONA_v1.md)
 
 - [Clickable prototype source](./mockui/index.html)
-- [G1 workflow script](./mockui/g1-workflows.js)
+- [G1 workflow script](./mockui/g1-workflows.js)\n- [Latest remediation commit](https://github.com/mgpwagle/ProfitLens/commit/37a4d917a467ad744130129a2af4c77dfec468a1)
 - [BRD v1.1](./BRD_v1.1.md)
 - [Master task backlog](./TASK_BACKLOG_v1.0.md)
 - [100-persona synthetic review](./reviews/PROTOTYPE_100_AGENT_REVIEW_v1.md)
