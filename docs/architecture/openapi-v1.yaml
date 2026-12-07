@@ -118,7 +118,7 @@ paths:
               properties:
                 email: { type: string, format: email, maxLength: 254 }
       responses:
-        '202': { description: If an eligible account exists, a reset instruction is sent; response does not disclose account existence }
+        '202': { description: 'If an eligible account exists, a reset instruction is sent; response does not disclose account existence' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/RateLimited' }
         default: { $ref: '#/components/responses/DefaultError' }
