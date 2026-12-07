@@ -879,3 +879,27 @@ Review report: `docs/reviews/G2_EXPERT_LENS_REREVIEW_ROUND4_v1.md`. Ten AI-assis
 | G2R4-T014 | Obtain independent human architecture, security/privacy and accounting reviews | P0 | Named independent reports and finding disposition | BLOCKED |
 
 G2 remains NOT APPROVED; G3 remains BLOCKED.
+
+
+---
+
+## 39. G2 PDCA execution update — 7 December 2026
+
+| Finding | PLAN / DO result | CHECK result | ACT / current status |
+|---|---|---|---|
+| R4-002 / R4-008 branch integrity | Added composite workspace+business+branch keys/FKs in base and extension DDL | Text presence checked; no MySQL FK execution | PATCHED IN DRAFT — VALIDATION PENDING |
+| R4-003 partial fulfilment | Added serialized cumulative-quantity transaction rule | No concurrent transaction test | SPECIFIED — IMPLEMENTATION/TEST PENDING |
+| R4-004 typed movement | Added fulfilment, return, adjustment and transfer source FK columns and exactly-one-source check | Text presence checked; no SQL parser/MySQL test | PATCHED IN DRAFT — VALIDATION PENDING |
+| R4-001 schema consolidation | Added dependency-ordered canonical schema draft | 47 CREATE TABLE names scanned; no duplicates | PARTIAL — 17 domain tables still missing; not executable |
+| R4-005 projection/transfers | No complete fix in this pass | Not validated | OPEN |
+| R4-006 RBAC | Added 40 exact OpenAPI operationId inventory entries | 40/40 IDs covered; no policy parser; role semantics/wildcard legacy rules remain | PARTIAL — SECURITY REVIEW/TEST PENDING |
+| R4-007 outbox/inbox | Added envelope, lease, heartbeat, failure, DLQ, replay and inbox state columns | Text presence checked; no MySQL/fault tests | PATCHED IN DRAFT — VALIDATION PENDING |
+| R4-009 financial invariants | Existing design rules retained; no transactional implementation | No concurrency tests | OPEN |
+| R4-010 privacy | No legal/provider evidence created | No counsel/DPO/vendor review | OPEN — OWNER/LEGAL INPUT |
+| R4-011 OCR | No permissioned labelled corpus available | No benchmark | OPEN — DATASET REQUIRED |
+| R4-012 scale/DR | No measured environment or approved budget | No load/restore evidence | OPEN — ENVIRONMENT/OWNER INPUT |
+| R4-013 Flutter | API/design only; no Android implementation/device test | Not tested | OPEN — IMPLEMENTATION/DEVICE REQUIRED |
+| R4-014 metrics | No complete executable golden fixtures | Not tested | OPEN |
+| Independent sign-off | No independent human reviewers engaged | No sign-off | OPEN — REQUIRED BEFORE G2 APPROVAL |
+
+This is a status/evidence record, not a declaration that G2 passed. G3 remains blocked.
