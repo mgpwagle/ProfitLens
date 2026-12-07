@@ -104,6 +104,19 @@ export async function createWorkspace(input: { name: string; base_currency: stri
   return result.data;
 }
 
+export async function getSessions(): Promise<Array<{ id: string; device_name: string; created_at: string; last_used_at: string; expires_at: string }>> {
+  const result = await apiRequest<ApiEnvelope<Array<{ id: string; device_name: string; created_at: string; last_used_at: string; expires_at: string }>>>('/auth/sessions');
+  return result.data;
+}
+
+export async function revokeSession(sessionId: string): Promise<boolean> {
+  const result = await apiRequest<ApiEnvelope<{ revoked: boolean }>>(
+    `/auth/sessions/${encodeURIComponent(sessionId)}`,
+    { method: 'DELETE' },
+  );
+  return result.data.revoked;
+}
+
 export async function getWorkspaceBusinesses(): Promise<unknown[]> {
   const result = await apiRequest<ApiEnvelope<unknown[]>>('/workspace/businesses', { workspace: true });
   return result.data;
