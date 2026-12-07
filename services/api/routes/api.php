@@ -45,4 +45,16 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
             'role' => $membership->role_key,
         ]]);
     });
+
+    Route::middleware(ResolveWorkspace::class)->get('/workspace/features/{featureKey}', function (string $featureKey) {
+        $enabled = app(\App\Services\FeatureEntitlementService::class)->allows(
+            request()->attributes->get('workspace_id'),
+            $featureKey,
+        );
+
+        return response()->json(['data' => [
+            'feature_key' => $featureKey,
+            'enabled' => $enabled,
+        ]]);
+    });
 });
