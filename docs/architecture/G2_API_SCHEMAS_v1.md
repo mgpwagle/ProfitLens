@@ -101,9 +101,9 @@ Approval is version-pinned; stale state returns 409.
 ### Post
 `POST /workspaces/{workspaceId}/documents/{documentId}/post`
 ```json
-{"approved_version":3,"posting_policy":"goods_receipt_separate"}
+{"approval_id":"uuid","expected_version":3}
 ```
-Requires Idempotency-Key. Returns 201 or 202 only if posting is explicitly asynchronous; do not report success before durable commit.
+Requires Idempotency-Key and the current approval. Posting policy is server-owned and cannot be supplied by the client. Async posting returns 202 with a durable command_id/status_url; synchronous success returns 201 only after commit. Poll the command resource for terminal state and applied policy version. See openapi-v1.yaml and G2_REMEDIATION_AND_DESIGN_ADDENDUM_v2.md §8.
 
 ## 4. Inventory and financial commands
 
