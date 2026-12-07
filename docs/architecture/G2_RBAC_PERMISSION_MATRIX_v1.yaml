@@ -182,10 +182,10 @@ operation_bindings:
   - operation_id: logout
     method: POST
     path: "/auth/logout"
-    action: auth.logout
-    roles: []
-    scope: PUBLIC
-    conditions: [rate_limit, anti_enumeration_where_applicable]
+    action: identity.self.logout
+    roles: [SELF]
+    scope: USER_SELF
+    conditions: [authenticated_user, self_resource_only, recent_mfa_for_sensitive_change, audit]
     default_effect: DENY
   - operation_id: requestPasswordReset
     method: POST
@@ -222,26 +222,26 @@ operation_bindings:
   - operation_id: beginMfaEnrollment
     method: POST
     path: "/auth/mfa/enrollment"
-    action: auth.beginMfaEnrollment
-    roles: []
-    scope: PUBLIC
-    conditions: [rate_limit, anti_enumeration_where_applicable]
+    action: identity.self.beginMfaEnrollment
+    roles: [SELF]
+    scope: USER_SELF
+    conditions: [authenticated_user, self_resource_only, recent_mfa_for_sensitive_change, audit]
     default_effect: DENY
   - operation_id: disableMfa
     method: DELETE
     path: "/auth/mfa/enrollment"
-    action: auth.disableMfa
-    roles: []
-    scope: PUBLIC
-    conditions: [rate_limit, anti_enumeration_where_applicable]
+    action: identity.self.disableMfa
+    roles: [SELF]
+    scope: USER_SELF
+    conditions: [authenticated_user, self_resource_only, recent_mfa_for_sensitive_change, audit]
     default_effect: DENY
   - operation_id: confirmMfaEnrollment
     method: POST
     path: "/auth/mfa/enrollment/confirm"
-    action: auth.confirmMfaEnrollment
-    roles: []
-    scope: PUBLIC
-    conditions: [rate_limit, anti_enumeration_where_applicable]
+    action: identity.self.confirmMfaEnrollment
+    roles: [SELF]
+    scope: USER_SELF
+    conditions: [authenticated_user, self_resource_only, recent_mfa_for_sensitive_change, audit]
     default_effect: DENY
   - operation_id: inviteMember
     method: POST
@@ -398,42 +398,42 @@ operation_bindings:
   - operation_id: regenerateMfaRecoveryCodes
     method: POST
     path: "/auth/mfa/recovery-codes/regenerate"
-    action: auth.regenerateMfaRecoveryCodes
-    roles: []
-    scope: PUBLIC
-    conditions: [rate_limit, anti_enumeration_where_applicable]
+    action: identity.self.regenerateMfaRecoveryCodes
+    roles: [SELF]
+    scope: USER_SELF
+    conditions: [authenticated_user, self_resource_only, recent_mfa_for_sensitive_change, audit]
     default_effect: DENY
   - operation_id: listSessions
     method: GET
     path: "/auth/sessions"
-    action: auth.listSessions
-    roles: []
-    scope: PUBLIC
-    conditions: [rate_limit, anti_enumeration_where_applicable]
+    action: identity.self.listSessions
+    roles: [SELF]
+    scope: USER_SELF
+    conditions: [authenticated_user, self_resource_only, recent_mfa_for_sensitive_change, audit]
     default_effect: DENY
   - operation_id: revokeOtherSessions
     method: DELETE
     path: "/auth/sessions"
-    action: auth.revokeOtherSessions
-    roles: []
-    scope: PUBLIC
-    conditions: [rate_limit, anti_enumeration_where_applicable]
+    action: identity.self.revokeOtherSessions
+    roles: [SELF]
+    scope: USER_SELF
+    conditions: [authenticated_user, self_resource_only, recent_mfa_for_sensitive_change, audit]
     default_effect: DENY
   - operation_id: revokeSession
     method: DELETE
     path: "/auth/sessions/{sessionId}"
-    action: auth.revokeSession
-    roles: []
-    scope: PUBLIC
-    conditions: [rate_limit, anti_enumeration_where_applicable]
+    action: identity.self.revokeSession
+    roles: [SELF]
+    scope: USER_SELF
+    conditions: [authenticated_user, self_resource_only, recent_mfa_for_sensitive_change, audit]
     default_effect: DENY
   - operation_id: requestEmailChange
     method: POST
     path: "/auth/email-change"
-    action: auth.requestEmailChange
-    roles: []
-    scope: PUBLIC
-    conditions: [rate_limit, anti_enumeration_where_applicable]
+    action: identity.self.requestEmailChange
+    roles: [SELF]
+    scope: USER_SELF
+    conditions: [authenticated_user, self_resource_only, recent_mfa_for_sensitive_change, audit]
     default_effect: DENY
   - operation_id: confirmEmailChange
     method: POST
