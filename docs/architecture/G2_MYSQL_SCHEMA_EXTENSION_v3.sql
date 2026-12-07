@@ -279,7 +279,7 @@ ALTER TABLE inventory_movements
       ((goods_receipt_line_id IS NOT NULL) + (sales_line_id IS NOT NULL) + (fulfilment_line_id IS NOT NULL) +
        (sales_return_line_id IS NOT NULL) + (inventory_adjustment_line_id IS NOT NULL) +
        (branch_transfer_line_id IS NOT NULL) + (supplier_return_line_id IS NOT NULL) +
-       (stock_count_line_id IS NOT NULL) + (opening_stock_line_id IS NOT NULL) = 1)
+       (stock_count_line_id IS NOT NULL) + (opening_stock_line_id IS NOT NULL) = 1))
   );
 
 
