@@ -44,3 +44,9 @@ Start with [SETUP.md](./SETUP.md), then review [BRD v1.1](./docs/BRD_v1.1.md), t
 - Ambiguous extraction results require human review before posting.
 - Insights must disclose source coverage, assumptions and confidence.
 - Recommendations never execute purchases, payments, staff actions or price changes automatically.
+
+
+## Current milestone
+
+- [G1 execution status](docs/G1_EXECUTION_STATUS.md) — G0 owner-confirmed; G1 prototype work in progress.
+- [Clickable prototype](docs/mockui/index.html)
