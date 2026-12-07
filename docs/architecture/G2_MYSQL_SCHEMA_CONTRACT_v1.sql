@@ -604,3 +604,11 @@ CREATE TABLE audit_events (
 -- 8) bank match group totals must reconcile to bank line and payment amounts; proposed matches do not post cash.
 -- 9) credit notes affect receivable/payable only after approval and posting; they are not cash movements.
 -- 7) branch transfer is paired source/destination movements with an in-transit aggregate; do not mutate branch_id.
+
+
+-- Same-business branch integrity constraints.
+ALTER TABLE documents ADD CONSTRAINT fk_documents_branch_business_pair FOREIGN KEY (workspace_id,business_id,branch_id) REFERENCES branches(workspace_id,business_id,id);
+ALTER TABLE goods_receipts ADD CONSTRAINT fk_receipts_branch_business_pair FOREIGN KEY (workspace_id,business_id,branch_id) REFERENCES branches(workspace_id,business_id,id);
+ALTER TABLE sales_documents ADD CONSTRAINT fk_sales_branch_business_pair FOREIGN KEY (workspace_id,business_id,branch_id) REFERENCES branches(workspace_id,business_id,id);
+ALTER TABLE inventory_movements ADD CONSTRAINT fk_movements_branch_business_pair FOREIGN KEY (workspace_id,business_id,branch_id) REFERENCES branches(workspace_id,business_id,id);
+ALTER TABLE sales_returns ADD CONSTRAINT fk_sales_returns_branch_business_pair FOREIGN KEY (workspace_id,business_id,branch_id) REFERENCES branches(workspace_id,business_id,id);
