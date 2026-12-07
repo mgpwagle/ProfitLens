@@ -1,0 +1,56 @@
+# G2 Logical Data Model
+
+Status: Draft logical model, not final migrations.
+
+## Entity relationships
+- User belongs to many Workspaces through WorkspaceMembership; each membership has role and status.
+- Workspace owns one or more Business profiles (cardinality requires owner confirmation); Business owns Branches.
+- Workspace owns Subscription, Documents, AuditEvents, IdempotencyRecords and InsightSnapshots.
+- Document has immutable DocumentVersions; each version has ExtractionFields with confidence and source page/line/bounding-box provenance. ReviewDecisions refer to the exact version reviewed.
+- Business owns Products, ProductAliases, Units/UnitConversions, Suppliers and Customers.
+- Document may support Purchase, Sale or Expense records. Purchase has PurchaseLines; Sale has SaleLines.
+- Product and Branch have InventoryMovements. Each movement refers to a source line, count, transfer, return or approved adjustment.
+- Payments/Receipts have many PaymentAllocations. BankLines are matched to payment records through reviewed matches.
+- AuditEvents and OutboxEvents record state transitions and reliable asynchronous dispatch.
+
+## Core entities and required fields
+| Entity | Key fields / constraints |
+|---|---|
+| User | id, normalized unique email, password hash, status, verified_at |
+| Workspace | id, display name, status |
+| WorkspaceMembership | workspace_id, user_id, role_id, status; unique workspace/user |
+| Business | workspace_id, trading/legal names, type, industry, country, currency, timezone, financial-year start |
+| Branch | business_id, code, name, address, status; unique business/code |
+| Document | workspace_id, branch_id nullable, type, storage key, verified MIME, bytes, SHA-256, status, uploader |
+| DocumentVersion | document_id, version, extractor/provider, schema version, state |
+| ExtractionField | version_id, field, proposed/normalized value, confidence, source locator, validation state |
+| ReviewDecision | document/version, actor, decision, corrections, reason, timestamp |
+| Product | business_id, SKU, canonical name, category, base unit, active |
+| ProductAlias | product, normalized alias, optional supplier scope |
+| UnitConversion | source unit, target unit, confirmed factor, confirmer and timestamp |
+| Purchase/Sale | source document, counterparty, date, currency, status |
+| PurchaseLine/SaleLine | product, quantity, unit, unit price, tax, discount, source locator |
+| InventoryMovement | workspace/business/branch/product, signed quantity, unit, type, effective date, source, reversal reference, actor |
+| StockCountSession/Line | branch, status, system snapshot, physical count, variance, approval and movement link |
+| Payment/Receipt | direction, amount minor units, currency, date, account, method, evidence |
+| PaymentAllocation | payment, target document, amount; transactional outstanding-balance constraint |
+| BankLine | account, statement source, date, amount, reference, match state |
+| Expense | category, amount, tax, date, source; paid only if linked to payment |
+| AuditEvent | workspace, actor, action, entity, safe before/after diff, correlation id, timestamp |
+| IdempotencyRecord | workspace, actor, key, operation, request hash, result; unique scoped key |
+| OutboxEvent | event id, aggregate, payload version, published status, attempts |
+| InsightSnapshot | workspace/branch scope, feature, period, metric version, coverage, evidence refs |
+
+## Database constraints
+- Tenant-owned records carry workspace_id directly or derive through a non-ambiguous parent. Use composite constraints to prevent cross-workspace references.
+- Money uses BIGINT minor units plus ISO currency; never FLOAT/DOUBLE. Quantities and unit costs use DECIMAL with precision selected from real examples.
+- Store timestamps UTC; use business timezone for grouping.
+- Posted source records and movements are immutable; drafts/extraction proposals are versioned.
+- Index workspace + branch + date + status access patterns; validate query plans under representative volume.
+- Soft delete alone is not a retention/deletion policy.
+
+## Lifecycle
+Original file → immutable metadata/hash → extraction version → deterministic validation → human review → posted business record → ledger movements → insight snapshot/evidence. Reprocessing creates a new extraction version and cannot silently mutate posted records.
+
+## Decisions required
+Confirm workspace/business cardinality, multi-currency MVP, branch stock policy, decimal precision, tax/landed-cost policy, retention/legal holds, customer/staff PII and optional batch/lot/expiry scope.
