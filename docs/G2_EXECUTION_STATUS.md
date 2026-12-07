@@ -125,3 +125,21 @@ Important limitations:
 - No independent human architecture, application-security, privacy or accounting review has been performed.
 
 **Status: R2-001–R2-014 DESIGN REMEDIATION UPDATED — NOT PRODUCTION-CLOSED. G2 remains IN PROGRESS / REMEDIATION REQUIRED. G3 remains BLOCKED.**
+
+
+## G2 remediation re-review Round 3 — 7 December 2026
+
+Report: docs/reviews/G2_REMEDIATION_REREVIEW_ROUND3_v1.md
+
+A fresh ten-role AI-assisted review was performed against current main-branch artifacts. These were simulated specialist review lenses in this session, not ten separately deployed agents, independent model instances or human sign-offs.
+
+**Result: FAIL — 0 PASS, 3 CONDITIONAL FAIL, 7 FAIL. G2 remains REMEDIATION REQUIRED; G3 remains BLOCKED.**
+
+Top blockers:
+- R3-001 P0: OpenAPI still omits upload abort and goods-receipt draft edit; formal OpenAPI validation absent.
+- R3-002 P0: 32-table schema draft is not a complete domain schema; fulfilment, WAC/balance, transfer, stock count/adjustment, expense, subscription, auth-session, invitation and extraction-version models are missing.
+- R3-003 P0: inventory movement policy contradictions remain (posted sale vs fulfilment; default negative-stock override vs hard prohibition); typed movement sources and valuation projection incomplete.
+- R3-004 P0: RBAC matrix is not executable endpoint/field/scope policy.
+- R3-005..R3-012 P1: payment invariants, field-level privacy, workload evidence, outbox DDL parity, full metric traceability, OCR benchmark, Flutter offline recovery and workspace lifecycle persistence remain incomplete.
+
+No OpenAPI validator, MySQL execution, migrations, implementation, human specialist review, security test, OCR benchmark, load/restore or device test was performed. G3 remains blocked.
