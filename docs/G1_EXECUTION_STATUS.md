@@ -83,3 +83,8 @@ The product owner approved the Account & Workspace prototype screens on 7 Decemb
 Prototype source update: account/login/profile/business settings demonstration in `docs/mockui/index.html`; account script JavaScript syntax check passed after a syntax correction. Browser/device interaction testing is still pending. Demo profile values are browser-local only; no real registration, authentication, verification email, password reset, server persistence, tenant isolation or permissions are implemented.
 
 **Scope of approval:** Account & Workspace screen design approved. This is not overall G1 approval and does not authorize production application coding. G1 remains **IN PROGRESS** pending remaining feature workflows, mobile/accessibility and browser testing, U001–U100 rerun, and full prototype gate review.
+
+
+## Owner-directed G3 start — 7 December 2026
+
+The product owner explicitly directed the project to start G3 after approving G2. This authorizes platform-foundation implementation to proceed. It does **not** retroactively change the G1 gate to PASS: the earlier G1 revalidation and remaining UX/browser/device/accessibility tasks above remain open and are carried forward. Complete the relevant UX validation before releasing the affected features or entering pilot. The prototype remains a demo, not a production client.
