@@ -17,7 +17,7 @@ class AuthController extends Controller
 {
     private function emailLookupHash(string $email): string
     {
-        return hash_hmac('sha256', $email, (string) config('app.key'));
+        $key = (string) config('identity.email_lookup_key');\n        if (strlen($key) < 32) {\n            throw new RuntimeException('EMAIL_LOOKUP_KEY must be configured with at least 32 characters.');\n        }\n\n        return hash_hmac('sha256', $email, $key);
     }
 
     public function register(Request $request, AuditLogger $audit)
