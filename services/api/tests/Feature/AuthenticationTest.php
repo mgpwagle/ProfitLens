@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -18,7 +19,7 @@ class AuthenticationTest extends TestCase
             'password' => 'a-very-long-secret-password',
         ])->assertCreated()->assertJsonPath('data.user.email', 'owner@example.com');
 
-        $stored = \Illuminate\Support\Facades\DB::table('users')->first();
+        $stored = DB::table('users')->first();
         $this->assertNotSame('owner@example.com', $stored->email_ciphertext);
         $this->assertSame('owner@example.com', Crypt::decryptString($stored->email_ciphertext));
         $this->assertNotSame('a-very-long-secret-password', $stored->password_hash);
@@ -51,7 +52,7 @@ class AuthenticationTest extends TestCase
         $this->registerUser();
         $token = $this->loginUser();
         $this->withToken($token)->getJson('/api/v1/auth/sessions')->assertOk()->assertJsonCount(1, 'data');
-        $sessionId = \Illuminate\Support\Facades\DB::table('auth_sessions')->value('id');
+        $sessionId = DB::table('auth_sessions')->value('id');
         $this->withToken($token)->deleteJson('/api/v1/auth/sessions/'.$sessionId)->assertOk()
             ->assertJsonPath('data.revoked', true);
         $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
@@ -61,7 +62,7 @@ class AuthenticationTest extends TestCase
     {
         $this->registerUser();
         $token = $this->loginUser();
-        \Illuminate\Support\Facades\DB::table('auth_sessions')->where('token_hash', hash('sha256', $token))
+        DB::table('auth_sessions')->where('token_hash', hash('sha256', $token))
             ->update(['expires_at' => now()->subMinute()]);
         $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
     }

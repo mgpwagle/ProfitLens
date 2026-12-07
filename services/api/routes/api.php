@@ -14,6 +14,7 @@ Route::get('/v1/health/live', function () {
 Route::get('/v1/health/ready', function () {
     try {
         DB::select('SELECT 1');
+
         return response()->json(['status' => 'ready', 'checks' => ['database' => 'ok']]);
     } catch (Throwable) {
         return response()->json(['status' => 'not_ready', 'checks' => ['database' => 'unavailable']], 503);
@@ -35,6 +36,7 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
 
     Route::middleware(ResolveWorkspace::class)->get('/workspace/context', function () {
         $membership = request()->attributes->get('workspace_membership');
+
         return response()->json(['data' => [
             'workspace_id' => request()->attributes->get('workspace_id'),
             'role' => $membership->role_key,

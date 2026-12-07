@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuthSession;
 use App\Models\User;
 use App\Services\AuditLogger;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -47,9 +48,10 @@ class AuthController extends Controller
                     'status' => 'ACTIVE',
                 ]);
                 $audit->record('IDENTITY_REGISTERED', null, $user->id);
+
                 return $user;
             });
-        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['email' => ['Unable to create account with these details.']]);
         }
 
@@ -85,6 +87,7 @@ class AuthController extends Controller
                 'last_used_at' => now(),
             ]);
             $audit->record('IDENTITY_LOGIN', null, $user->id, ['session_id' => $session->id]);
+
             return $session;
         });
 
@@ -103,6 +106,7 @@ class AuthController extends Controller
             AuthSession::query()->whereKey($session->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
             $audit->record('IDENTITY_LOGOUT', null, $request->user()->id, ['session_id' => $session->id]);
         });
+
         return response()->json(['data' => ['revoked' => true]]);
     }
 
@@ -111,6 +115,7 @@ class AuthController extends Controller
         $sessions = AuthSession::query()->where('user_id', $request->user()->id)
             ->whereNull('revoked_at')->where('expires_at', '>', now())
             ->orderByDesc('created_at')->get(['id', 'device_name', 'created_at', 'last_used_at', 'expires_at']);
+
         return response()->json(['data' => $sessions]);
     }
 
@@ -125,12 +130,14 @@ class AuthController extends Controller
 
             return $changed;
         });
+
         return response()->json(['data' => ['revoked' => (bool) $affected]]);
     }
 
     public function me(Request $request)
     {
         $user = $request->user();
+
         return response()->json(['data' => [
             'id' => $user->id, 'email' => $user->emailAddress(), 'display_name' => $user->display_name,
         ]]);
@@ -140,6 +147,7 @@ class AuthController extends Controller
     {
         $items = $request->user()->memberships()->where('status', 'ACTIVE')->whereNull('revoked_at')
             ->get(['workspace_id', 'role_key', 'status']);
+
         return response()->json(['data' => $items]);
     }
 }
