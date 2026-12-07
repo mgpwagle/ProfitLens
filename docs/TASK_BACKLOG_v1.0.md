@@ -1,6 +1,6 @@
 # ProfitLens — Master Task Backlog
 **Version:** 1.0  
-**Status:** Initial working backlog — proposed, not yet owner-approved  
+**Status:** Working backlog — G2 owner-approved; G3 authorized (7 December 2026)  
 **Aligned documents:** `docs/BRD_v1.1.md`, `docs/IMPLEMENTATION_PLAN_v1.1.md`  
 **Repository:** `mgpwagle/ProfitLens`
 
@@ -37,7 +37,7 @@ A task is complete only when its deliverable exists, acceptance criteria are met
 |---|---|---|
 | G0 — Requirements | BRD, feature definitions, pilot assumptions | Owner approves scope and first pilot business type |
 | G1 — UX prototype | All operational flows, all ten features, plans/locked states, web/mobile | Owner explicitly approves clickable prototype |
-| G2 — Architecture | Architecture pack, ERD, API contracts, security and ledger invariants | Independent architecture/security review accepted |
+| G2 — Architecture | Architecture pack, ERD, API contracts, security and ledger invariants | Product-owner approval recorded; technical/specialist risks carried into G3 and release gates |
 | G3 — Platform | Laravel, MySQL, auth, tenancy, audit, Docker and CI | Foundation tests pass; tenant isolation demonstrated |
 | G4 — Ingestion & ledgers | Upload/review and trusted operational records | Validated records post once and reconcile |
 | G5 — Feature releases | F6/F2/F7/F1/F4 then F3/F5/F8 then F9/F10 | Each feature passes its acceptance and evidence tests |
@@ -216,9 +216,9 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| PLAT-T001 | Initialize Laravel API application in `services/api` | P0 | G1, G2 | PHP 8.3+, Laravel app boots with health endpoint | BACKLOG |
-| PLAT-T002 | Configure MySQL 8 connection and migration workflow | P0 | PLAT-T001, ARCH-T029 | Fresh database migrates cleanly from empty state | BACKLOG |
-| PLAT-T003 | Add Docker Compose local development stack | P1 | ARCH-T007 | API, MySQL and worker start with documented commands | BACKLOG |
+| PLAT-T001 | Initialize Laravel API application in `services/api` | P0 | G1, G2 | PHP 8.3+, Laravel app boots with health endpoint | READY |
+| PLAT-T002 | Configure MySQL 8 connection and migration workflow | P0 | PLAT-T001, ARCH-T029 | Fresh database migrates cleanly from empty state | BLOCKED |
+| PLAT-T003 | Add Docker Compose local development stack | P1 | ARCH-T007 | API, MySQL and worker start with documented commands | READY |
 | PLAT-T004 | Initialize React + Vite web app in `apps/web` | P1 | G1, G2 | Web app builds and connects to API health endpoint | BACKLOG |
 | PLAT-T005 | Initialize Flutter app in `apps/mobile` | P1 | G1, G2 | Android debug build runs on supported emulator/device | BACKLOG |
 | PLAT-T006 | Implement authentication and session revocation | P0 | PLAT-T001, ARCH-T033 | Login/logout/token expiry and revocation tests pass | BACKLOG |
@@ -226,7 +226,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 | PLAT-T008 | Implement audit event foundation | P0 | PLAT-T002, ARCH-T050 | Critical mutations create attributable audit events | BACKLOG |
 | PLAT-T009 | Implement API conventions, validation and error envelope | P1 | ARCH-T032, PLAT-T001 | Contract tests verify consistent responses | BACKLOG |
 | PLAT-T010 | Implement feature entitlement service with mock plan provider | P1 | ARCH-T025, ARCH-T034 | Entitled/locked access enforced in API; no live billing | BACKLOG |
-| PLAT-T011 | Set up CI for lint, static analysis, tests and builds | P1 | PLAT-T001, PLAT-T004, PLAT-T005 | Pull requests run required quality checks | BACKLOG |
+| PLAT-T011 | Set up CI for lint, static analysis, tests and builds | P1 | PLAT-T001, PLAT-T004, PLAT-T005 | Pull requests run required quality checks | READY |
 | PLAT-T012 | Implement secure object storage adapter | P0 | ARCH-T040 | Files private by default and tenant authorization enforced | BACKLOG |
 | PLAT-T013 | Implement queue worker, retry and failed-job monitoring | P0 | ARCH-T041 | Retry is safe and failed jobs visible to operators | BACKLOG |
 | PLAT-T014 | Implement shared web/mobile API clients and auth handling | P1 | PLAT-T004, PLAT-T005, ARCH-T038, ARCH-T039 | Both clients use documented API contracts | BACKLOG |
