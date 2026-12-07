@@ -16,7 +16,7 @@ class ResolveWorkspace
             return response()->json(['error' => ['code' => 'WORKSPACE_REQUIRED', 'message' => 'Select a workspace.']], 400);
         }
 
-        $membership = WorkspaceMembership::query()
+        $workspaceIsActive = DB::table('workspaces')->where('id', $workspaceId)->where('status', 'ACTIVE')->exists();\n        if (! $workspaceIsActive) {\n            return response()->json(['error' => ['code' => 'WORKSPACE_FORBIDDEN', 'message' => 'Workspace access denied.']], 403);\n        }\n\n        $membership = WorkspaceMembership::query()
             ->where('workspace_id', $workspaceId)
             ->where('user_id', $request->user()->id)
             ->where('status', 'ACTIVE')
