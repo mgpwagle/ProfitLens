@@ -1,31 +1,14 @@
 # ProfitLens — Developer Setup
 
-**Status:** G3 P0 API foundation is being implemented directly on `main`. The Laravel API, MySQL migrations, identity/session endpoints and basic workspace membership boundary are present; the web/mobile clients and full production controls remain pending.
+**Status:** G3 P0 identity/tenant/audit foundation is implemented. G3 P1 API, Docker, React and Flutter foundations are in progress and require CI/runtime evidence. This repository is not production-ready.
 
 ## 1. Prerequisites
 
-Install the following tools before implementation begins:
-
 - Git
-- Docker Desktop with Docker Compose
-- Node.js LTS and npm
-- PHP 8.3 or newer
-- Composer 2
-- MySQL 8 (Docker is preferred for local development)
-- Flutter stable SDK and Android Studio for Android development
-
-Verify installations:
-
-```bash
-git --version
-docker --version
-docker compose version
-node --version
-npm --version
-php --version
-composer --version
-flutter --version
-```
+- Docker Desktop with Docker Compose v2
+- Node.js 22+ and npm
+- PHP 8.3+ and Composer 2 (for API development outside Docker)
+- Flutter stable SDK and Android Studio (for Android development)
 
 ## 2. Clone the repository
 
@@ -38,67 +21,131 @@ cd ProfitLens
 
 ```text
 ProfitLens/
-├── apps/
-│   ├── web/                 # React + Vite dashboard
-│   └── mobile/              # Flutter Android app
-├── services/
-│   └── api/                 # Laravel REST API
-├── database/
-│   ├── schema/              # Schema documentation / exports
-│   └── seeds/               # Development seed data
-├── infra/
-│   └── docker/              # Docker Compose and service configuration
-├── docs/
-│   ├── architecture/        # Architecture and technical decisions
-│   ├── api/                 # API contracts
-│   ├── decisions/            # Architecture decision records
-│   └── mockui/               # P1 clickable prototype
-├── scripts/                  # Developer utility scripts
-├── tests/
-│   ├── contract/
-│   ├── integration/
-│   └── e2e/
+├── apps/web/                 # React + Vite client foundation
+├── apps/mobile/              # Flutter Android client foundation
+├── services/api/             # Laravel REST API
+├── infra/docker/             # Local API, MySQL and worker stack
+├── database/                 # Schema documentation and seeds
+├── docs/                     # BRD, architecture, API and task plans
+├── tests/                    # Contract, integration and E2E plans
 ├── README.md
 └── SETUP.md
 ```
 
-## 6. Current API setup and next implementation sequence
+## 4. Start the local API, MySQL and worker
 
-The Laravel API is in `services/api`. Follow `services/api/README.md` for local environment setup, the separate `EMAIL_LOOKUP_KEY`, health routes and identity endpoints. Install dependencies with `composer install` after cloning; the CI pipeline commits the validated Composer lockfile after its first successful run.
+Create local-only environment files:
 
-The local Docker Compose stack is now present for the API, MySQL 8.4 and a database queue worker. It is a developer environment only; it is not a production deployment. Complete role-permission matrix, email verification/OTP, private tenant-scoped object storage, retry/outbox reliability, React and Flutter clients, and end-to-end/device validation remain open.
+```bash
+cp infra/docker/.env.example infra/docker/.env
+cp services/api/.env.example services/api/.env
+```
 
-Do not copy production credentials into the repository. Keep local secrets in ignored `.env` files and provide only safe placeholders in any future `.env.example` files.
+Edit `infra/docker/.env` and set distinct strong values for `DB_PASSWORD` and `DB_ROOT_PASSWORD`. In `services/api/.env`, set a unique Laravel `APP_KEY` and a separate random `EMAIL_LOOKUP_KEY` of at least 32 characters. Never commit either file or reuse the application key as the email lookup key.
 
-## 7. Configuration principles
+With PHP/Composer installed locally, install API dependencies and generate the application key:
+
+```bash
+cd services/api
+composer install
+php artisan key:generate
+cd ../..
+```
+
+The Docker Compose stack also runs the API migrations at startup. Start it from the repository root:
+
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml up --build -d
+```
+
+Local endpoints:
+- API: `http://localhost:8000/api/v1`
+- Liveness: `http://localhost:8000/api/v1/health/live`
+- Readiness: `http://localhost:8000/api/v1/health/ready`
+- MySQL host port: `127.0.0.1:3307`
+
+The named volume `profitlens_mysql_data` persists local database data. Follow logs:
+
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml logs -f api worker mysql
+```
+
+Stop the stack without deleting data:
+
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml down
+```
+
+To intentionally delete the local database volume, add `-v` to `down`. The worker is a local database-queue process; production retry/backoff, outbox recovery and failed-job operations are not complete.
+
+## 5. Run the web client
+
+```bash
+cd apps/web
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. The default API base URL is `http://localhost:8000/api/v1`; override it with `VITE_API_BASE_URL` in a local `.env` file if needed. This is only a platform status screen, not the complete ProfitLens dashboard.
+
+## 6. Run the Android client
+
+Install Flutter stable and Android Studio. Generate the Android platform scaffolding once:
+
+```bash
+cd apps/mobile
+flutter create --platforms=android --project-name=profitlens_mobile .
+flutter pub get
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
+```
+
+Android emulator uses `10.0.2.2` to reach the host machine. For a physical device, provide an API URL reachable from that device. The Flutter app currently verifies API liveness only; login, workspace selection and business workflows are not yet connected.
+
+## 7. Quality checks
+
+API:
+
+```bash
+cd services/api
+composer install
+vendor/bin/pint --test
+vendor/bin/phpunit
+```
+
+Web:
+
+```bash
+cd apps/web
+npm install
+npm run build
+```
+
+Android:
+
+```bash
+cd apps/mobile
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --debug
+```
+
+GitHub Actions workflows are defined under `.github/workflows`. Do not mark a task complete until its workflow and required runtime/device checks have passed.
+
+## 8. Product and security guardrails
 
 - MySQL 8 is the selected database.
-- Laravel is the system of record for business, inventory, payment and subscription data.
+- Laravel is the source of truth for business, inventory, payment and subscription records.
 - React and Flutter must not calculate authoritative financial balances independently.
-- Use Laravel queues for OCR, imports and other long-running tasks.
-- Store uploaded source files in object storage; keep file metadata and extracted values in MySQL.
-- Use tenant-scoped authorization for every business record and file.
-- Verify payment webhooks and enforce feature entitlements on the server; client-side tab hiding is not security.
-- Do not treat invoice totals as cash movements.
-- Do not post OCR results until validation and required owner review are complete.
+- AI/OCR extraction is untrusted input; deterministic validation and required owner review precede posting.
+- An invoice is not proof of payment.
+- Aggregate daily Z reports reconcile totals; they do not create item-level stock movements.
+- Use tenant-scoped authorization for every business record, job, cache key and file.
+- Never commit API keys, passwords, access tokens, signing secrets or real customer documents.
+- Keep local secrets in ignored `.env` files; use secret management and TLS in deployed environments.
 
-## 8. Prototype
+## 9. Current implementation boundary
 
-The current P1 mock UI is a static HTML prototype and does not require Node, PHP, Docker or credentials.
+G3 P1 work is in progress, not complete. Full RBAC, email verification/OTP/password reset, private tenant-scoped object storage, durable retry/outbox/failure monitoring, complete business/branch authorization, authenticated web/mobile flows, backups/restore, load testing, privacy/legal approvals and independent specialist security review remain open.
 
-Open `docs/mockui/index.html` in a modern browser, or use the repository's configured static hosting when available. See [mock UI instructions](./docs/mockui/README.md).
-
-All values in the prototype are illustrative. No backend, persistence, authentication or live payment processing is connected.
-
-## 9. Environment and security
-
-- Never commit API keys, database passwords, access tokens, signing secrets or real customer documents.
-- Use separate development, staging and production environments.
-- Encrypt transport traffic in deployed environments.
-- Apply least-privilege access and tenant isolation.
-- Record audit events for imports, corrections, posting, exports and subscription changes.
-- Provide backup and restore procedures before any production data is accepted.
-
-## 10. Current implementation boundary
-
-The API foundation and initial migrations are implemented, but this is not a production-ready service. React and Flutter clients, Docker Compose, full RBAC, verification/reset flows, private storage, queue reliability, full tenant isolation across every data path, backup/restore and independent security review remain open. Do not connect production customer data.
+Do not connect production customer data or expose a public production API until the relevant gates are closed.
