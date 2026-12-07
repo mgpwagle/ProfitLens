@@ -279,3 +279,37 @@ CREATE TABLE workspace_invitations (
 -- payment-credit allocation/chargeback, inventory projection rebuild audit,
 -- auth session/refresh/MFA, plan/entitlement/usage and detailed document review
 -- tables. These remain required in G2_REMEDIATION_CLOSURE_PACK_v4.md.
+
+
+-- G2 closure fixes: same-business branch integrity and typed immutable movement sources.
+-- Apply only after base + extension objects are consolidated in dependency order.
+ALTER TABLE fulfilments ADD CONSTRAINT fk_fulfilments_branch_business_pair FOREIGN KEY (workspace_id,business_id,branch_id) REFERENCES branches(workspace_id,business_id,id);
+
+ALTER TABLE inventory_balances ADD CONSTRAINT fk_balances_branch_business_pair FOREIGN KEY (workspace_id,business_id,branch_id) REFERENCES branches(workspace_id,business_id,id);
+
+ALTER TABLE stock_counts ADD CONSTRAINT fk_stock_counts_branch_business_pair FOREIGN KEY (workspace_id,business_id,branch_id) REFERENCES branches(workspace_id,business_id,id);
+
+ALTER TABLE inventory_adjustments ADD CONSTRAINT fk_adjustments_branch_business_pair FOREIGN KEY (workspace_id,business_id,branch_id) REFERENCES branches(workspace_id,business_id,id);
+
+ALTER TABLE branch_transfers ADD CONSTRAINT fk_transfer_source_business_pair FOREIGN KEY (workspace_id,business_id,source_branch_id) REFERENCES branches(workspace_id,business_id,id), ADD CONSTRAINT fk_transfer_destination_business_pair FOREIGN KEY (workspace_id,business_id,destination_branch_id) REFERENCES branches(workspace_id,business_id,id);
+
+ALTER TABLE inventory_movements
+  ADD COLUMN fulfilment_line_id CHAR(36) NULL,
+  ADD COLUMN sales_return_line_id CHAR(36) NULL,
+  ADD COLUMN inventory_adjustment_line_id CHAR(36) NULL,
+  ADD COLUMN branch_transfer_line_id CHAR(36) NULL,
+  ADD UNIQUE KEY uq_movement_fulfilment_effect (workspace_id,fulfilment_line_id,movement_type),
+  ADD UNIQUE KEY uq_movement_sales_return_effect (workspace_id,sales_return_line_id,movement_type),
+  ADD UNIQUE KEY uq_movement_adjustment_effect (workspace_id,inventory_adjustment_line_id,movement_type),
+  ADD UNIQUE KEY uq_movement_transfer_effect (workspace_id,branch_transfer_line_id,movement_type),
+  ADD CONSTRAINT fk_movement_fulfilment_line FOREIGN KEY (workspace_id,fulfilment_line_id) REFERENCES fulfilment_lines(workspace_id,id),
+  ADD CONSTRAINT fk_movement_sales_return_line FOREIGN KEY (workspace_id,sales_return_line_id) REFERENCES sales_return_lines(workspace_id,id),
+  ADD CONSTRAINT fk_movement_adjustment_line FOREIGN KEY (workspace_id,inventory_adjustment_line_id) REFERENCES inventory_adjustment_lines(workspace_id,id),
+  ADD CONSTRAINT fk_movement_transfer_line FOREIGN KEY (workspace_id,branch_transfer_line_id) REFERENCES branch_transfer_lines(workspace_id,id),
+  ADD CONSTRAINT chk_movement_exact_source CHECK (
+    (movement_type='REVERSAL' AND reverses_movement_id IS NOT NULL AND
+      (goods_receipt_line_id IS NULL AND sales_line_id IS NULL AND fulfilment_line_id IS NULL AND sales_return_line_id IS NULL AND inventory_adjustment_line_id IS NULL AND branch_transfer_line_id IS NULL))
+    OR
+    (movement_type<>'REVERSAL' AND reverses_movement_id IS NULL AND
+      ((goods_receipt_line_id IS NOT NULL) + (sales_line_id IS NOT NULL) + (fulfilment_line_id IS NOT NULL) + (sales_return_line_id IS NOT NULL) + (inventory_adjustment_line_id IS NOT NULL) + (branch_transfer_line_id IS NOT NULL) = 1))
+  );
