@@ -612,3 +612,49 @@ ALTER TABLE goods_receipts ADD CONSTRAINT fk_receipts_branch_business_pair FOREI
 ALTER TABLE sales_documents ADD CONSTRAINT fk_sales_branch_business_pair FOREIGN KEY (workspace_id,business_id,branch_id) REFERENCES branches(workspace_id,business_id,id);
 ALTER TABLE inventory_movements ADD CONSTRAINT fk_movements_branch_business_pair FOREIGN KEY (workspace_id,business_id,branch_id) REFERENCES branches(workspace_id,business_id,id);
 ALTER TABLE sales_returns ADD CONSTRAINT fk_sales_returns_branch_business_pair FOREIGN KEY (workspace_id,business_id,branch_id) REFERENCES branches(workspace_id,business_id,id);
+
+
+-- Persist the event envelope and worker lifecycle required by G2_OUTBOX_INBOX_CONTRACT_v1.md.
+ALTER TABLE outbox_events
+  ADD COLUMN aggregate_version BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  ADD COLUMN occurred_at_utc DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  ADD COLUMN recorded_at_utc DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  ADD COLUMN correlation_id CHAR(36) NULL,
+  ADD COLUMN causation_id CHAR(36) NULL,
+  ADD COLUMN producer_module VARCHAR(80) NOT NULL DEFAULT 'unknown',
+  ADD COLUMN classification VARCHAR(24) NOT NULL DEFAULT 'INTERNAL',
+  ADD COLUMN contains_personal_data BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN retention_class VARCHAR(40) NOT NULL DEFAULT 'STANDARD',
+  ADD COLUMN heartbeat_at DATETIME(6) NULL,
+  ADD COLUMN first_attempt_at DATETIME(6) NULL,
+  ADD COLUMN last_attempt_at DATETIME(6) NULL,
+  ADD COLUMN published_at DATETIME(6) NULL,
+  ADD COLUMN last_failure_class VARCHAR(40) NULL,
+  ADD COLUMN last_failure_code VARCHAR(100) NULL,
+  ADD COLUMN sanitized_last_error VARCHAR(500) NULL,
+  ADD COLUMN dead_lettered_at DATETIME(6) NULL,
+  ADD COLUMN replay_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  ADD COLUMN replayed_by CHAR(36) NULL,
+  ADD COLUMN replay_reason VARCHAR(240) NULL,
+  ADD COLUMN replayed_from_event_id CHAR(36) NULL,
+  ADD CONSTRAINT fk_outbox_replayed_from FOREIGN KEY (replayed_from_event_id) REFERENCES outbox_events(event_id),
+  ADD CONSTRAINT fk_outbox_replayed_by FOREIGN KEY (replayed_by) REFERENCES users(id);
+
+ALTER TABLE inbox_events
+  MODIFY processed_at DATETIME(6) NULL,
+  ADD COLUMN aggregate_type VARCHAR(80) NOT NULL DEFAULT 'unknown',
+  ADD COLUMN aggregate_id CHAR(36) NOT NULL DEFAULT '00000000-0000-0000-0000-000000000000',
+  ADD COLUMN aggregate_version BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  ADD COLUMN received_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  ADD COLUMN processing_state VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+  ADD COLUMN attempt_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  ADD COLUMN lease_owner VARCHAR(120) NULL,
+  ADD COLUMN lease_until DATETIME(6) NULL,
+  ADD COLUMN heartbeat_at DATETIME(6) NULL,
+  ADD COLUMN retry_after DATETIME(6) NULL,
+  ADD COLUMN last_failure_class VARCHAR(40) NULL,
+  ADD COLUMN last_failure_code VARCHAR(100) NULL,
+  ADD COLUMN sequence_gap_since DATETIME(6) NULL,
+  ADD COLUMN effect_reference VARCHAR(200) NULL,
+  ADD UNIQUE KEY uq_inbox_consumer_aggregate_sequence (consumer_key,workspace_id,aggregate_type,aggregate_id,aggregate_sequence),
+  ADD CONSTRAINT chk_inbox_processing_state CHECK (processing_state IN ('PENDING','LEASED','PROCESSED','RETRY','SEQUENCE_GAP','DEAD_LETTER'));
