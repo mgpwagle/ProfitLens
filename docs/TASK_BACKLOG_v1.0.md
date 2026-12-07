@@ -797,7 +797,7 @@ Review report: docs/reviews/G2_REMEDIATION_REREVIEW_ROUND2_v1.md. Result FAIL (0
 | G2R2-004 | MySQL schema contract with typed references and composite tenant FKs | DRAFTED — MYSQL EXECUTION/ERD REVIEW PENDING |
 | G2R2-005 | Conservative inventory/WAC edge-case proposal and golden fixture list | PROPOSED — OWNER/ACCOUNTANT APPROVAL PENDING |
 | G2R2-006 | Machine-readable RBAC role/scope matrix | DRAFTED — ENDPOINT BINDING/SECURITY REVIEW PENDING |
-| G2R2-007 | Typed receivable/payable and inventory source references in SQL draft | DRAFTED — REFUND/CREDIT/BANK-MATCH EXTENSION AND TESTS PENDING |
+| G2R2-007 | Typed receivable/payable and inventory source references; credit note, refund, bank-line/match tables and typed audit subjects added to SQL draft | DRAFTED — CHARGEBACK/INVARIANT TESTS AND MYSQL EXECUTION PENDING |
 | G2R2-008 | Privacy data inventory, provider and retention checklist | DRAFTED — COUNSEL/DPO/PROVIDER EVIDENCE PENDING |
 | G2R2-009 | Quantified workload and SLO planning hypotheses | DRAFTED — OWNER APPROVAL AND LOAD/DR TESTS PENDING |
 | G2R2-010 | Outbox/inbox envelope, lease, ordering, retry and DLQ contract | DRAFTED — IMPLEMENTATION/FAULT TESTS PENDING |
