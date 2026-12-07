@@ -853,3 +853,29 @@ Review: docs/reviews/G2_REMEDIATION_REREVIEW_ROUND3_v1.md. Ten simulated AI spec
 | G2R3-T013 | Obtain independent human architecture, security/privacy and accounting reviews | P0 | Named reviewer reports and disposition of all critical findings | BLOCKED |
 
 **Design artifacts updated:** `G2_REMEDIATION_CLOSURE_PACK_v4.md`, ledger invariants, RBAC matrix v2 and outbox/inbox contract. These are design updates, not implementation completion. G2 remains NOT APPROVED; G3 remains blocked.
+
+
+---
+
+## 38. G2 expert-lens re-review round 4 — 7 December 2026
+
+Review report: `docs/reviews/G2_EXPERT_LENS_REREVIEW_ROUND4_v1.md`. Ten AI-assisted simulated role lenses, not deployed agents or independent human sign-off. Overall FAIL: 0 PASS, 3 CONDITIONAL FAIL, 7 FAIL.
+
+| Task ID | Finding / task | Priority | Acceptance evidence | Status |
+|---|---|---:|---|---|
+| G2R4-T001 | Enforce composite workspace/business/branch FKs across all branch-scoped tables (R4-002, R4-008) | P0 | MySQL schema lint + cross-business negative fixtures | BLOCKED |
+| G2R4-T002 | Correct partial fulfilment model and cumulative fulfilled quantity invariant (R4-003) | P0 | Partial/concurrent/retry integration tests | BLOCKED |
+| G2R4-T003 | Connect fulfilment lines to typed immutable inventory movements (R4-004) | P0 | Exactly-one-source, idempotency, reversal and WAC tests | BLOCKED |
+| G2R4-T004 | Consolidate base + extension into canonical executable migration set (R4-001) | P0 | Empty/prior schema MySQL 8 migration, rollback/forward-fix, FK/CHECK tests | BLOCKED |
+| G2R4-T005 | Complete inventory projection rebuild and transfer/in-transit accounting (R4-005) | P0 | Ledger/projection reconciliation and partial/loss transfer fixtures | BLOCKED |
+| G2R4-T006 | Map every OpenAPI operationId to exact RBAC action and policy (R4-006) | P0 | YAML parse + CI coverage; unmapped/duplicate operationId test | BLOCKED |
+| G2R4-T007 | Align outbox/inbox DDL with lease/heartbeat/sequence/DLQ contract (R4-007) | P1 | Duplicate/order/lease-expiry/poison/replay fault tests | BLOCKED |
+| G2R4-T008 | Implement financial allocation/credit/refund/chargeback invariants (R4-009) | P1 | Concurrent transactional tests and linked reversals | BLOCKED |
+| G2R4-T009 | Complete privacy/provider/legal/deletion evidence (R4-010) | P1 | Counsel/DPO and provider approval plus deletion/restore evidence | BLOCKED |
+| G2R4-T010 | Run permissioned OCR benchmark and calibration (R4-011) | P1 | Locked corpus, adjudication and field/language metrics | BLOCKED |
+| G2R4-T011 | Validate workload, cost, SLO and disaster recovery (R4-012) | P1 | Owner-approved envelope, load/soak/failover/restore reports | BLOCKED |
+| G2R4-T012 | Implement and device-test Flutter resumable upload (R4-013) | P1 | Android interruption/network/logout/reinstall tests | BLOCKED |
+| G2R4-T013 | Complete metric and requirement traceability with executable fixtures (R4-014) | P1 | Every BRD/API operation linked to expected outputs and CI tests | BLOCKED |
+| G2R4-T014 | Obtain independent human architecture, security/privacy and accounting reviews | P0 | Named independent reports and finding disposition | BLOCKED |
+
+G2 remains NOT APPROVED; G3 remains BLOCKED.
