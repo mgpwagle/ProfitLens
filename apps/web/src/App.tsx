@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiGet, ApiError } from './api/client';
+import { apiRequest, ApiError } from './api/client';
 
 type HealthResponse = { status: string; service?: string };
 
@@ -9,7 +9,7 @@ export default function App() {
 
   useEffect(() => {
     const controller = new AbortController();
-    apiGet<HealthResponse>('/health/live', controller.signal)
+    apiRequest<HealthResponse>('/health/live', { signal: controller.signal })
       .then((result) => {
         setHealth('online');
         setMessage(`Connected to ${result.service ?? 'ProfitLens API'}.`);
