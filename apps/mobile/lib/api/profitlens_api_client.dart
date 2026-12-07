@@ -51,15 +51,14 @@ class ProfitLensApiClient {
     final uri = Uri.parse('$baseUrl$path');
     late final http.Response response;
     try {
-      switch (method) {
-        case 'POST':
-          response = await _http
-              .post(uri, headers: headers, body: body == null ? null : jsonEncode(body))
-              .timeout(const Duration(seconds: 15));
-        case 'DELETE':
-          response = await _http.delete(uri, headers: headers).timeout(const Duration(seconds: 15));
-        default:
-          response = await _http.get(uri, headers: headers).timeout(const Duration(seconds: 15));
+      if (method == 'POST') {
+        response = await _http
+            .post(uri, headers: headers, body: body == null ? null : jsonEncode(body))
+            .timeout(const Duration(seconds: 15));
+      } else if (method == 'DELETE') {
+        response = await _http.delete(uri, headers: headers).timeout(const Duration(seconds: 15));
+      } else {
+        response = await _http.get(uri, headers: headers).timeout(const Duration(seconds: 15));
       }
     } catch (_) {
       rethrow;
@@ -117,7 +116,7 @@ class ProfitLensApiClient {
 
   Future<void> logout() async {
     try {
-      await _request('/auth/logout', method: 'POST);
+      await _request('/auth/logout', method: 'POST');
     } finally {
       await clearSession();
     }
