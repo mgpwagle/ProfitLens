@@ -216,17 +216,17 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| PLAT-T001 | Initialize Laravel API application in `services/api` | P0 | G1, G2 | PHP 8.3+, Laravel app boots with health endpoint | IN PROGRESS — main CI pending |
-| PLAT-T002 | Configure MySQL 8 connection and migration workflow | P0 | PLAT-T001, ARCH-T029 | Fresh database migrates cleanly from empty state | IN PROGRESS — main CI pending |
+| PLAT-T001 | Initialize Laravel API application in `services/api` | P0 | G1, G2 | PHP 8.3+, Laravel app boots with health endpoint | DONE — Laravel 12/PHP 8.3 health endpoints; CI run 47876562886 passed |
+| PLAT-T002 | Configure MySQL 8 connection and migration workflow | P0 | PLAT-T001, ARCH-T029 | Fresh database migrates cleanly from empty state | DONE — MySQL 8 fresh, rollback (2 migrations) and forward migration passed in CI run 47876562886 |
 | PLAT-T003 | Add Docker Compose local development stack | P1 | ARCH-T007 | API, MySQL and worker start with documented commands | READY |
 | PLAT-T004 | Initialize React + Vite web app in `apps/web` | P1 | G1, G2 | Web app builds and connects to API health endpoint | BACKLOG |
 | PLAT-T005 | Initialize Flutter app in `apps/mobile` | P1 | G1, G2 | Android debug build runs on supported emulator/device | BACKLOG |
-| PLAT-T006 | Implement authentication and session revocation | P0 | PLAT-T001, ARCH-T033 | Login/logout/token expiry and revocation tests pass | IN PROGRESS — implementation and tests added; CI pending |
-| PLAT-T007 | Implement workspace membership, roles and tenant scoping | P0 | PLAT-T002, ARCH-T047 | Cross-tenant API and query tests pass | IN PROGRESS — active-membership gate and negative tests added; broader RBAC pending |
-| PLAT-T008 | Implement audit event foundation | P0 | PLAT-T002, ARCH-T050 | Critical mutations create attributable audit events | IN PROGRESS — identity/session events and tests added; broader coverage pending |
+| PLAT-T006 | Implement authentication and session revocation | P0 | PLAT-T001, ARCH-T033 | Login/logout/token expiry and revocation tests pass | DONE — encrypted email, password hashes, token sessions, expiry/logout/per-session revocation; CI run 47876562886 passed |
+| PLAT-T007 | Implement workspace membership, owner role assignment and tenant scoping | P0 | PLAT-T002, ARCH-T047 | Cross-tenant API and query tests pass | DONE — workspace creation/membership, active-workspace guard and tenant-scoped business query; CI run 47876562886 passed. Full role-permission matrix remains ARCH-T048 |
+| PLAT-T008 | Implement audit event foundation | P0 | PLAT-T002, ARCH-T050 | Critical mutations create attributable audit events | DONE — identity, session and workspace creation events; sensitive metadata redaction; CI run 47876562886 passed |
 | PLAT-T009 | Implement API conventions, validation and error envelope | P1 | ARCH-T032, PLAT-T001 | Contract tests verify consistent responses | BACKLOG |
 | PLAT-T010 | Implement feature entitlement service with mock plan provider | P1 | ARCH-T025, ARCH-T034 | Entitled/locked access enforced in API; no live billing | BACKLOG |
-| PLAT-T011 | Set up CI for lint, static analysis, tests and builds | P1 | PLAT-T001, PLAT-T004, PLAT-T005 | Main-branch pushes run required quality checks | IN PROGRESS — API CI added; validation pending |
+| PLAT-T011 | Set up CI for lint, static analysis, tests and builds | P1 | PLAT-T001, PLAT-T004, PLAT-T005 | Main-branch pushes run required quality checks | IN PROGRESS — API syntax/Pint/PHPUnit/MySQL gates green; web/mobile builds and static analysis remain |
 | PLAT-T012 | Implement secure object storage adapter | P0 | ARCH-T040 | Files private by default and tenant authorization enforced | BACKLOG |
 | PLAT-T013 | Implement queue worker, retry and failed-job monitoring | P0 | ARCH-T041 | Retry is safe and failed jobs visible to operators | BACKLOG |
 | PLAT-T014 | Implement shared web/mobile API clients and auth handling | P1 | PLAT-T004, PLAT-T005, ARCH-T038, ARCH-T039 | Both clients use documented API contracts | BACKLOG |
