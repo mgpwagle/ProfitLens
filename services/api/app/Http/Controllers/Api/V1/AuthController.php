@@ -110,11 +110,15 @@ class AuthController extends Controller
 
     public function revokeSession(Request $request, string $sessionId, AuditLogger $audit)
     {
-        $affected = AuthSession::query()->whereKey($sessionId)->where('user_id', $request->user()->id)
-            ->whereNull('revoked_at')->update(['revoked_at' => now()]);
-        if ($affected) {
-            $audit->record('IDENTITY_SESSION_REVOKED', null, $request->user()->id, ['session_id' => $sessionId]);
-        }
+        $affected = DB::transaction(function () use ($sessionId, $request, $audit) {
+            $changed = AuthSession::query()->whereKey($sessionId)->where('user_id', $request->user()->id)
+                ->whereNull('revoked_at')->update(['revoked_at' => now()]);
+            if ($changed) {
+                $audit->record('IDENTITY_SESSION_REVOKED', null, $request->user()->id, ['session_id' => $sessionId]);
+            }
+
+            return $changed;
+        });
         return response()->json(['data' => ['revoked' => (bool) $affected]]);
     }
 
