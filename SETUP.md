@@ -1,6 +1,6 @@
 # ProfitLens — Developer Setup
 
-**Status:** Initial repository scaffold. These instructions describe the intended development setup; the application packages and services are not yet implemented.
+**Status:** G3 platform foundation started. These instructions describe the current target setup; application packages and services are being implemented in controlled slices.
 
 ## 1. Prerequisites
 
