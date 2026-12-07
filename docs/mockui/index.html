@@ -9,7 +9,23 @@
 @media(max-width:680px){body{display:block}.side{display:none}.main{margin:0}.top{height:58px;padding:0 13px}.content{padding:20px 13px 88px}.head h1{font-size:23px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card{padding:13px;border-radius:12px}.value{font-size:21px}.two{grid-template-columns:1fr}.mobilebar{display:flex;position:fixed;bottom:0;left:0;width:100%;background:#ffffffed;border-top:1px solid #e5ebf2;justify-content:space-around;padding:10px 2px;z-index:5}.mobilebar button{font-size:10px}.mobilebar button.active{color:#4169df;font-weight:800}}
 body.mobile .side{display:none}body.mobile .main{margin:0}body.mobile .content{max-width:430px;background:#f7f9fc;border:7px solid #17263d;border-radius:27px;margin:18px auto 30px;min-height:790px;box-shadow:0 22px 60px #15264028}body.mobile .top{max-width:430px;margin:auto;border-radius:17px 17px 0 0}body.mobile .grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.mobile .two{grid-template-columns:1fr}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
-</style></head><body><aside class="side"><div class="logo">profit<i>lens</i> ✳</div><div class="workspace"><b>Northstar Retail</b>Sample workspace · INR ₹</div><div id="nav"></div></aside><main class="main"><header class="top"><span class="muted">Workspace / <b id="crumb">Overview</b></span><div style="display:flex;align-items:center;gap:12px"><span class="filter">Last 30 days ▾</span><div class="mode"><button id="web" class="active" onclick="mode('web')">Web</button><button id="mob" onclick="mode('mobile')">Mobile</button></div><b>NW</b></div></header><section class="content" id="view"></section><nav class="mobilebar" id="mb"></nav></main><script>
+</style>
+<style id="profitlens-layout-hotfix">
+/* Final layout override: keep the desktop navigation beside the workspace. */
+html,body{min-height:100%;width:100%;}
+@media (min-width:681px){
+  body:not(.mobile){display:grid !important;grid-template-columns:250px minmax(0,1fr) !important;align-items:stretch !important;}
+  body:not(.mobile)>.side{display:block !important;grid-column:1;grid-row:1;position:relative;width:250px !important;min-height:100vh !important;height:100%;}
+  body:not(.mobile)>.main{display:block !important;grid-column:2;grid-row:1;min-width:0;width:100%;margin:0 !important;}
+  body:not(.mobile)>.main>.top,body:not(.mobile)>.main>.content{width:100%;}
+}
+@media (max-width:680px){
+  body{display:block !important;}
+  body>.side{display:none !important;}
+  body>.main{display:block !important;width:100%;margin:0 !important;}
+}
+</style>
+</head><body><aside class="side"><div class="logo">profit<i>lens</i> ✳</div><div class="workspace"><b>Northstar Retail</b>Sample workspace · INR ₹</div><div id="nav"></div></aside><main class="main"><header class="top"><span class="muted">Workspace / <b id="crumb">Overview</b></span><div style="display:flex;align-items:center;gap:12px"><span class="filter">Last 30 days ▾</span><div class="mode"><button id="web" class="active" onclick="mode('web')">Web</button><button id="mob" onclick="mode('mobile')">Mobile</button></div><b>NW</b></div></header><section class="content" id="view"></section><nav class="mobilebar" id="mb"></nav></main><script>
 const groups=[['WORKSPACE',[['home','Overview'],['setup','Business setup'],['upload','Upload centre'],['review','Review & validation']]],['RECORDS',[['products','Product catalogue'],['suppliers','Suppliers'],['customers','Customers'],['purchases','Purchases'],['sales','Sales'],['stock','Inventory ledger'],['expenses','Expenses'],['payments','Cash & payments'],['staff','Employees & shifts'],['cases','Complaints']]],['INTELLIGENCE',[['f1','AI Profit Leakage Detector'],['f2','Supplier Price Intelligence'],['f3','Customer Retention Analysis'],['f4','Cash-Flow Analysis'],['f5','Employee Productivity Analysis'],['f6','Product Profitability Analysis'],['f7','Expense Leak Detector'],['f8','Customer Complaint Analysis'],['f9','Smart Purchasing Assistant'],['f10','AI Business Decision Assistant']]],['CONTROL',[['alerts','Alerts & approvals'],['reports','Reports & exports'],['audit','Audit history'],['settings','Settings & access']]]];
 const D={
 home:['Business overview','Your business at a glance. Sample values only.',['₹8.42L','Net sales','↑ 8.4% vs previous'],['₹1.76L','Gross profit','↑ 5.2%'],['20.9%','Gross margin','↓ 0.8 pts'],['₹2.18L','Stock value','1,284 SKUs'],'Sales trend','Top categories','Action centre'],
