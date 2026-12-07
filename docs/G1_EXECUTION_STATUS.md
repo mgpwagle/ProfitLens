@@ -26,14 +26,26 @@ Deliver a clear, testable web and mobile prototype covering the complete owner j
 
 This is still a static browser prototype. No OCR, AI, database, authentication, tenant security, cloud file storage, real posting, live subscription, payment gateway or bank integration is connected. Selecting a local file does not upload it. Local browser storage now preserves selected-file metadata (not file contents), checklist state, demo movement previews and payment-allocation examples. Demo actions do not change real business records or stock balances.
 
-The invoice review and stock-movement interactions are representative UX demonstrations, not complete accounting/ledger workflows. Return handling, partial payments, bank reconciliation, full product matching, multi-branch workflows and complete role-based permissions remain to be designed and tested.
+The invoice review and stock-movement interactions are representative UX demonstrations, not complete accounting/ledger workflows. Returns are selectable in the demo but lack source-document validation and full cost/accounting treatment. Partial/multiple payment limits, bank reconciliation, full product matching, multi-branch workflows and complete role-based permissions remain to be designed and tested.
 
-## Remediation update (7 December 2026)\n\nA first prototype remediation has been committed in `docs/mockui/g1-workflows.js` (commit `a3179d9`, followed by syntax correction `37a4d91`): local browser storage now restores demo checklist, queue metadata, movement previews and payment allocations; duplicate file candidates are flagged; stock movement previews show before/after sample balances and block negative stock; a basic payment-allocation interaction is available. This is **prototype-only**. File bytes are not persisted, no server upload or database ledger exists, and no real payment/bank reconciliation is performed. The script passed a JavaScript syntax compilation check after the fix.\n\n## Latest revalidation (7 December 2026)
+## Remediation update (7 December 2026)
+
+A second remediation round has been committed in `docs/mockui/g1-workflows.js`:
+- Upload demo now exposes interrupted and retry-queued states; no real upload is performed.
+- Inventory movement demo now shows a movement history with before/after balances, linked reversal action and reversal protection.
+- Stock count adjustment accepts a physical count of zero and calculates the variance against the current demo balance.
+- Local storage retains demo metadata and state across refresh; file bytes are not retained.
+- Duplicate selection is only a candidate warning based on filename, size and modification timestamp, not a cryptographic content hash.
+- Payment allocation remains a simple demo list; invoice outstanding balances, partial/multiple allocation limits and bank-line matching are not implemented.
+
+Relevant commits: `1d2fab1`, `ead02ac`, `020f6bb`, `97548e9`. The current workflow script passed JavaScript syntax compilation after these changes. No real browser/device testing has been performed.
+
+## Latest revalidation (7 December 2026)
 
 - Five simulated specialist architect lenses reviewed product UX, ledger/data integrity, security/privacy, mobile/accessibility and reliability.
 - The same 100 synthetic persona scenarios were re-evaluated: 23 PASS* (visible concept only), 40 PARTIAL and 37 FAIL.
-- Five JavaScript blocks passed syntax compilation and eight source-level assertions passed. This is not browser/device testing.
-- Durability review found no persistence/resume, duplicate detection, idempotent retry, real ledger posting or recovery evidence. Current prototype state is transient browser memory.
+- The initial review's five-script syntax check and eight source-level assertions were source checks only. The latest workflow script also passes JavaScript syntax compilation.
+- Prototype-level persistence, duplicate-candidate warning, interruption/retry states and linked movement reversal previews have since been added. These are not server durability, content-hash deduplication, idempotent processing or real ledger posting.
 - Architect recommendation: **REVISE AND RE-REVIEW; G1 is not ready to pass.** The review is a simulated desk review, not an external independent architect or real-user validation.
 - Full report: [G1 architect and 100-persona revalidation](./reviews/G1_REVALIDATION_ARCHITECT_100_PERSONA_v1.md).
 
@@ -53,7 +65,8 @@ The invoice review and stock-movement interactions are representative UX demonst
 - [Latest G1 revalidation report](./reviews/G1_REVALIDATION_ARCHITECT_100_PERSONA_v1.md)
 
 - [Clickable prototype source](./mockui/index.html)
-- [G1 workflow script](./mockui/g1-workflows.js)\n- [Latest remediation commit](https://github.com/mgpwagle/ProfitLens/commit/37a4d917a467ad744130129a2af4c77dfec468a1)
+- [G1 workflow script](./mockui/g1-workflows.js)
+- [Latest remediation commit](https://github.com/mgpwagle/ProfitLens/commit/37a4d917a467ad744130129a2af4c77dfec468a1)
 - [BRD v1.1](./BRD_v1.1.md)
 - [Master task backlog](./TASK_BACKLOG_v1.0.md)
 - [100-persona synthetic review](./reviews/PROTOTYPE_100_AGENT_REVIEW_v1.md)
