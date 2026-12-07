@@ -68,19 +68,19 @@ A task is complete only when its deliverable exists, acceptance criteria are met
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| UX-T001 | Review existing desktop/mobile navigation and screen inventory | P0 | Existing P1 prototype | Inventory maps every BRD workflow to a working tab/screen | BACKLOG |
-| UX-T002 | Prototype onboarding and business setup checklist | P1 | UX-T001 | User can complete sample setup flow on web and mobile | BACKLOG |
-| UX-T003 | Prototype upload, batch progress and document detail | P0 | UX-T001 | Image/PDF/spreadsheet sample flows and error states shown | BACKLOG |
-| UX-T004 | Prototype extraction review with source preview and corrections | P0 | UX-T003 | Field confidence, validation errors, correction and approve/reject shown | BACKLOG |
+| UX-T001 | Review existing desktop/mobile navigation and screen inventory | P0 | Existing P1 prototype | Inventory maps every BRD workflow to a working tab/screen | IN PROGRESS |
+| UX-T002 | Prototype onboarding and business setup checklist | P1 | UX-T001 | User can complete sample setup flow on web and mobile | IN PROGRESS |
+| UX-T003 | Prototype upload, batch progress and document detail | P0 | UX-T001 | Image/PDF/spreadsheet sample flows and error states shown | IN PROGRESS |
+| UX-T004 | Prototype extraction review with source preview and corrections | P0 | UX-T003 | Field confidence, validation errors, correction and approve/reject shown | IN PROGRESS |
 | UX-T005 | Prototype product, supplier and customer master workflows | P1 | UX-T001 | Add/edit/search and ambiguous matching states represented | BACKLOG |
 | UX-T006 | Prototype purchase, sales, returns and Z-report reconciliation | P0 | UX-T001 | No double count; Z-report is aggregate-only in UX copy and flow | BACKLOG |
-| UX-T007 | Prototype inventory ledger, stock count and adjustments | P0 | UX-T006 | Movement history, reason and audit context shown | BACKLOG |
+| UX-T007 | Prototype inventory ledger, stock count and adjustments | P0 | UX-T006 | Movement history, reason and audit context shown | IN PROGRESS |
 | UX-T008 | Prototype expenses, payment, receipt and allocation screens | P0 | UX-T001 | Invoice and payment clearly separated | BACKLOG |
 | UX-T009 | Prototype employee/shift and complaint workflows | P1 | UX-T001 | Privacy-aware staff views and traceable complaint cases shown | BACKLOG |
-| UX-T010 | Prototype all ten intelligence feature workspaces | P0 | UX-T001 | Each feature has overview, filters, evidence drill-down and actions | BACKLOG |
-| UX-T011 | Prototype feature readiness and empty/partial states | P0 | UX-T010 | Available/Partial/Needs setup/Not enough data states are clear | BACKLOG |
-| UX-T012 | Prototype Free Preview/Starter/Growth/Pro/Business access states | P0 | BRD §19 | Included tabs open; locked tabs show feature preview and upgrade path | BACKLOG |
-| UX-T013 | Prototype Plan & Billing page and plan comparison | P1 | UX-T012, PROD-T008 | Sample subscription state switcher; no real payment processing | BACKLOG |
+| UX-T010 | Prototype all ten intelligence feature workspaces | P0 | UX-T001 | Each feature has overview, filters, evidence drill-down and actions | IN PROGRESS |
+| UX-T011 | Prototype feature readiness and empty/partial states | P0 | UX-T010 | Available/Partial/Needs setup/Not enough data states are clear | IN PROGRESS |
+| UX-T012 | Prototype Free Preview/Starter/Growth/Pro/Business access states | P0 | BRD §19 | Included tabs open; locked tabs show feature preview and upgrade path | IN PROGRESS |
+| UX-T013 | Prototype Plan & Billing page and plan comparison | P1 | UX-T012, PROD-T008 | Sample subscription state switcher; no real payment processing | IN PROGRESS |
 | UX-T014 | Prototype notifications, approvals, reports, exports and audit | P1 | UX-T001 | Core owner workflows are navigable and understandable | BACKLOG |
 | UX-T015 | Test all navigation and interactive controls on desktop and mobile | P0 | UX-T002–T014 | No dead tabs, console errors or broken primary flows in supported browsers | BACKLOG |
 | UX-T016 | Conduct owner walkthrough and record usability issues | P0 | UX-T015 | Findings prioritized and resolved or accepted | BACKLOG |
