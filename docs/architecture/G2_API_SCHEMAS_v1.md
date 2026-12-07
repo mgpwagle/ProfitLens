@@ -159,3 +159,10 @@ Insight evidence endpoints independently authorize every linked source record. A
 ## 7. Contract test requirements
 
 OpenAPI 3.1 should be generated/maintained as the canonical machine-readable contract before implementation. CI validates schema compatibility, examples and generated client types. Tests cover authentication, role matrix, tenant IDOR, stale ETags, idempotency replay/mismatch, pagination stability, rate limits, oversized uploads, malformed MIME, error redaction and nested evidence authorization.
+
+
+## G2 remediation supersession — 7 December 2026
+
+The earlier Post example containing a client-supplied posting_policy is deprecated and MUST NOT be implemented. Canonical contract is docs/architecture/openapi-v1.yaml and the policy in G2_REMEDIATION_AND_DESIGN_ADDENDUM_v2.md §8. Post accepts approval_id and expected_version only; posting/valuation policy is server-owned and returned as read-only applied_policy_id/version metadata.
+
+Async writes create durable command resources with ACCEPTED, RUNNING, SUCCEEDED, FAILED_RETRYABLE, FAILED_FINAL or CANCELLED states. 202 includes command_id/status_url; synchronous 200/201 is returned only after commit. Idempotency-Key same key/hash replays result; changed hash returns 409. Review corrections require If-Match and append a new immutable revision. Approval pins document version hash and review revision. The OpenAPI file is a G2 draft contract and requires schema validation/contract tests before implementation.
