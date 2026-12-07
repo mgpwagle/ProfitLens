@@ -670,3 +670,37 @@ Initial G2 design documents have been created as drafts. The following work is I
 G2 documents: architecture blueprint, logical data model, ledger invariants, security/tenant design, initial REST API contracts, ADR-0001 and ADR-0002. See docs/G2_EXECUTION_STATUS.md.
 
 **Gate rule:** No G3 production foundation coding until G2 exit criteria are met and the owner explicitly approves the architecture pack. A document draft or simulated review does not satisfy independent human review.
+
+
+## 34. G2 architecture completion package — 7 December 2026
+
+The detailed design work is now prepared for conditional review. This section supersedes the earlier G2 progress summary in §33 where task status differs. “Prepared” means the design artefact exists; it does not mean independently reviewed, implemented or production-tested.
+
+| Task ID | Deliverable / acceptance evidence | Status |
+|---|---|---|
+| ARCH-T001–ARCH-T007 | Architecture principles, context/components, module boundaries, data flows and ADRs in G2 blueprint and decision register | REVIEW |
+| ARCH-T009–ARCH-T028 | Logical model, tenancy/identity, domain entities, ledger relationships, money/time/unit conventions and MySQL physical constraints/index strategy | REVIEW |
+| ARCH-T035–ARCH-T036 | Posting invariants, atomic transaction boundary, immutable movements, reversal, concurrency and idempotency contract | REVIEW |
+| ARCH-T061 / ARCH-T086 | Upload security, content hashing, duplicate policy, resumability, retries, quarantine and extraction/review state machine | REVIEW |
+| ARCH-T087 | Posting/reversal/outbox sequence, failure recovery and required concurrency tests | REVIEW |
+| AUTH-T001–AUTH-T002, AUTH-T004, AUTH-T007, AUTH-T009, AUTH-T011 | Identity, workspace membership, role/branch authorization and privacy design contracts | REVIEW |
+| SCALE-T001–SCALE-T002 | Provisional workload envelopes, deployment topology, cost inputs, observability, SLO proposals, backup and recovery design | REVIEW |
+| API design | Detailed request/response examples, headers, idempotency, ETags, error mapping, pagination and contract-test requirements | REVIEW |
+| Security design | Threat register, trust boundaries, minimum authorization policy and SEC-001–SEC-015 verification matrix | REVIEW |
+| QA / review | Internal multi-lens document self-review and findings/disposition report | REVIEW — NOT INDEPENDENT |
+
+### G2 artefacts added
+- docs/architecture/G2_STATE_MACHINES_AND_SEQUENCES_v1.md
+- docs/architecture/G2_DATABASE_PHYSICAL_DESIGN_v1.md
+- docs/architecture/G2_API_SCHEMAS_v1.md
+- docs/architecture/G2_THREAT_MODEL_AND_TEST_MATRIX_v1.md
+- docs/architecture/G2_CAPACITY_AND_OPERATIONS_v1.md
+- docs/architecture/G2_DECISION_REGISTER_v1.md
+- docs/reviews/G2_ARCHITECTURE_SELF_REVIEW_v1.md
+
+### Open decisions and exclusions
+Pilot vertical/sample documents; accounting approval of weighted-average costing, tax/discount/freight/landed-cost and opening stock; multi-currency and precision; provider/region/budget; OCR/AI data terms; retention/privacy/legal review; real workload and SLO/RPO/RTO remain open. Proposed capacity scenarios are planning assumptions only.
+
+Independent human architecture, application-security and accounting reviews remain outstanding. No migration, Laravel API, authentication, infrastructure, penetration test, browser/device test, load/soak/failover or restore drill has been completed.
+
+**Gate:** G2 design pack is prepared for conditional review, but G2 is not formally closed. G3 production coding remains blocked until required owner decisions and independent reviews are accepted and the owner explicitly approves G2 (and the applicable G1 gate).
