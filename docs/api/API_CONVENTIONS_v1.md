@@ -61,6 +61,13 @@ Initial codes include `VALIDATION_FAILED`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_
 - 429: rate limit exceeded.
 - 5xx: unexpected server/dependency failure; response is generic.
 
+## Client session handling
+
+- Web client keeps the bearer token in memory only; it is not written to localStorage or sessionStorage. A full page reload requires sign-in again. Production browser auth should move behind a same-origin backend-for-frontend and Secure, HttpOnly, SameSite cookies before public launch.
+- Android client stores the opaque bearer token with `flutter_secure_storage` and clears it on logout or a 401 response.
+- The current API does not issue refresh tokens. Clients must not invent refresh behavior; an expired/revoked session requires a fresh login.
+- Both clients can list active sessions and request per-session revocation. Do not log or expose bearer tokens.
+
 ## Tenant context
 
 Protected workspace routes require a bearer session and the `X-Workspace-ID` header. Workspace membership is resolved server-side. Never trust a workspace, business, branch, role or entitlement supplied only in a request body or client state.
