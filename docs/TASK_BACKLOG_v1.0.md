@@ -645,3 +645,28 @@ These are new requirements/tasks, not completed implementation. All start in BAC
 ### Account & business profile prototype owner approval
 
 On 7 December 2026, the product owner approved the visual direction and screen structure for the Account & Workspace prototype: personal profile, business information, workspace/branches, team/permissions, security/login and preferences/data. This is a design approval only. UX-T038 and UX-T039 remain BACKLOG until their complete acceptance criteria (including all required states and desktop/mobile interaction evidence) are demonstrated and tested. AUTH-T001–AUTH-T011 and SCALE-T001–SCALE-T004 remain BACKLOG; no production authentication, tenant isolation, server persistence or 100,000-user capacity is implied. Overall G1 remains IN PROGRESS.
+
+
+## 33. G2 architecture execution — 7 December 2026
+
+Initial G2 design documents have been created as drafts. The following work is IN PROGRESS, not DONE, until acceptance evidence and independent review exist.
+
+| Task ID | Current deliverable / next work | Status |
+|---|---|---|
+| ARCH-T001 | Architecture principles and constraints drafted in G2 blueprint; review and approval pending | IN PROGRESS |
+| ARCH-T002 | System context diagram and external actors/providers documented; diagram review pending | IN PROGRESS |
+| ARCH-T003 | Runtime components and modular boundaries documented; component diagram refinement pending | IN PROGRESS |
+| ARCH-T004 | Module ownership/dependency rules drafted; dependency matrix and review pending | IN PROGRESS |
+| ARCH-T005 | Upload-to-post and insight data flows drafted; sequence/state diagrams pending | IN PROGRESS |
+| ARCH-T006 | ADR-0001 and ADR-0002 created; remaining decisions and ADR review pending | IN PROGRESS |
+| ARCH-T010–ARCH-T020 | Identity, tenancy, data model and security design to be reconciled against full BRD and reviewed | BACKLOG |
+| ARCH-T035–ARCH-T036 | Posting, ledger and transactional invariants drafted; detailed state/concurrency review pending | IN PROGRESS |
+| ARCH-T086 | Upload hashing, duplicate detection, idempotency, retry and review contract drafted at high level; detailed state machine pending | IN PROGRESS |
+| ARCH-T087 | Posting, correction/reversal and concurrency invariants drafted; detailed transactional sequence/tests pending | IN PROGRESS |
+| AUTH-T001–AUTH-T011 | Account and tenant design inputs documented; detailed identity schema, permission matrix and API implementation design pending | BACKLOG |
+| SCALE-T001–SCALE-T004 | 100,000-user target acknowledged; workload model, topology, cost and test plan pending | BACKLOG |
+| QA-T027 / QA-T029 | Independent human architecture/security review not yet performed | BACKLOG |
+
+G2 documents: architecture blueprint, logical data model, ledger invariants, security/tenant design, initial REST API contracts, ADR-0001 and ADR-0002. See docs/G2_EXECUTION_STATUS.md.
+
+**Gate rule:** No G3 production foundation coding until G2 exit criteria are met and the owner explicitly approves the architecture pack. A document draft or simulated review does not satisfy independent human review.
