@@ -310,3 +310,20 @@ CREATE TABLE prompt_execution_logs (
 
 -- No raw OTPs, passwords, access/refresh tokens, full IPs, full user-agent strings, prompts containing PII,
 -- invoice contents, stack traces with secrets or provider credentials may be stored in event/error tables.
+
+-- Optional business-specific plan assignment. If absent, the workspace plan is inherited.
+-- A business assignment overrides the workspace default for that business only.
+CREATE TABLE business_plan_assignments (
+  id CHAR(36) NOT NULL, workspace_id CHAR(36) NOT NULL, business_id CHAR(36) NOT NULL,
+  plan_id CHAR(36) NOT NULL, assigned_by CHAR(36) NULL,
+  assignment_source VARCHAR(24) NOT NULL, status VARCHAR(20) NOT NULL,
+  starts_at DATETIME(6) NOT NULL, ends_at DATETIME(6) NULL,
+  created_at DATETIME(6) NOT NULL,
+  PRIMARY KEY(id), UNIQUE KEY uq_business_plan_ws_id(workspace_id,id),
+  KEY ix_business_plan_active(workspace_id,business_id,status,starts_at,ends_at),
+  CONSTRAINT fk_business_plan_business FOREIGN KEY(workspace_id,business_id) REFERENCES businesses(workspace_id,id),
+  CONSTRAINT fk_business_plan_plan FOREIGN KEY(plan_id) REFERENCES plans(id),
+  CONSTRAINT fk_business_plan_actor FOREIGN KEY(assigned_by) REFERENCES users(id),
+  CONSTRAINT chk_business_plan_source CHECK(assignment_source IN ('SELF_SERVE','ADMIN_GRANT','TRIAL','MIGRATION')),
+  CONSTRAINT chk_business_plan_status CHECK(status IN ('SCHEDULED','ACTIVE','CANCELLED','EXPIRED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
