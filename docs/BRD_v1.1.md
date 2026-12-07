@@ -651,3 +651,30 @@ Do not implement live billing or advertise final plan prices until the product o
 - The new login, profile and business-settings UI is a clickable demonstration only. Browser-local demo values are not an authentication system or authoritative business database.
 - No real sign-up, password verification/reset, email delivery, user invitation, server persistence, tenant isolation, access control or production security is implemented by this prototype.
 - Architecture, backlog tasks, implementation and security/load tests must be completed before enabling real customers.
+
+
+## 24. Account, business profile, plans, feature access and prompt governance
+
+See the detailed requirements in `docs/requirements/ACCOUNT_BUSINESS_FEATURE_PROMPT_REQUIREMENTS_v1.md` and additive MySQL design in `docs/architecture/G2_ACCOUNT_BUSINESS_FEATURE_PROMPT_EXTENSION_v4.sql`.
+
+### 24.1 Account and authentication
+- User account supports verified email and phone, secure password hashing, encrypted contact values with keyed lookup hashes, session/device lifecycle, logout/revocation and append-only authentication history.
+- Passwords are one-way hashed (Argon2id preferred); never reversibly encrypted. OTPs are hashed, purpose-bound, expiring, single-use and rate-limited.
+- Keep authentication events separate from general user activity events.
+
+### 24.2 Business profile and addresses
+- Every business has a structured profile with at least 30 fields covering legal/trading identity, business type, industry, registration/tax identifiers, geography, currency, timezone, financial year, employee/revenue bands, customer segment, channels, hours, inventory/accounting model and language.
+- Business addresses are separate repeatable records for registered, office, store, warehouse, billing and shipping addresses.
+- Business contacts/social links are repeatable records supporting phone, WhatsApp, email, website, YouTube, Facebook, Instagram, LinkedIn and other channels. Public visibility is explicit.
+
+### 24.3 Plans and feature-level entitlements
+- Maintain canonical feature catalogue, plan catalogue and plan-to-feature mapping with enabled state and quota.
+- Assign plans at workspace/tenant level; businesses inherit plan access with explicit business-level overrides where approved.
+- Evaluate feature access for each user + workspace + business + feature using subscription/plan, entitlement, business override, membership role, RBAC and data readiness.
+- UI menu/route mapping is for presentation only; API authorization must independently enforce access. A hidden menu is not a security control.
+
+### 24.4 Activity, communications and prompt registry
+- Record login/logout/security events, meaningful user activity, redacted application errors, queued email delivery and in-app notifications.
+- Support email OTP challenge lifecycle and delivery retry/idempotency.
+- Store versioned platform prompts and private user/workspace-created prompts. Map approved prompt versions to feature/task keys. Prompt selection cannot bypass safety, access controls, deterministic validation or owner approval.
+- Record prompt version and safe execution telemetry; do not store raw secrets, OTPs, customer documents or unnecessary PII in logs.
