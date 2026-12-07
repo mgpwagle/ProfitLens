@@ -640,3 +640,8 @@ These are new requirements/tasks, not completed implementation. All start in BAC
 | QA-T030 | Validate production capacity at the approved 100,000-user workload | P0 | SCALE-T001–SCALE-T004 | Load/soak/failover/restore evidence demonstrates approved SLOs; no scale claim before passing | BACKLOG |
 
 **Implementation gate:** Do not treat a clickable login form or browser-local profile fields as real authentication, verified identity, secure tenant separation or durable business settings. Production account creation and customer onboarding remain blocked until the relevant architecture, implementation, security and scale acceptance criteria pass.
+
+
+### Account & business profile prototype owner approval
+
+On 7 December 2026, the product owner approved the visual direction and screen structure for the Account & Workspace prototype: personal profile, business information, workspace/branches, team/permissions, security/login and preferences/data. This is a design approval only. UX-T038 and UX-T039 remain BACKLOG until their complete acceptance criteria (including all required states and desktop/mobile interaction evidence) are demonstrated and tested. AUTH-T001–AUTH-T011 and SCALE-T001–SCALE-T004 remain BACKLOG; no production authentication, tenant isolation, server persistence or 100,000-user capacity is implied. Overall G1 remains IN PROGRESS.
