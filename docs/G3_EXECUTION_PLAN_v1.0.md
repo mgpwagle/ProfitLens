@@ -1,0 +1,109 @@
+# ProfitLens — G3 Platform Foundation Execution Plan
+
+**Version:** 1.0  
+**Date:** 7 December 2026  
+**Status:** STARTED — owner-authorized after G2 approval  
+**Repository:** `mgpwagle/ProfitLens`  
+**Architecture:** React web + Flutter Android; PHP 8.3+ Laravel REST API; MySQL 8; modular monolith; private object storage; durable queues.
+
+## 1. Gate decision and boundaries
+
+The product owner approved G2 on 7 December 2026 and authorized G3. The G1 clickable prototype direction was previously accepted. G3 may begin controlled platform-foundation implementation.
+
+This does not claim that G2 technical work is fully closed. The MySQL 8 clean-schema CI import, OpenAPI validation and RBAC reference checks passed, but Laravel production middleware, upgrade/rollback migrations, financial concurrency services, outbox fault recovery, OCR benchmark, privacy/legal approvals, load/DR evidence, Flutter device testing and independent human specialist reviews remain outstanding. Track them explicitly; do not silently mark them complete.
+
+**G3 scope:** executable application skeleton and trusted shared platform foundations. No live payment/billing integration, no production customer data, no autonomous posting or external business actions.
+
+## 2. Delivery slices
+
+### G3-A — API and local development foundation (first slice)
+1. Initialize Laravel application under `services/api` on PHP 8.3+.
+2. Add safe configuration and `.env.example`; never commit credentials.
+3. Add liveness and readiness endpoints. Readiness checks dependencies without leaking secrets or internal diagnostics.
+4. Configure MySQL 8 connection and Laravel migration conventions.
+5. Add Docker Compose for API, MySQL and queue worker, with health checks and persistent local DB volume.
+6. Add CI for PHP formatting/static analysis/unit tests and migration smoke tests.
+7. Document one-command local startup, reset and test commands.
+
+**G3-A exit:** fresh clone can start locally; API health responds; DB connectivity/migrations pass on clean MySQL 8; CI is green; no secrets are tracked.
+
+### G3-B — Identity and secure sessions
+1. Implement registration/login/logout and session/token lifecycle per approved API contract.
+2. Hash passwords with Argon2id or bcrypt; never reversibly encrypt passwords.
+3. Implement email verification, OTP/reset flows with hashed short-lived challenges, attempt limits and rate limits.
+4. Implement session listing/revocation and secure cookie/token handling for web/mobile.
+5. Add security headers, CORS/CSRF policy, throttling and audit events.
+6. Test expiry, replay, revocation, enumeration resistance and concurrent refresh/session behavior.
+
+**G3-B exit:** automated auth tests pass; no raw credentials/OTP/tokens in logs; revoked/expired sessions cannot access protected routes.
+
+### G3-C — Workspace tenancy and authorization
+1. Implement workspace membership and business/branch context resolution.
+2. Enforce deny-by-default policy on every protected route and resource.
+3. Enforce workspace/business/branch scopes in queries, policies, jobs, cache keys and file access.
+4. Implement plan entitlement checks server-side; UI hiding is not authorization.
+5. Add audit records for membership, role, access and critical mutations.
+6. Add adversarial cross-workspace, cross-business, cross-branch and IDOR tests.
+
+**G3-C exit:** a user in tenant A cannot read, mutate, export, enqueue or download tenant B data; route coverage and negative tests are automated.
+
+### G3-D — Operational reliability foundations
+1. Add durable queue configuration, retry/backoff, failed-job visibility and idempotent job conventions.
+2. Add outbox/inbox implementation aligned with the G2 contract.
+3. Add structured redacted logs, correlation IDs, metrics and health telemetry.
+4. Add private object-storage adapter and upload authorization boundary.
+5. Add backup/restore runbook and prove local/staging restore.
+
+**G3-D exit:** retry/replay/failure tests pass; file access is private and tenant-scoped; restore evidence is recorded.
+
+### G3-E — Web/mobile API connectivity
+1. Initialize React + Vite web client and typed API client.
+2. Initialize Flutter Android client and shared API contract models.
+3. Implement login/session handling and business/workspace selection.
+4. Verify supported browser and Android emulator/device matrix.
+
+**G3 exit:** platform foundation is integrated, tenant-safe, observable and tested; no unsupported capacity claim is made.
+
+## 3. Initial execution order and task tracking
+
+| Order | Backlog ID | Deliverable | Priority | Initial status |
+|---:|---|---|---|---|
+| 1 | PLAT-T001 | Laravel API bootstrap and health endpoint | P0 | READY |
+| 2 | PLAT-T002 | MySQL 8 connection and versioned migration workflow | P0 | BLOCKED by 1 |
+| 3 | PLAT-T003 | Docker Compose API/MySQL/worker stack | P1 | READY |
+| 4 | PLAT-T011 | CI lint/static analysis/test/build gates | P1 | READY |
+| 5 | PLAT-T006 | Authentication and session revocation | P0 | BLOCKED by 1–2 |
+| 6 | PLAT-T007 | Workspace membership, roles and tenant scoping | P0 | BLOCKED by 2 and 6 |
+| 7 | PLAT-T008 | Audit event foundation | P0 | BLOCKED by 2 |
+| 8 | PLAT-T009 | API validation and error envelope | P1 | BLOCKED by 1 |
+| 9 | PLAT-T010 | Server-side feature entitlement service (mock plan provider) | P1 | BLOCKED by 6–7 |
+| 10 | PLAT-T012–014 | Private storage, queue/retry and web/mobile API clients | P0/P1 | BLOCKED by relevant foundation tasks |
+
+Task IDs remain stable in `docs/TASK_BACKLOG_v1.0.md`. A task is DONE only with code, tests, passing CI and evidence/commit reference.
+
+## 4. Mandatory engineering rules
+
+- Laravel is the sole authority for financial, inventory, entitlement and authorization decisions.
+- Use migrations as the deployable schema source. The 69-table SQL design/CI import is a reference baseline, not a production migration.
+- Never expose secrets, raw OTPs, passwords, access tokens, raw uploaded documents or unnecessary PII in logs.
+- Tenant scope must be enforced server-side across HTTP, DB, queues, cache, storage, exports and analytics.
+- Financial writes use DB transactions, idempotency keys, explicit locking and immutable audit/movement records.
+- Confirmed fulfilment is the sales stock-out trigger; MVP prohibits negative stock. Posted sales documents alone do not deduct stock.
+- AI/OCR output remains untrusted until deterministic validation and required human review.
+- Do not connect live billing or use real customer data before the relevant commercial, privacy, vendor and security gates are approved.
+- No claim of 100,000-user capacity without measured load/soak/failover evidence.
+
+## 5. G3 definition of done
+
+- Clean clone and documented local setup work on supported developer environments.
+- Laravel API and MySQL 8 migrations boot from an empty database.
+- CI runs formatting, static analysis, unit, migration, contract and tenant-isolation tests.
+- Authentication/session revocation, membership/RBAC, audit, idempotency, queue and private storage controls are implemented and tested.
+- Cross-tenant negative tests pass at API, DB, queue and file-access boundaries.
+- Logs/metrics are redacted and operationally useful.
+- Backup and restore are demonstrated; open legal/vendor/security/accounting decisions are documented.
+- G3 exit review records evidence, residual risks and owner approval before moving to G4.
+
+## 6. Open decisions carried forward
+
+Pilot vertical and sample documents; opening stock and costing/tax/discount/freight policy; currency/precision/language; hosting provider/region and budget; privacy/retention/deletion/legal basis; OCR/AI provider terms; SLO/RPO/RTO; independent architecture/security/accounting reviews. These decisions must be resolved before the corresponding feature or pilot gate, not guessed in code.
