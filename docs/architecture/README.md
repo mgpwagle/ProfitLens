@@ -47,3 +47,16 @@ The 100,000 registered-user figure is a target, not proven capacity. No independ
 - [Canonical OpenAPI 3.1 draft](./openapi-v1.yaml) — repaired to one paths section and one components section; formal validation remains pending.
 
 **Current gate:** G2 remains IN PROGRESS / REMEDIATION REQUIRED. No production coding authorization. Owner/accountant/privacy/security decisions and formal validation/tests remain open.
+
+
+## Round 3 remediation closure pack v4
+
+See `G2_REMEDIATION_CLOSURE_PACK_v4.md` for the disposition of R3-001–R3-012, canonical proposed fulfilment/no-negative-stock inventory policy, missing schema entity catalogue, payment invariants, privacy/vendor gates, workload/cost model, metrics/golden fixtures, OCR benchmark, Flutter upload/offline contract and workspace lifecycle decisions.
+
+Supporting contract updates:
+- `G2_LEDGER_INVARIANTS_v1.md` now consistently specifies confirmed fulfilment as the sales stock-out trigger and hard no-negative-stock MVP policy.
+- `G2_RBAC_PERMISSION_MATRIX_v1.yaml` version 2 specifies roles, endpoint/action bindings, scope conditions, thresholds and fail-closed responses.
+- `G2_OUTBOX_INBOX_CONTRACT_v1.md` now specifies persisted event metadata, lease/heartbeat, failure/DLQ and sequence-gap state.
+- Current `openapi-v1.yaml` includes upload abort (DELETE) and goods-receipt draft edit (PATCH); parser/linter validation remains pending.
+
+**Gate:** design reconciliation improved; G2 remains NOT APPROVED. The SQL/ERD, formal API validation, implementations, automated tests, external specialist reviews and owner/accountant/privacy approvals remain outstanding. G3 remains blocked.
