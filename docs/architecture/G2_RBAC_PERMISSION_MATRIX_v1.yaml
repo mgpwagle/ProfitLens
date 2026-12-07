@@ -1,0 +1,72 @@
+version: 1
+status: PROPOSED_OWNER_AND_SECURITY_REVIEW_REQUIRED
+scope_model:
+  tenant: workspace_id
+  business: business_id
+  branch: branch_id
+  rule: "Server derives permitted scopes from active membership; client-supplied IDs are selectors only."
+  deny_by_default: true
+  cross_workspace_access: false
+roles:
+  owner:
+    assignable_by: [owner]
+    capabilities: [workspace.manage, membership.manage, billing.manage, business.manage, branch.manage, records.read, records.create, records.edit_draft, records.approve, records.post, records.reverse, inventory.adjust, payments.manage, reports.read, reports.export, audit.read, data.export, data.delete_request]
+  admin:
+    assignable_by: [owner]
+    capabilities: [membership.invite_limited, business.manage, branch.manage, records.read, records.create, records.edit_draft, records.approve, records.post, records.reverse, inventory.adjust, payments.manage, reports.read, reports.export, audit.read]
+    exclusions: [workspace.transfer_ownership, billing.manage, data.delete_request, assign_owner]
+  manager:
+    assignable_by: [owner, admin]
+    capabilities: [records.read, records.create, records.edit_draft, records.approve_limited, records.post_limited, inventory.adjust_limited, payments.read, payments.record_limited, reports.read, reports.export_limited]
+  accountant:
+    assignable_by: [owner, admin]
+    capabilities: [records.read, records.create, records.edit_draft, records.approve_financial, payments.manage, expenses.manage, reports.read, reports.export_financial, audit.read_limited]
+  inventory_operator:
+    assignable_by: [owner, admin, manager]
+    capabilities: [catalogue.read, catalogue.edit_limited, receipts.create, receipts.edit_draft, receipts.post_if_approved, fulfilments.create, inventory.count, inventory.adjust_request, reports.inventory_read]
+  viewer:
+    assignable_by: [owner, admin, manager]
+    capabilities: [records.read, inventory.read, reports.read]
+resource_policies:
+  records.approve:
+    requires: [same_workspace, assigned_business, assigned_branch, record_state_draft, fresh_if_match]
+    dual_control: "If actor created or materially edited a financial record above owner-configured threshold, a different approver is required."
+    audit: true
+  records.post:
+    requires: [same_workspace, assigned_business, assigned_branch, approved_record, idempotency_key, server_posting_policy]
+    dual_control: "Same-actor approval/post is prohibited above configured high-risk threshold."
+    audit: true
+  records.reverse:
+    requires: [same_workspace, assigned_business, assigned_branch, reason, linked_original_posting, idempotency_key]
+    dual_control: "Owner-configured threshold; never hard-delete posted record."
+    audit: true
+  inventory.adjust:
+    requires: [same_workspace, assigned_business, assigned_branch, count_evidence, reason]
+    dual_control: "Second approver required above workspace variance threshold."
+    audit: true
+  reports.export:
+    requires: [same_workspace, assigned_business, assigned_branch, export_scope_authorized]
+    audit: true
+  membership.invite:
+    requires: [inviter_role_ceiling, requested_role_within_ceiling, requested_branches_within_inviter_scope, verified_email]
+    audit: true
+assignment_rules:
+  - "No member may grant a role equal to or higher than their own role ceiling."
+  - "Branch IDs must be active branches in the same workspace and business; empty branch list means no branch access."
+  - "Only owner can assign owner or transfer ownership; recent MFA and confirmation required."
+  - "Support staff have no standing tenant-data access; time-bound customer-approved break-glass access is separately audited."
+field_visibility:
+  secrets: deny_all
+  authentication_recovery_material: deny_all
+  payment_instrument_secrets: deny_all
+  customer_personal_data: minimum_necessary_by_role
+  financial_cost_and_margin: owner_admin_accountant_manager_by_config
+  audit_actor_identity: owner_admin_accountant
+approval_thresholds:
+  status: MUST_BE_CONFIGURED_PER_WORKSPACE_BEFORE_ENABLEMENT
+  currency: workspace_base_currency
+  defaults: null
+  rule: "No silent universal monetary threshold; missing threshold means high-risk action requires owner approval."
+decision_log:
+  unresolved: [exact_role_to_endpoint_binding, field_level_masking, threshold_values, manager_approval_ceiling, break_glass_workflow]
+  gate: "Security reviewer and product owner must approve before production authorization."
