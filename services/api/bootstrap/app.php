@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
+use App\Http\Middleware\RequireFeatureEntitlement;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Application;
@@ -21,7 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'api.token' => AuthenticateApiToken::class,
-            'workspace' => ResolveWorkspace::class,\n            'feature' => RequireFeatureEntitlement::class,
+            'workspace' => ResolveWorkspace::class,
+            'feature' => RequireFeatureEntitlement::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
