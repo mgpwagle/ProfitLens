@@ -921,3 +921,27 @@ This is a status/evidence record, not a declaration that G2 passed. G3 remains b
 | Flutter | Secure upload lifecycle is specified; no Flutter production client yet | Requires implementation and Android devices | SPECIFIED; IMPLEMENTATION/DEVICE TEST BLOCKED |
 | Independent approvals | No approval has been fabricated | Named human reviewer reports required | BLOCKED — EXTERNAL HUMAN INPUT |
 
+
+
+---
+
+## 41. G2 PDCA check — CI run 47861507708 (7 December 2026)
+
+| Area | Verified result | Status |
+|---|---|---|
+| Canonical schema | 69-table consolidated DDL executed successfully on MySQL 8.0.46 against an empty CI database | PASS — CLEAN INSTALL ONLY |
+| Workspace/business/branch integrity | Composite FK exists; deliberately mismatched business/branch insert rejected by MySQL | PASS — TARGETED FIXTURE |
+| Inventory movement sources | Exactly-one-source CHECK exists in MySQL information_schema | PASS — DDL CHECK ONLY |
+| OpenAPI | OpenAPI 3.1 validator passed | PASS |
+| RBAC route coverage | 40/40 exact operationId + method + path bindings, no duplicate/missing/extra operation IDs | PASS |
+| RBAC reference cases | Role, membership, self-resource, branch scope, tenant mismatch and unknown route cases passed | PASS — REFERENCE TEST, NOT LARAVEL |
+| Upgrade/rollback migrations | No prior-version upgrade or rollback path exercised | OPEN |
+| Fulfilment/WAC/payment concurrency | No Laravel command services or two-connection tests yet | OPEN |
+| Projection/transfer/outbox fault tests | DDL exists; rebuild, reconciliation, sequence, lease, retry and replay tests not executed | OPEN |
+| OCR benchmark | Permissioned labelled corpus unavailable | BLOCKED — DATASET/CONSENT |
+| Privacy/provider legal approval | DPA, region, legal basis and retention schedule not signed | BLOCKED — OWNER/COUNSEL/VENDOR |
+| Scale/SLO/DR | No approved budget/region or measured deployment environment | BLOCKED — OWNER/INFRA |
+| Flutter upload | No production Flutter client or Android device test in G2 | BLOCKED — IMPLEMENTATION/DEVICE |
+| Independent specialist reviews | No independent human reviewers engaged | BLOCKED — HUMAN REVIEW REQUIRED |
+
+The CI workflow is now a repeatable guardrail. It does not close implementation or external evidence tasks by implication. G2 and G3 gate statuses remain unchanged.
