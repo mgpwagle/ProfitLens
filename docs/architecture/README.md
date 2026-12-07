@@ -82,3 +82,7 @@ See `../reviews/G2_EXPERT_LENS_REREVIEW_ROUND4_v1.md`. Round 4 score: 0 PASS, 3 
 - Automated validation: [.github/workflows/g2-validation.yml](../../.github/workflows/g2-validation.yml), with MySQL 8 DDL execution, tenant branch-integrity smoke test, OpenAPI 3.1 validation and exact RBAC route coverage.
 - Transaction rules and test IDs: [G2_TRANSACTIONAL_INVARIANTS_AND_TESTS_v2.md](G2_TRANSACTIONAL_INVARIANTS_AND_TESTS_v2.md).
 - CI results, not documentation statements, determine whether the schema and contracts pass. Owner/legal/security/accounting/device/data approvals remain separate release gates.
+
+
+### Latest CI result
+The latest G2 validation run passed clean MySQL 8.0.46 schema execution, schema smoke checks, cross-business branch rejection, OpenAPI validation and 40-operation RBAC reference checks. See the run URL recorded in `docs/G2_EXECUTION_STATUS.md`. Upgrade/rollback migrations, Laravel integration/concurrency tests and external approvals remain open.
