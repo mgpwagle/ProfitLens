@@ -137,6 +137,31 @@ class ProfitLensApiClient {
     return response['data'] as List<dynamic>;
   }
 
+  Future<Map<String, dynamic>> createWorkspace({
+    required String name,
+    required String baseCurrency,
+  }) async {
+    final response = await _request('/workspaces', method: 'POST', body: {
+      'name': name,
+      'base_currency': baseCurrency,
+    });
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> sessions() async {
+    final response = await _request('/auth/sessions');
+    return response['data'] as List<dynamic>;
+  }
+
+  Future<bool> revokeSession(String sessionId) async {
+    final response = await _request(
+      '/auth/sessions/${Uri.encodeComponent(sessionId)}',
+      method: 'DELETE',
+    );
+    final data = response['data'] as Map<String, dynamic>;
+    return data['revoked'] as bool;
+  }
+
   Future<void> selectWorkspace(String workspaceId) async {
     await _storage.write(key: _workspaceKey, value: workspaceId);
   }
