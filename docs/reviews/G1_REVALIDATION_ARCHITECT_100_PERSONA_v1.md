@@ -188,6 +188,18 @@ These checks establish syntax/source presence only. They do not prove that contr
 
 The prototype must not be described as durable or production-ready. The intended product architecture must later provide durable storage, idempotent processing, immutable audit history, recovery states and concurrency controls.
 
+## 5A. Remediation follow-up — prototype changes (7 December 2026)
+
+After the original review, the workflow script was amended in several commits (`a3179d9`, `37a4d91`, `1d2fab1`, `ead02ac`, `020f6bb`, `97548e9`). Source-level verification confirms:
+- Browser local storage restores the setup checklist, upload metadata, movement previews and demo payment allocations after refresh in the same browser profile.
+- Upload demo exposes interrupted and retry-queued statuses. It does not transmit files, resume byte ranges or prove server-side idempotency.
+- Duplicate candidates are flagged using filename, file size and last-modified timestamp. This is not a content hash and can produce false positives/negatives.
+- Inventory demo shows sample before/after balances and movement history. A reversal creates a linked opposite demo movement and prevents a second reversal of the original.
+- Stock-count adjustment treats input as physical counted quantity, calculates variance, and accepts zero.
+- Payment allocation remains a basic local list. It does not enforce invoice outstanding balances, partial/multiple matching constraints or bank reconciliation.
+
+The current workflow script passed JavaScript syntax compilation after the changes. These are source-level checks only; no browser, Android, network interruption, storage quota, multi-tab or assistive-technology test was run. No 100-persona rerun has yet been completed. Accordingly, the original 23 PASS*, 40 PARTIAL and 37 FAIL results remain the last completed scenario review and must not be overwritten by these code changes.
+
 ## 6. Blocking findings and required remediation
 
 | ID | Priority | Finding | Required action |
@@ -204,7 +216,7 @@ The prototype must not be described as durable or production-ready. The intended
 
 ## 7. G1 exit recommendation
 
-**Current decision: REVISE AND RE-REVIEW.**
+**Current decision: REVISE AND RE-REVIEW.** The prototype has received partial remediation, but the blockers below are not closed and the 100 scenarios have not yet been rerun.
 
 Before G1 can pass:
 1. Resolve P0 prototype findings R01–R04 to an owner-reviewable interaction level.
