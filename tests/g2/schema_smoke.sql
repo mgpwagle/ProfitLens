@@ -11,7 +11,7 @@ INSERT INTO branches(id,workspace_id,business_id,branch_code,name,status,created
 VALUES
 ('br-g2-000000000000000000000000000001','ws-g2-000000000000000000000000000001','biz-g2-000000000000000000000000000001','A1','A branch','ACTIVE',NOW(6)),
 ('br-g2-000000000000000000000000000002','ws-g2-000000000000000000000000000001','biz-g2-000000000000000000000000000002','B1','B branch','ACTIVE',NOW(6));
-SELECT CASE WHEN COUNT(*) >= 65 THEN 'PASS' ELSE (SELECT 'FAIL') END AS schema_table_count_check
+SELECT CASE WHEN COUNT(*) >= 69 THEN 'PASS' ELSE (SELECT 'FAIL') END AS schema_table_count_check
 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE';
 SELECT CASE WHEN COUNT(*)=1 THEN 'PASS' ELSE 'FAIL' END AS composite_branch_fk_present
 FROM information_schema.referential_constraints
