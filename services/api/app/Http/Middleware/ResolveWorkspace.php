@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\WorkspaceMembership;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class ResolveWorkspace
@@ -16,7 +17,12 @@ class ResolveWorkspace
             return response()->json(['error' => ['code' => 'WORKSPACE_REQUIRED', 'message' => 'Select a workspace.']], 400);
         }
 
-        $workspaceIsActive = DB::table('workspaces')->where('id', $workspaceId)->where('status', 'ACTIVE')->exists();\n        if (! $workspaceIsActive) {\n            return response()->json(['error' => ['code' => 'WORKSPACE_FORBIDDEN', 'message' => 'Workspace access denied.']], 403);\n        }\n\n        $membership = WorkspaceMembership::query()
+        $workspaceIsActive = DB::table('workspaces')->where('id', $workspaceId)->where('status', 'ACTIVE')->exists();
+        if (! $workspaceIsActive) {
+            return response()->json(['error' => ['code' => 'WORKSPACE_FORBIDDEN', 'message' => 'Workspace access denied.']], 403);
+        }
+
+        $membership = WorkspaceMembership::query()
             ->where('workspace_id', $workspaceId)
             ->where('user_id', $request->user()->id)
             ->where('status', 'ACTIVE')
