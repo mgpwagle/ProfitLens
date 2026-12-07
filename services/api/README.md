@@ -33,12 +33,18 @@ Never reuse `APP_KEY` as `EMAIL_LOOKUP_KEY`. Store both in a secret manager outs
 - `GET /api/v1/me` — returns the authenticated account profile.
 - `GET /api/v1/workspaces` — lists active workspace memberships.
 - `GET /api/v1/workspace/context` — requires a valid bearer token and `X-Workspace-ID` for an active workspace membership.
+- `GET /api/v1/workspace/businesses` — lists businesses in the active workspace only.
+- `GET /api/v1/workspace/features/{featureKey}` — reports whether a known feature is enabled for the active workspace.
 
 Authentication routes are rate-limited. Tokens expire after 30 days. Passwords and raw bearer tokens are never stored. Use TLS in deployed environments.
 
 ## Migration baseline
 
-Versioned Laravel migrations establish workspace, user, membership, business, branch, auth-session and audit-event tables. CI runs a clean MySQL 8 migration, rollback and forward migration. The G2 SQL draft remains a design/CI reference, not a production migration.
+Versioned Laravel migrations establish workspace, user, membership, business, branch, auth-session, audit-event, database queue and workspace feature-entitlement tables. The database queue uses Laravel's jobs and failed_jobs tables; local worker retry count is configured in Docker Compose. CI runs a clean MySQL 8 migration, rollback and forward migration. The G2 SQL draft remains a design/CI reference, not a production migration.
+
+## API contract
+
+Success responses use a top-level `data` property; API failures use a safe top-level `error` object. See [API conventions](../../docs/api/API_CONVENTIONS_v1.md). Feature entitlement checks fail closed and are enforced server-side through the `feature:<feature_key>` middleware alias on feature routes. The current manual entitlement records are not a billing integration or an approved pricing/plan model.
 
 ## Current security and delivery boundary
 
