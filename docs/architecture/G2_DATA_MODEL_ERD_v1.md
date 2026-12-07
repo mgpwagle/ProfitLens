@@ -54,3 +54,7 @@ Original file → immutable metadata/hash → extraction version → determinist
 
 ## Decisions required
 Confirm workspace/business cardinality, multi-currency MVP, branch stock policy, decimal precision, tax/landed-cost policy, retention/legal holds, customer/staff PII and optional batch/lot/expiry scope.
+
+
+## G2 remediation — physical schema companion
+G2_MYSQL_SCHEMA_CONTRACT_v1.sql is the companion relational contract for the core identity, workspace/business/branch, document/blob, purchase/sales, goods receipt, inventory movement, receivable/payable, payment allocation, idempotency, outbox/inbox and audit entities. It replaces unsafe polymorphic allocation and stock-source references with typed foreign keys and workspace composite constraints. The SQL is not executable evidence until run on MySQL 8 and reconciled with every logical entity, relationship, deletion policy and index.
