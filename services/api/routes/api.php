@@ -1,27 +1,41 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Middleware\AuthenticateApiToken;
+use App\Http\Middleware\ResolveWorkspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/v1/health/live', function () {
-    return response()->json([
-        'status' => 'ok',
-        'service' => 'profitlens-api',
-    ]);
+    return response()->json(['status' => 'ok', 'service' => 'profitlens-api']);
 });
 
 Route::get('/v1/health/ready', function () {
     try {
         DB::select('SELECT 1');
-
-        return response()->json([
-            'status' => 'ready',
-            'checks' => ['database' => 'ok'],
-        ]);
+        return response()->json(['status' => 'ready', 'checks' => ['database' => 'ok']]);
     } catch (Throwable) {
-        return response()->json([
-            'status' => 'not_ready',
-            'checks' => ['database' => 'unavailable'],
-        ], 503);
+        return response()->json(['status' => 'not_ready', 'checks' => ['database' => 'unavailable']], 503);
     }
+});
+
+Route::prefix('/v1/auth')->middleware('throttle:10,1')->group(function (): void {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+});
+
+Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function (): void {
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/auth/sessions', [AuthController::class, 'sessions']);
+    Route::delete('/auth/sessions/{sessionId}', [AuthController::class, 'revokeSession']);
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::get('/workspaces', [AuthController::class, 'workspaces']);
+
+    Route::middleware(ResolveWorkspace::class)->get('/workspace/context', function () {
+        $membership = request()->attributes->get('workspace_membership');
+        return response()->json(['data' => [
+            'workspace_id' => request()->attributes->get('workspace_id'),
+            'role' => $membership->role_key,
+        ]]);
+    });
 });
