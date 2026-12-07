@@ -74,3 +74,12 @@ Relevant commits: `1d2fab1`, `ead02ac`, `020f6bb`, `97548e9`. The current workfl
 ## Exit criteria
 
 G1 passes only after all P0/P1 prototype tasks have evidence, all 100 synthetic scenarios have been re-run with PASS/FAIL/DEFER outcomes, critical issues are resolved or explicitly accepted, desktop/mobile and accessibility tests are evidenced, and the product owner explicitly approves the clickable prototype. Synthetic review is not a substitute for real small-business owner validation.
+
+
+## Product-owner approval update — account and business profile screens
+
+The product owner approved the Account & Workspace prototype screens on 7 December 2026. This approval covers the presented UI direction and the separation of personal profile, business information, workspace/branches, team/permissions, security/login and preferences/data.
+
+Prototype source update: account/login/profile/business settings demonstration in `docs/mockui/index.html`; account script JavaScript syntax check passed after a syntax correction. Browser/device interaction testing is still pending. Demo profile values are browser-local only; no real registration, authentication, verification email, password reset, server persistence, tenant isolation or permissions are implemented.
+
+**Scope of approval:** Account & Workspace screen design approved. This is not overall G1 approval and does not authorize production application coding. G1 remains **IN PROGRESS** pending remaining feature workflows, mobile/accessibility and browser testing, U001–U100 rerun, and full prototype gate review.
