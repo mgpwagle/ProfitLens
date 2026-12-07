@@ -243,3 +243,29 @@ Close missing schema entities, complete movement-source typing, make RBAC operat
 ### ACT
 - Continue PDCA from actual latest CI failure logs; do not mark the schema/API/RBAC green until both latest workflow jobs pass.
 - Remaining external/implementation gates are tracked separately. G2 is not approved and G3 remains blocked until evidence and required human/owner approvals exist.
+
+
+## G2 PDCA CHECK — automated validation run passed
+
+GitHub Actions run: https://github.com/mgpwagle/ProfitLens/actions/runs/47861507708  
+Commit tested: `f8b80ab71698add3bcc2b0d16a500e83f6647426`  
+MySQL service image reported by runner: MySQL Community Server 8.0.46.
+
+**Passed in this run**
+- Canonical 69-table schema imported into a clean MySQL 8 database.
+- Schema table-count smoke assertion passed.
+- Composite document business/branch FK exists.
+- Inventory movement exactly-one-source CHECK exists.
+- Deliberate cross-business branch reference was rejected by MySQL foreign-key enforcement.
+- OpenAPI 3.1 validator passed.
+- All 40 unique OpenAPI operationIds have exact method/path RBAC bindings; no duplicate/missing/extra IDs.
+- RBAC reference evaluator passed role, active-membership, self-resource, branch-scope, cross-workspace and unknown-operation deny cases.
+
+**What this does NOT prove**
+- No Laravel production authorization middleware or financial command services exist yet; the RBAC evaluator is a test reference, not the deployed enforcement layer.
+- No upgrade-from-previous-version, rollback, forward-fix or data migration test has run. This was a clean-database schema execution.
+- No two-connection concurrency tests for fulfilment, WAC, payments, refunds, credits or bank matching.
+- No outbox/inbox fault-injection test, projection rebuild/reconciliation test or transfer lifecycle integration test.
+- No permissioned OCR corpus/benchmark, provider DPA/legal approval, hosting cost/load/DR test, Flutter app/device test or independent human architecture/security/accounting sign-off.
+
+**ACT:** DDL execution and API/RBAC contract validation are now PASS at design/CI level. G2 remains NOT APPROVED until the remaining implementation, evidence and external sign-off gates are met. G3 remains BLOCKED.
