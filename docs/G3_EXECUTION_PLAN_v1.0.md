@@ -109,10 +109,18 @@ Task IDs remain stable in `docs/TASK_BACKLOG_v1.0.md`. A task is DONE only with 
 Pilot vertical and sample documents; opening stock and costing/tax/discount/freight policy; currency/precision/language; hosting provider/region and budget; privacy/retention/deletion/legal basis; OCR/AI provider terms; SLO/RPO/RTO; independent architecture/security/accounting reviews. These decisions must be resolved before the corresponding feature or pilot gate, not guessed in code.
 
 
-## Actual implementation start — PR #1
+## P0 implementation status — direct-to-main workflow
 
-Draft PR: https://github.com/mgpwagle/ProfitLens/pull/1  
-Branch: `g3/p0-platform-foundation`  
-Current status: code scaffold and first migration authored; automated CI validation pending.
+All changes are committed directly to `main`; this is a solo-owner repository and no PR approval is required.
 
-The first implementation slice includes Laravel 12, PHP 8.3 target, liveness and database-readiness endpoints, MySQL 8 connection settings, a first workspace/user/membership/business/branch migration, health endpoint feature tests and a GitHub Actions workflow. This is not yet production-ready authentication, authorization or a full deployable schema. PLAT-T001/002 remain IN PROGRESS until CI and migration evidence pass.
+Implemented in the current P0 slice:
+- Laravel 12 / PHP 8.3 API bootstrap with liveness and DB readiness endpoints.
+- MySQL 8 connection and versioned Laravel migrations for workspaces, users, memberships, businesses, branches, auth sessions and audit events.
+- Email encryption at rest with keyed HMAC lookup; password hashes only (bcrypt/Argon2id through Laravel Hash).
+- Registration, login, bearer-session authentication, logout, expiry checks, session listing and per-session revocation.
+- Workspace context requires an active membership; absent and non-member workspace requests are denied.
+- Audit events for registration, login, logout and session revocation.
+- Feature tests for identity, session revocation/expiry, audit records and workspace membership isolation.
+- Main-branch CI now runs syntax checks, Pint formatting, PHPUnit/SQLite and MySQL 8 migration smoke tests. It creates and commits a Composer lockfile only after tests pass.
+
+**Not yet accepted as DONE:** PLAT-T001, PLAT-T002, PLAT-T006, PLAT-T007 and PLAT-T008 remain IN PROGRESS until the latest main-branch CI run is green and the migration/test evidence is checked. Current implementation is a P0 foundation, not production auth or complete G3. Email verification/OTP/password reset, role-permission matrix enforcement, cross-business/branch policies, full migration rollback/upgrade coverage, rate-limit abuse tests, security review and production key management remain release blockers.
