@@ -37,3 +37,15 @@ Numbers are placeholders for engineering sizing, not commitments or advertised c
 Availability = successful eligible requests / eligible requests, excluding planned maintenance and client errors. API latency measured by route class. Queue latency = accepted_at to first_started_at; completion latency separately. Durability measured by command reconciliation and restore verification, not uptime.
 
 Tests: staged 10/50/100/150% peak; 8-hour 70% soak; 3x spike; tenant skew; upload/OCR burst; DB deadlock and pool exhaustion; queue crash/duplicate/DLQ replay; DB failover/object-store interruption; PITR plus object manifest restore; cost report at target and 2x. None has been run.
+
+
+## Reconciled upload/OCR capacity assumptions — v2
+The 20,000 uploads/day and 10,000 OCR jobs/day are separate workload classes, not contradictory one-to-one assumptions. Planning hypothesis: up to 20,000 intake records/day, with at most 10,000 eligible files routed to OCR (remaining records may be structured CSV/XLS imports, duplicate/rejected/unsupported files or user-staged records). This 50% routing ratio is a sizing placeholder only and must be replaced with pilot telemetry. Average rates: 20,000 intakes/day ≈ 13.9/minute; 10,000 OCR jobs/day ≈ 6.9/minute. Burst target remains 20 OCR jobs/minute, subject to provider quotas and cost caps. Never accept a file into OCR solely because it was uploaded.
+
+Before load testing, record:
+- per-file size distribution and page count p50/p95/p99 by document type;
+- extraction provider/model, pages/minute, retry rate, abstention and cost/document;
+- DB connection budget = API pool + queue pools + admin reserve, with total below MySQL max_connections and operational headroom;
+- per-tenant skew (top 1%, top 10 tenants), queue age, storage growth and report concurrency;
+- monthly cost ceiling approved by owner, split into DB, compute, queue, storage/egress, OCR/AI, email/monitoring and backup.
+No cloud provider, region, concurrency, SLO, RPO/RTO or monthly spend is approved by this model. Do not advertise 100k-user capacity until measured.
