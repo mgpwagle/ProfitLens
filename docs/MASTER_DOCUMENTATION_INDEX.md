@@ -7,7 +7,7 @@
 ## Current project state
 
 - G0 requirements direction: owner-approved.
-- G1 clickable prototype direction: owner-approved; prototype is not a production application.
+- G1: Account & Workspace screen direction approved; the full G1 exit checklist remains incomplete. The owner explicitly authorized G3 to start, with remaining UX/browser/device/accessibility work carried forward before feature release/pilot.
 - G2 architecture: owner-approved on 7 December 2026. Technical, legal, security, accounting and operational validation gaps remain explicitly tracked.
 - G3 platform foundation: started and authorized. See [G3 execution plan](G3_EXECUTION_PLAN_v1.0.md).
 
