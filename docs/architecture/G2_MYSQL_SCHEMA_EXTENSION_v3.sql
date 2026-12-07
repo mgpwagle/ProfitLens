@@ -281,3 +281,45 @@ ALTER TABLE inventory_movements
        (branch_transfer_line_id IS NOT NULL) + (supplier_return_line_id IS NOT NULL) +
        (stock_count_line_id IS NOT NULL) + (opening_stock_line_id IS NOT NULL) = 1)
   );
+
+
+CREATE TABLE opening_stock_lines (
+  id CHAR(36) NOT NULL, workspace_id CHAR(36) NOT NULL, adjustment_id CHAR(36) NOT NULL,
+  product_id CHAR(36) NOT NULL, unit_id CHAR(36) NOT NULL,
+  quantity DECIMAL(20,6) NOT NULL, unit_cost_minor BIGINT NULL, currency CHAR(3) NULL,
+  evidence_reference VARCHAR(512) NOT NULL, counted_at DATETIME(6) NOT NULL,
+  PRIMARY KEY(id), UNIQUE KEY uq_opening_stock_line_ws_id(workspace_id,id),
+  CONSTRAINT fk_opening_stock_adjustment FOREIGN KEY(workspace_id,adjustment_id) REFERENCES inventory_adjustments(workspace_id,id),
+  CONSTRAINT fk_opening_stock_product FOREIGN KEY(workspace_id,product_id) REFERENCES products(workspace_id,id),
+  CONSTRAINT fk_opening_stock_unit FOREIGN KEY(workspace_id,unit_id) REFERENCES units(workspace_id,id),
+  CONSTRAINT chk_opening_stock_qty CHECK(quantity > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE inventory_movements
+  DROP FOREIGN KEY fk_movement_opening_adjustment_line,
+  ADD CONSTRAINT fk_movement_opening_stock_line FOREIGN KEY(workspace_id,opening_stock_line_id) REFERENCES opening_stock_lines(workspace_id,id);
+
+CREATE TABLE mfa_recovery_codes (
+  id CHAR(36) NOT NULL, user_id CHAR(36) NOT NULL, code_hash BINARY(32) NOT NULL,
+  created_at DATETIME(6) NOT NULL, used_at DATETIME(6) NULL,
+  PRIMARY KEY(id), UNIQUE KEY uq_mfa_recovery_hash(code_hash),
+  CONSTRAINT fk_mfa_recovery_user FOREIGN KEY(user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE password_reset_tokens (
+  id CHAR(36) NOT NULL, user_id CHAR(36) NOT NULL, token_hash BINARY(32) NOT NULL,
+  requested_at DATETIME(6) NOT NULL, expires_at DATETIME(6) NOT NULL,
+  consumed_at DATETIME(6) NULL, request_ip_hash BINARY(32) NULL,
+  PRIMARY KEY(id), UNIQUE KEY uq_password_reset_token_hash(token_hash),
+  KEY ix_password_reset_user(user_id,expires_at,consumed_at),
+  CONSTRAINT fk_password_reset_user FOREIGN KEY(user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE email_change_requests (
+  id CHAR(36) NOT NULL, user_id CHAR(36) NOT NULL, new_email_normalized VARCHAR(254) NOT NULL,
+  confirmation_token_hash BINARY(32) NOT NULL, requested_at DATETIME(6) NOT NULL,
+  expires_at DATETIME(6) NOT NULL, confirmed_at DATETIME(6) NULL, cancelled_at DATETIME(6) NULL,
+  PRIMARY KEY(id), UNIQUE KEY uq_email_change_token(confirmation_token_hash),
+  KEY ix_email_change_user(user_id,expires_at),
+  CONSTRAINT fk_email_change_user FOREIGN KEY(user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
