@@ -60,3 +60,8 @@ Supporting contract updates:
 - Current `openapi-v1.yaml` includes upload abort (DELETE) and goods-receipt draft edit (PATCH); parser/linter validation remains pending.
 
 **Gate:** design reconciliation improved; G2 remains NOT APPROVED. The SQL/ERD, formal API validation, implementations, automated tests, external specialist reviews and owner/accountant/privacy approvals remain outstanding. G3 remains blocked.
+
+
+### Additional schema design artifact — G2 MySQL extension v2
+
+Created `G2_MYSQL_SCHEMA_EXTENSION_v2.sql` with draft DDL for fulfilments, fulfilment lines, inventory balance projection, branch transfers/in-transit lines, stock counts, inventory adjustments, suppliers/product aliases, extraction runs and workspace invitations. It explicitly records remaining SQL extensions for typed movement source FKs and outbox/inbox metadata, plus outstanding expenses, supplier returns, payment/credit allocation, authentication/session/MFA, subscription/entitlement and document review tables. This is a partial design extension only: it has not been merged into the base schema, parsed, executed on MySQL, migration-tested or FK/concurrency-tested. R3-002 remains OPEN.
