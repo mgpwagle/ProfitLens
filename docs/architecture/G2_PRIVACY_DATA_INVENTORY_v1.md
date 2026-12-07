@@ -45,3 +45,21 @@ Status: proposed control inventory; privacy counsel / DPO and owner approval req
 
 ## Verification evidence
 Field-to-purpose mapping, provider/subprocessor register, signed terms, export/correction/deletion/legal-hold tests, backup expiry evidence, tenant isolation tests, human privacy/security review and owner approval. All schedules remain proposals until approved.
+
+
+## Field-level purpose and minimization addendum
+The following is the minimum field-level collection baseline; each optional field requires feature activation and a customer-facing purpose notice.
+
+| Field group | Required fields | Optional fields | Processing purpose | Default access | Default logging |
+|---|---|---|---|---|---|
+| Login | normalized email, password hash, verification state | display name, locale | account access and notices | user; narrowly scoped security operations | never log password/hash/token |
+| Workspace | workspace ID, name, currency, timezone | address, tax identifiers | tenancy and business reporting | owner/admin; scoped staff as needed | identifiers only, no tax ID |
+| Business/branch | business ID, branch ID, name, timezone | GST/tax registrations, address | ledger and branch reporting | assigned business/branch roles | no source document content |
+| Invoice/bill | amount/date/currency/line data and source locator | supplier contact/tax IDs | extraction, validation and business analysis | assigned financial roles | no raw image/OCR text |
+| Customer | internal ID and alias | name/email/phone/address | retention analysis only when enabled | owner/admin and explicitly granted role | redact contact data |
+| Employee | internal staff ID | name, contact, payroll/shift/task data | productivity only when enabled | owner/admin and explicitly authorized manager | no personal details |
+| Bank/payment | amount/date/currency/reference fingerprint | redacted description | cash-flow and reconciliation | owner/admin/accountant | no account credentials/full account numbers |
+| Complaint | complaint ID, category, date, resolution state | free text/contact details | complaint trend analysis | restricted manager | redact names/contact/health/sensitive details |
+| OCR provider | provider request ID, model version, field confidence | minimum necessary document fields | extraction only | service account and authorized reviewer | no raw source payload |
+
+Legal basis, controller/processor allocation, residency, retention and provider terms are jurisdiction-specific and remain unsigned. Until approved, use synthetic data only; do not upload real customer documents to a third-party OCR/AI provider.
