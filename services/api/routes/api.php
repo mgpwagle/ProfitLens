@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BusinessController;
 use App\Http\Controllers\Api\V1\WorkspaceController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
@@ -33,6 +34,8 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/workspaces', [AuthController::class, 'workspaces']);
     Route::post('/workspaces', [WorkspaceController::class, 'store']);
+
+    Route::middleware(ResolveWorkspace::class)->get('/workspace/businesses', [BusinessController::class, 'index']);
 
     Route::middleware(ResolveWorkspace::class)->get('/workspace/context', function () {
         $membership = request()->attributes->get('workspace_membership');
