@@ -1,6 +1,6 @@
 # G1 — Clickable Prototype Execution Status
 
-**Current gate:** G1 IN PROGRESS  
+**Current gate:** G1 IN PROGRESS — revalidation blockers found  
 **G0:** Product owner has confirmed G0 is fine and authorized starting G1.  
 **G1 approval:** NOT GRANTED  
 **Production application coding:** NOT AUTHORIZED
@@ -28,6 +28,15 @@ This is still a static browser prototype. No OCR, AI, database, authentication, 
 
 The invoice review and stock-movement interactions are representative UX demonstrations, not complete accounting/ledger workflows. Return handling, partial payments, bank reconciliation, full product matching, multi-branch workflows and complete role-based permissions remain to be designed and tested.
 
+## Latest revalidation (7 December 2026)
+
+- Five simulated specialist architect lenses reviewed product UX, ledger/data integrity, security/privacy, mobile/accessibility and reliability.
+- The same 100 synthetic persona scenarios were re-evaluated: 23 PASS* (visible concept only), 40 PARTIAL and 37 FAIL.
+- Five JavaScript blocks passed syntax compilation and eight source-level assertions passed. This is not browser/device testing.
+- Durability review found no persistence/resume, duplicate detection, idempotent retry, real ledger posting or recovery evidence. Current prototype state is transient browser memory.
+- Architect recommendation: **REVISE AND RE-REVIEW; G1 is not ready to pass.** The review is a simulated desk review, not an external independent architect or real-user validation.
+- Full report: [G1 architect and 100-persona revalidation](./reviews/G1_REVALIDATION_ARCHITECT_100_PERSONA_v1.md).
+
 ## G1 work remaining
 
 1. Complete all screen-specific workflows for product/supplier/customer masters, purchases, sales, returns, expenses, payments, staff and complaints.
@@ -40,6 +49,8 @@ The invoice review and stock-movement interactions are representative UX demonst
 8. Obtain explicit written G1 approval. Only then may production application coding begin, subject to G2 architecture approval and the backlog's gate sequence.
 
 ## Evidence and links
+
+- [Latest G1 revalidation report](./reviews/G1_REVALIDATION_ARCHITECT_100_PERSONA_v1.md)
 
 - [Clickable prototype source](./mockui/index.html)
 - [G1 workflow script](./mockui/g1-workflows.js)
