@@ -9,28 +9,110 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly code?: string,
+    public readonly details?: unknown,
   ) {
     super(message);
     this.name = 'ApiError';
   }
 }
 
-export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+// Intentionally memory-only: do not persist bearer tokens in localStorage/sessionStorage.
+// A page refresh requires signing in again until an HttpOnly-cookie/BFF flow is implemented.
+let accessToken: string | null = null;
+let activeWorkspaceId: string | null = null;
+
+export function setAccessToken(token: string | null): void {
+  accessToken = token;
+  if (!token) activeWorkspaceId = null;
+}
+
+export function setActiveWorkspace(workspaceId: string | null): void {
+  activeWorkspaceId = workspaceId;
+}
+
+export function clearClientSession(): void {
+  accessToken = null;
+  activeWorkspaceId = null;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: { method?: 'GET' | 'POST' | 'DELETE'; body?: unknown; workspace?: boolean; signal?: AbortSignal } = {},
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (options.workspace && activeWorkspaceId) headers['X-Workspace-ID'] = activeWorkspaceId;
+
   const response = await fetch(`${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`, {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
-    signal,
+    method: options.method ?? 'GET',
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    signal: options.signal,
   });
 
-  const body: unknown = await response.json().catch(() => null);
+  const body: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     const errorBody = body as ApiErrorBody | null;
+    if (response.status === 401) clearClientSession();
     throw new ApiError(
       errorBody?.error?.message ?? 'The API request could not be completed.',
       response.status,
       errorBody?.error?.code,
+      errorBody?.error?.details,
     );
   }
 
   return body as T;
+}
+
+export type ApiEnvelope<T> = { data: T };
+export type UserProfile = { id: string; email: string; display_name: string };
+export type Workspace = { workspace_id: string; name: string; base_currency: string; role_key?: string };
+
+export async function register(input: { email: string; display_name: string; password: string }): Promise<UserProfile> {
+  const result = await apiRequest<ApiEnvelope<{ user: UserProfile }>>('/auth/register', { method: 'POST', body: input });
+  return result.data.user;
+}
+
+export async function login(input: { email: string; password: string; device_name?: string }): Promise<UserProfile> {
+  const result = await apiRequest<ApiEnvelope<{ token: string; user: UserProfile }>>('/auth/login', { method: 'POST', body: input });
+  setAccessToken(result.data.token);
+  return result.data.user;
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await apiRequest('/auth/logout', { method: 'POST' });
+  } finally {
+    clearClientSession();
+  }
+}
+
+export async function getCurrentUser(): Promise<UserProfile> {
+  const result = await apiRequest<ApiEnvelope<UserProfile>>('/me');
+  return result.data;
+}
+
+export async function getWorkspaces(): Promise<Workspace[]> {
+  const result = await apiRequest<ApiEnvelope<Workspace[]>>('/workspaces');
+  return result.data;
+}
+
+export async function createWorkspace(input: { name: string; base_currency: string }): Promise<Workspace> {
+  const result = await apiRequest<ApiEnvelope<Workspace>>('/workspaces', { method: 'POST', body: input });
+  return result.data;
+}
+
+export async function getWorkspaceBusinesses(): Promise<unknown[]> {
+  const result = await apiRequest<ApiEnvelope<unknown[]>>('/workspace/businesses', { workspace: true });
+  return result.data;
+}
+
+export async function getWorkspaceFeature(featureKey: string): Promise<{ feature_key: string; enabled: boolean }> {
+  const result = await apiRequest<ApiEnvelope<{ feature_key: string; enabled: boolean }>>(
+    `/workspace/features/${encodeURIComponent(featureKey)}`,
+    { workspace: true },
+  );
+  return result.data;
 }
