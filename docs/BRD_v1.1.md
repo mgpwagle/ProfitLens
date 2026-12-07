@@ -669,7 +669,7 @@ See the detailed requirements in `docs/requirements/ACCOUNT_BUSINESS_FEATURE_PRO
 
 ### 24.3 Plans and feature-level entitlements
 - Maintain canonical feature catalogue, plan catalogue and plan-to-feature mapping with enabled state and quota.
-- Assign plans at workspace/tenant level; businesses inherit plan access with explicit business-level overrides where approved.
+- Support a workspace default plan and optional business-specific plan assignment; a business-specific plan overrides the workspace default for that business. Feature access is evaluated for each user + business.
 - Evaluate feature access for each user + workspace + business + feature using subscription/plan, entitlement, business override, membership role, RBAC and data readiness.
 - UI menu/route mapping is for presentation only; API authorization must independently enforce access. A hidden menu is not a security control.
 
