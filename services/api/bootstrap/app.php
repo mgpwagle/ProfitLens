@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Throwable;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -94,6 +95,19 @@ return Application::configure(basePath: dirname(__DIR__))
                     'message' => $status >= 500 ? 'The request could not be completed.' : ($exception->getMessage() ?: 'The request could not be completed.'),
                 ],
             ], $status);
+        });
+
+        $exceptions->render(function (Throwable $exception, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return response()->json([
+                'error' => [
+                    'code' => 'INTERNAL_ERROR',
+                    'message' => 'The request could not be completed.',
+                ],
+            ], 500);
         });
     })
     ->create();
