@@ -141,3 +141,207 @@ unresolved_before_production:
   - "Set per-workspace monetary and inventory variance thresholds."
   - "Approve dual-control exceptions and role hierarchy with security reviewer."
   - "Bind every remaining API operationId to an action; no wildcard route may ship without explicit policy mapping."
+
+# Exact OpenAPI operation inventory. Generic command grants are deliberately absent:
+# every operation remains denied until its specific role/action policy is approved.
+operation_bindings:
+  - operation_id: getSanctumCsrfCookie
+    method: GET
+    path: "/sanctum/csrf-cookie"
+    action: records.read
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: register
+    method: POST
+    path: "/auth/register"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: verifyEmail
+    method: POST
+    path: "/auth/verify-email"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: login
+    method: POST
+    path: "/auth/login"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: logout
+    method: POST
+    path: "/auth/logout"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: requestPasswordReset
+    method: POST
+    path: "/auth/password-reset/request"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: completePasswordReset
+    method: POST
+    path: "/auth/password-reset/complete"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: refreshMobileSession
+    method: POST
+    path: "/auth/mobile/refresh"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: completeLoginMfaChallenge
+    method: POST
+    path: "/auth/mfa/challenge"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: beginMfaEnrollment
+    method: POST
+    path: "/auth/mfa/enrollment"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: disableMfa
+    method: DELETE
+    path: "/auth/mfa/enrollment"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: confirmMfaEnrollment
+    method: POST
+    path: "/auth/mfa/enrollment/confirm"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: inviteMember
+    method: POST
+    path: "/workspaces/{workspaceId}/invitations"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: createUploadIntent
+    method: POST
+    path: "/workspaces/{workspaceId}/uploads"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: completeUpload
+    method: POST
+    path: "/workspaces/{workspaceId}/uploads/{uploadId}/complete"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: reviseDocumentReview
+    method: PATCH
+    path: "/workspaces/{workspaceId}/documents/{documentId}/review"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: approveDocumentVersion
+    method: POST
+    path: "/workspaces/{workspaceId}/documents/{documentId}/approve"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: postApprovedDocument
+    method: POST
+    path: "/workspaces/{workspaceId}/documents/{documentId}/post"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: getCommand
+    method: GET
+    path: "/workspaces/{workspaceId}/commands/{commandId}"
+    action: records.read
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: createGoodsReceipt
+    method: POST
+    path: "/workspaces/{workspaceId}/branches/{branchId}/goods-receipts"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: createFulfilment
+    method: POST
+    path: "/workspaces/{workspaceId}/sales/{saleId}/fulfilments"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: createPayment
+    method: POST
+    path: "/workspaces/{workspaceId}/payments"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: getInsight
+    method: GET
+    path: "/workspaces/{workspaceId}/insights/{featureKey}"
+    action: records.read
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: getUploadStatus
+    method: GET
+    path: "/workspaces/{workspaceId}/uploads/{uploadId}"
+    action: records.read
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: abortUpload
+    method: DELETE
+    path: "/workspaces/{workspaceId}/uploads/{uploadId}"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: uploadPart
+    method: PUT
+    path: "/workspaces/{workspaceId}/uploads/{uploadId}/parts/{partNumber}"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: getGoodsReceipt
+    method: GET
+    path: "/workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}"
+    action: records.read
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: updateGoodsReceiptDraft
+    method: PATCH
+    path: "/workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: approveGoodsReceipt
+    method: POST
+    path: "/workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}/approve"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: postGoodsReceipt
+    method: POST
+    path: "/workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}/post"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: cancelGoodsReceiptDraft
+    method: POST
+    path: "/workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}/cancel"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: regenerateMfaRecoveryCodes
+    method: POST
+    path: "/auth/mfa/recovery-codes/regenerate"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: listSessions
+    method: GET
+    path: "/auth/sessions"
+    action: records.read
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: revokeOtherSessions
+    method: DELETE
+    path: "/auth/sessions"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: revokeSession
+    method: DELETE
+    path: "/auth/sessions/{sessionId}"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: requestEmailChange
+    method: POST
+    path: "/auth/email-change"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: confirmEmailChange
+    method: POST
+    path: "/auth/email-change/confirm"
+    action: auth.public
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: createWorkspace
+    method: POST
+    path: "/workspaces"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: revokeInvitation
+    method: POST
+    path: "/workspaces/{workspaceId}/invitations/{invitationId}/revoke"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
+  - operation_id: acceptInvitation
+    method: POST
+    path: "/workspaces/{workspaceId}/invitations/accept"
+    action: records.command
+    default_effect: DENY_UNTIL_ROLE_GRANT
