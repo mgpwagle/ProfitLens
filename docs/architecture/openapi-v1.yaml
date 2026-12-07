@@ -13,6 +13,9 @@ security:
   - MobileBearer: []
 paths:
   /sanctum/csrf-cookie:
+    servers:
+      - url: http://localhost:8000
+        description: Laravel Sanctum CSRF bootstrap is outside the versioned API prefix.
     get:
       operationId: getSanctumCsrfCookie
       security: []
@@ -20,6 +23,7 @@ paths:
       responses:
         '204': { description: CSRF and session cookies initialized }
         '429': { $ref: '#/components/responses/RateLimited' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/register:
     post:
       operationId: register
@@ -40,6 +44,7 @@ paths:
         '202': { description: Generic verification instruction; prevents account enumeration }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/RateLimited' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/verify-email:
     post:
       operationId: verifyEmail
@@ -56,6 +61,7 @@ paths:
       responses:
         '204': { description: Email verified }
         '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/login:
     post:
       operationId: login
@@ -89,12 +95,14 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/RateLimited' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/logout:
     post:
       operationId: logout
       responses:
         '204': { description: Current session or token family revoked }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/password-reset/request:
     post:
       operationId: requestPasswordReset
@@ -113,6 +121,7 @@ paths:
         '202': { description: If an eligible account exists, a reset instruction is sent; response does not disclose account existence }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/RateLimited' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/password-reset/complete:
     post:
       operationId: completePasswordReset
@@ -133,6 +142,7 @@ paths:
         '410': { $ref: '#/components/responses/ExpiredToken' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/RateLimited' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/mobile/refresh:
     post:
       operationId: refreshMobileSession
@@ -156,6 +166,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/mfa/challenge:
     post:
       operationId: completeLoginMfaChallenge
@@ -185,6 +196,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '410': { $ref: '#/components/responses/ExpiredToken' }
         '429': { $ref: '#/components/responses/RateLimited' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/mfa/enrollment:
     post:
       operationId: beginMfaEnrollment
@@ -197,6 +209,7 @@ paths:
               schema: { $ref: '#/components/schemas/MfaEnrollment' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/DefaultError' }
     delete:
       operationId: disableMfa
       description: Requires recent step-up authentication and a valid current factor or recovery code. Owner/Admin policy may require MFA to remain enabled; server enforces role policy.
@@ -205,6 +218,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/mfa/enrollment/confirm:
     post:
       operationId: confirmMfaEnrollment
@@ -229,6 +243,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/invitations:
     post:
       operationId: inviteMember
@@ -255,6 +270,7 @@ paths:
         '201': { description: Invitation created }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/uploads:
     post:
       operationId: createUploadIntent
@@ -294,6 +310,7 @@ paths:
                   max_bytes: { type: integer }
         '413': { $ref: '#/components/responses/FileTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMedia' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/uploads/{uploadId}/complete:
     post:
       operationId: completeUpload
@@ -319,6 +336,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CommandAccepted' }
         '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/documents/{documentId}/review:
     patch:
       operationId: reviseDocumentReview
@@ -354,6 +372,7 @@ paths:
         '200': { description: New immutable review revision created }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/documents/{documentId}/approve:
     post:
       operationId: approveDocumentVersion
@@ -379,6 +398,7 @@ paths:
       responses:
         '201': { description: Approval pinned to exact extraction and review versions }
         '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/documents/{documentId}/post:
     post:
       operationId: postApprovedDocument
@@ -408,6 +428,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CommandAccepted' }
         '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/commands/{commandId}:
     get:
       operationId: getCommand
@@ -424,6 +445,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CommandStatus' }
         '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/branches/{branchId}/goods-receipts:
     post:
       operationId: createGoodsReceipt
@@ -463,6 +485,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/GoodsReceipt' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/sales/{saleId}/fulfilments:
     post:
       operationId: createFulfilment
@@ -500,6 +523,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CommandAccepted' }
         '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/payments:
     post:
       operationId: createPayment
@@ -524,6 +548,7 @@ paths:
       responses:
         '201': { description: Payment event recorded }
         '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/insights/{featureKey}:
     get:
       operationId: getInsight
@@ -561,6 +586,7 @@ paths:
                   values: { type: array, items: { type: object, additionalProperties: true } }
                   evidence: { type: array, items: { type: object, additionalProperties: true } }
         '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/uploads/{uploadId}:
     get:
       operationId: getUploadStatus
@@ -578,6 +604,7 @@ paths:
               schema: { $ref: '#/components/schemas/UploadStatus' }
         '404': { $ref: '#/components/responses/NotFound' }
         '410': { $ref: '#/components/responses/ExpiredToken' }
+        default: { $ref: '#/components/responses/DefaultError' }
     delete:
       operationId: abortUpload
       parameters:
@@ -590,6 +617,7 @@ paths:
         '204': { description: Upload aborted; quarantined parts scheduled for deletion }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/uploads/{uploadId}/parts/{partNumber}:
     put:
       operationId: uploadPart
@@ -617,6 +645,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '413': { $ref: '#/components/responses/FileTooLarge' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}:
     get:
       operationId: getGoodsReceipt
@@ -637,6 +666,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/GoodsReceipt' }
         '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/DefaultError' }
     patch:
       operationId: updateGoodsReceiptDraft
       parameters:
@@ -659,6 +689,7 @@ paths:
         '200': { description: Draft updated; no stock movement created }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}/approve:
     post:
       operationId: approveGoodsReceipt
@@ -678,6 +709,7 @@ paths:
         '200': { description: Receipt approved; approval alone does not create stock movements }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}/post:
     post:
       operationId: postGoodsReceipt
@@ -702,6 +734,7 @@ paths:
               schema: { $ref: '#/components/schemas/CommandAccepted' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}/cancel:
     post:
       operationId: cancelGoodsReceiptDraft
@@ -719,6 +752,7 @@ paths:
       responses:
         '204': { description: Unposted draft cancelled; posted receipt requires linked reversal }
         '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/mfa/recovery-codes/regenerate:
     post:
       operationId: regenerateMfaRecoveryCodes
@@ -734,6 +768,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/RateLimited' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/sessions:
     get:
       operationId: listSessions
@@ -744,6 +779,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/SessionList' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        default: { $ref: '#/components/responses/DefaultError' }
     delete:
       operationId: revokeOtherSessions
       description: Revokes every session and mobile refresh family except the current session; requires recent step-up authentication.
@@ -751,6 +787,7 @@ paths:
         '204': { description: Other sessions revoked }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/sessions/{sessionId}:
     delete:
       operationId: revokeSession
@@ -763,6 +800,7 @@ paths:
         '204': { description: Session revoked; current session revocation clears cookie or token family }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/email-change:
     post:
       operationId: requestEmailChange
@@ -784,6 +822,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/RateLimited' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /auth/email-change/confirm:
     post:
       operationId: confirmEmailChange
@@ -804,6 +843,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '410': { $ref: '#/components/responses/ExpiredToken' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces:
     post:
       operationId: createWorkspace
@@ -824,6 +864,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/invitations/{invitationId}/revoke:
     post:
       operationId: revokeInvitation
@@ -839,6 +880,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/DefaultError' }
   /workspaces/{workspaceId}/invitations/accept:
     post:
       operationId: acceptInvitation
@@ -865,6 +907,7 @@ paths:
         '410': { $ref: '#/components/responses/ExpiredToken' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+        default: { $ref: '#/components/responses/DefaultError' }
 components:
   securitySchemes:
     WebSession:
@@ -1105,6 +1148,11 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
     UnsupportedMedia:
       description: Detected media type is not allowed
+
+    DefaultError:
+      description: Standardized unexpected or unclassified API error; response includes stable error code and request_id.
       content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }      content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
