@@ -12,12 +12,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class AuthController extends Controller
 {
     private function emailLookupHash(string $email): string
     {
-        $key = (string) config('identity.email_lookup_key');\n        if (strlen($key) < 32) {\n            throw new RuntimeException('EMAIL_LOOKUP_KEY must be configured with at least 32 characters.');\n        }\n\n        return hash_hmac('sha256', $email, $key);
+        $key = (string) config('identity.email_lookup_key');
+        if (strlen($key) < 32) {
+            throw new RuntimeException('EMAIL_LOOKUP_KEY must be configured with at least 32 characters.');
+        }
+
+        return hash_hmac('sha256', $email, $key);
     }
 
     public function register(Request $request, AuditLogger $audit)
