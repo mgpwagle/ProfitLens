@@ -8,7 +8,7 @@
 
 ## 1. Gate decision and boundaries
 
-The product owner approved G2 on 7 December 2026 and authorized G3. The G1 clickable prototype direction was previously accepted. G3 may begin controlled platform-foundation implementation.
+The product owner approved G2 on 7 December 2026 and authorized G3. The existing G1 status file records that the full G1 exit checklist was not formally passed (the Account & Workspace screen direction was approved). The product owner has now explicitly directed that G3 start. Treat this as authorization to begin G3 foundation implementation while carrying the remaining G1 UX/browser/device/accessibility validation into G3; it does not retroactively mark G1 fully passed. Those UX items must be completed before the affected feature releases and pilot.
 
 This does not claim that G2 technical work is fully closed. The MySQL 8 clean-schema CI import, OpenAPI validation and RBAC reference checks passed, but Laravel production middleware, upgrade/rollback migrations, financial concurrency services, outbox fault recovery, OCR benchmark, privacy/legal approvals, load/DR evidence, Flutter device testing and independent human specialist reviews remain outstanding. Track them explicitly; do not silently mark them complete.
 
