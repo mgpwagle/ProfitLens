@@ -1,4 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+// Flutter 3.50 marks the Material library deprecated during the package split;
+// keep the stable Flutter Material widgets until the replacement package is
+// available as a declared, supported dependency.
+// ignore_for_file: deprecated_member_use
+import 'package:flutter/material.dart';
 
 import 'api/profitlens_api_client.dart';
 
