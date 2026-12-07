@@ -58,4 +58,4 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_6
-          script: flutter test integration_test/app_smoke_test.dart
+          script: cd apps/mobile && flutter test integration_test/app_smoke_test.dart
