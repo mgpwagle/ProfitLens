@@ -68,6 +68,8 @@ print(f"PASS: OpenAPI valid; {len(operations)} unique operations have exact fail
 # Small executable reference evaluator used by policy regression tests.
 # Production Laravel middleware/policies must implement the same fail-closed rules.
 def authorize(binding, actor=None, resource=None):
+    if binding is None:
+        return False
     resource = resource or {}
     roles = binding.get("roles", [])
     scope = binding.get("scope")
