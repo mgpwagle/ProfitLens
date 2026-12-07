@@ -1,0 +1,163 @@
+import 'dart:convert';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+
+class ProfitLensApiException implements Exception {
+  const ProfitLensApiException(this.message, this.statusCode, {this.code});
+
+  final String message;
+  final int statusCode;
+  final String? code;
+
+  @override
+  String toString() => message;
+}
+
+class ProfitLensApiClient {
+  ProfitLensApiClient({
+    String? baseUrl,
+    http.Client? httpClient,
+    FlutterSecureStorage? secureStorage,
+  })  : baseUrl = (baseUrl ??
+                const String.fromEnvironment(
+                  'API_BASE_URL',
+                  defaultValue: 'http://10.0.2.2:8000/api/v1',
+                ))
+            .replaceFirst(RegExp(r'/$'), ''),
+        _http = httpClient ?? http.Client(),
+        _storage = secureStorage ?? const FlutterSecureStorage();
+
+  final String baseUrl;
+  final http.Client _http;
+  final FlutterSecureStorage _storage;
+
+  static const _tokenKey = 'profitlens_access_token';
+  static const _workspaceKey = 'profitlens_active_workspace';
+
+  Future<Map<String, dynamic>> _request(
+    String path, {
+    String method = 'GET',
+    Map<String, dynamic>? body,
+    bool workspace = false,
+  }) async {
+    final token = await _storage.read(key: _tokenKey);
+    final workspaceId = workspace ? await _storage.read(key: _workspaceKey) : null;
+    final headers = <String, String>{'Accept': 'application/json'};
+    if (body != null) headers['Content-Type'] = 'application/json';
+    if (token != null) headers['Authorization'] = 'Bearer $token';
+    if (workspaceId != null) headers['X-Workspace-ID'] = workspaceId;
+
+    final uri = Uri.parse('$baseUrl$path');
+    late final http.Response response;
+    try {
+      switch (method) {
+        case 'POST':
+          response = await _http
+              .post(uri, headers: headers, body: body == null ? null : jsonEncode(body))
+              .timeout(const Duration(seconds: 15));
+        case 'DELETE':
+          response = await _http.delete(uri, headers: headers).timeout(const Duration(seconds: 15));
+        default:
+          response = await _http.get(uri, headers: headers).timeout(const Duration(seconds: 15));
+      }
+    } catch (_) {
+      rethrow;
+    }
+
+    Map<String, dynamic> decoded = {};
+    if (response.body.isNotEmpty) {
+      final parsed = jsonDecode(response.body);
+      if (parsed is Map<String, dynamic>) decoded = parsed;
+    }
+
+    if (response.statusCode == 401) {
+      await clearSession();
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final error = decoded['error'];
+      throw ProfitLensApiException(
+        error is Map<String, dynamic>
+            ? (error['message'] as String? ?? 'The API request failed.')
+            : 'The API request failed.',
+        response.statusCode,
+        code: error is Map<String, dynamic> ? error['code'] as String? : null,
+      );
+    }
+    return decoded;
+  }
+
+  Future<void> register({
+    required String email,
+    required String displayName,
+    required String password,
+  }) async {
+    await _request('/auth/register', method: 'POST', body: {
+      'email': email,
+      'display_name': displayName,
+      'password': password,
+    });
+  }
+
+  Future<Map<String, dynamic>> login({
+    required String email,
+    required String password,
+    String deviceName = 'ProfitLens Android',
+  }) async {
+    final response = await _request('/auth/login', method: 'POST', body: {
+      'email': email,
+      'password': password,
+      'device_name': deviceName,
+    });
+    final data = response['data'] as Map<String, dynamic>;
+    final token = data['token'] as String;
+    await _storage.write(key: _tokenKey, value: token);
+    return data['user'] as Map<String, dynamic>;
+  }
+
+  Future<void> logout() async {
+    try {
+      await _request('/auth/logout', method: 'POST);
+    } finally {
+      await clearSession();
+    }
+  }
+
+  Future<void> clearSession() async {
+    await _storage.delete(key: _tokenKey);
+    await _storage.delete(key: _workspaceKey);
+  }
+
+  Future<Map<String, dynamic>> currentUser() async {
+    final response = await _request('/me');
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> workspaces() async {
+    final response = await _request('/workspaces');
+    return response['data'] as List<dynamic>;
+  }
+
+  Future<void> selectWorkspace(String workspaceId) async {
+    await _storage.write(key: _workspaceKey, value: workspaceId);
+  }
+
+  Future<List<dynamic>> businesses() async {
+    final response = await _request('/workspace/businesses', workspace: true);
+    return response['data'] as List<dynamic>;
+  }
+
+  Future<Map<String, dynamic>> featureAccess(String featureKey) async {
+    final response = await _request(
+      '/workspace/features/${Uri.encodeComponent(featureKey)}',
+      workspace: true,
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> health() async {
+    return _request('/health/live');
+  }
+
+  void close() => _http.close();
+}
