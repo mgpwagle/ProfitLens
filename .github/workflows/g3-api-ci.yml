@@ -69,7 +69,10 @@ jobs:
           DB_DATABASE: profitlens
           DB_USERNAME: profitlens
           DB_PASSWORD: profitlens-ci
-        run: php artisan migrate --force
+        run: |
+          php artisan migrate:fresh --force
+          php artisan migrate:rollback --step=2 --force
+          php artisan migrate --force
       - name: Commit Composer lockfile after green validation
         working-directory: .
         run: |
