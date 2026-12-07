@@ -145,8 +145,19 @@ class AuthController extends Controller
 
     public function workspaces(Request $request)
     {
-        $items = $request->user()->memberships()->where('status', 'ACTIVE')->whereNull('revoked_at')
-            ->get(['workspace_id', 'role_key', 'status']);
+        $items = DB::table('workspace_memberships')
+            ->join('workspaces', 'workspaces.id', '=', 'workspace_memberships.workspace_id')
+            ->where('workspace_memberships.user_id', $request->user()->id)
+            ->where('workspace_memberships.status', 'ACTIVE')
+            ->whereNull('workspace_memberships.revoked_at')
+            ->where('workspaces.status', 'ACTIVE')
+            ->orderBy('workspaces.name')
+            ->get([
+                'workspaces.id as workspace_id',
+                'workspaces.name',
+                'workspaces.base_currency',
+                'workspace_memberships.role_key',
+            ]);
 
         return response()->json(['data' => $items]);
     }
