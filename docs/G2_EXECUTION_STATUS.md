@@ -1,3 +1,5 @@
+> **Current owner decision — 7 December 2026:** The product owner has explicitly approved G2 and authorized the project to start G3. Record this as **G2 OWNER-APPROVED / G3 AUTHORIZED**. This approval accepts the architecture baseline for controlled implementation; it does **not** mean all technical, legal, security, accounting or operational validation is complete. Open risks below are carried into G3 as tracked work and remain release gates where applicable.
+
 # ProfitLens G2 Execution Status
 
 Date: 7 December 2026
@@ -269,3 +271,22 @@ MySQL service image reported by runner: MySQL Community Server 8.0.46.
 - No permissioned OCR corpus/benchmark, provider DPA/legal approval, hosting cost/load/DR test, Flutter app/device test or independent human architecture/security/accounting sign-off.
 
 **ACT:** DDL execution and API/RBAC contract validation are now PASS at design/CI level. G2 remains NOT APPROVED until the remaining implementation, evidence and external sign-off gates are met. G3 remains BLOCKED.
+
+
+## G2 owner approval and G3 authorization — 7 December 2026
+
+**Decision:** G2 approved by the product owner. G3 is authorized to begin using the approved architecture baseline and the already-approved G1 prototype direction. This supersedes historical statements in earlier sections that G2 was awaiting owner approval or that G3 was blocked; those statements remain as historical records of earlier review rounds.
+
+**Approval boundary:** This is owner approval of the design milestone, not independent specialist sign-off and not proof that production implementation or all G2 validation work is complete.
+
+**Carry-forward G3 P0/P1 risks:**
+1. Convert the 69-table validated design draft into versioned Laravel migrations; prove fresh install, upgrade, rollback/forward-fix and data migration paths. The clean MySQL 8 CI import is not a migration test.
+2. Implement tenant-safe authentication, membership, role/permission enforcement and audit in Laravel; the RBAC reference evaluator is not production middleware.
+3. Implement and concurrency-test fulfilment, inventory projection/WAC, transfers, payment allocation, refunds, credits and bank matching.
+4. Implement outbox/inbox retry, lease, dead-letter, ordering and replay; add failure-injection tests.
+5. Build OCR provider adapter only behind privacy/vendor approval; obtain labelled benchmark data and measure accuracy/abstention.
+6. Complete privacy/legal/vendor, hosting-region, retention/deletion, cost, load/soak, backup/restore and DR evidence before pilot/production data.
+7. Build and test Flutter Android upload/recovery later in the G3/G4 sequence; no production mobile client exists yet.
+8. Obtain independent human architecture, security/privacy and accounting review before production/pilot release.
+
+**G3 execution starts with:** Laravel API bootstrap and health endpoints, MySQL migration baseline, Docker local stack, CI quality gates, then authentication/tenant authorization/audit. No live billing, real customer data, or autonomous financial actions are in scope for the foundation slice.
