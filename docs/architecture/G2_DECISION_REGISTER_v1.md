@@ -34,3 +34,7 @@ Date: 7 December 2026
 ## Approval boundary
 
 This register is a set of architecture proposals, not legal, tax, security or hosting advice. The accepted tenant direction is the only newly accepted structural direction from the owner’s “Good, complete pending G2” instruction; provider, commercial, accounting, privacy and service-level decisions remain open. G3 coding must not begin until the full G2 pack receives explicit owner approval and required human specialist reviews are completed.
+
+
+## G2 remediation — decision register additions
+The following remain OWNER / SPECIALIST DECISIONS, not silently selected defaults: no-negative-stock policy; no backdated posting in MVP; fulfilment as stock decrement event; branch transfer carrying WAC/in-transit; opening stock evidence and cost basis; WAC/tax/landed-cost/discount/supplier-return/rounding rules; workspace/business/legal-entity cardinality; workspace subscription scope; RBAC thresholds/dual control; privacy legal basis/retention/region/vendor terms; workload/SLO/RPO/RTO/budget; supported currency and languages. Supporting proposals are in G2_REMEDIATION_EXECUTION_PACK_v3.md.
