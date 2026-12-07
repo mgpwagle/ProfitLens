@@ -16,8 +16,8 @@ services:
       DB_DATABASE: profitlens
       DB_USERNAME: profitlens
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in infra/docker/.env}
-      CACHE_STORE: database
-      SESSION_DRIVER: database
+      CACHE_STORE: file
+      SESSION_DRIVER: file
       QUEUE_CONNECTION: database
     ports:
       - "127.0.0.1:8000:8000"
@@ -25,7 +25,7 @@ services:
       mysql:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "php", "artisan", "about", "--only=environment"]
+      test: ["CMD", "php", "artisan", "migrate:status", "--no-interaction"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -54,7 +54,7 @@ services:
     restart: unless-stopped
 
   mysql:
-    image: mysql:8.4
+    image: mysql:8.0
     environment:
       MYSQL_DATABASE: profitlens
       MYSQL_USER: profitlens
