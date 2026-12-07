@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'services/api/**'
+      - 'infra/docker/**'
+      - 'SETUP.md'
       - '.github/workflows/g3-api-ci.yml'
 
 permissions:
@@ -37,6 +39,12 @@ jobs:
         working-directory: services/api
     steps:
       - uses: actions/checkout@v4
+      - name: Validate local Docker Compose configuration
+        working-directory: .
+        run: |
+          cp services/api/.env.example services/api/.env
+          cp infra/docker/.env.example infra/docker/.env
+          docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml config --quiet
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
