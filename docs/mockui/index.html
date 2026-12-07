@@ -452,4 +452,86 @@ html,body{min-height:100%;width:100%;}
 })();
 </script>
 
+
+<!-- ProfitLens account, authentication and business profile prototype -->
+<style id="profitlens-account-ui">
+#pl-account-trigger{width:38px;height:38px;border:1px solid #cfe2d8;border-radius:50%;background:linear-gradient(145deg,#2b806b,#174c43);color:#fff;font-weight:800;cursor:pointer}
+#pl-account-layer{position:fixed;inset:0;z-index:1000;display:none;background:rgba(15,35,32,.42);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:18px}
+#pl-account-layer.open{display:flex}
+.pl-account-panel{width:min(920px,100%);max-height:min(88vh,850px);overflow:auto;background:#f8fbf8;border:1px solid #dce9e1;border-radius:20px;box-shadow:0 25px 80px #102d2b40;color:#203b34}
+.pl-account-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:18px 22px;background:#173d3a;color:white;border-radius:19px 19px 0 0}
+.pl-account-head h2{font:800 18px Manrope;margin:0}.pl-account-head p{font-size:11px;color:#c4ded4;margin:4px 0 0}
+.pl-account-close{border:0;border-radius:9px;background:#ffffff20;color:white;width:34px;height:34px;font-size:20px;cursor:pointer}
+.pl-account-body{display:grid;grid-template-columns:205px minmax(0,1fr);min-height:490px}
+.pl-account-tabs{padding:18px 12px;background:#eef5f0;border-right:1px solid #dfeae3}
+.pl-account-tabs button{display:block;width:100%;padding:11px 12px;margin:3px 0;text-align:left;border:0;border-radius:9px;background:transparent;color:#49665b;font:600 11px 'DM Sans';cursor:pointer}
+.pl-account-tabs button.active{background:#dceee5;color:#176650}
+.pl-account-content{padding:22px;min-width:0}
+.pl-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.pl-field label{display:block;font-size:10px;font-weight:700;color:#5e746a;margin:0 0 6px}
+.pl-field input,.pl-field select{width:100%;height:39px;padding:9px 11px;border:1px solid #d9e5dd;border-radius:8px;background:white;color:#203b34;font:12px 'DM Sans';outline:none}
+.pl-field input:focus,.pl-field select:focus{border-color:#36977d;box-shadow:0 0 0 3px #36977d18}
+.pl-span{grid-column:1/-1}
+.pl-section-title{font:700 13px Manrope;color:#1e473b;margin:20px 0 10px}
+.pl-help{font-size:10px;color:#75887e;line-height:1.6;margin:7px 0 15px}
+.pl-account-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:20px;padding-top:15px;border-top:1px solid #e2ebe4}
+.pl-primary{border:0;border-radius:9px;background:#247a67;color:white;padding:10px 15px;font:700 11px 'DM Sans';cursor:pointer}
+.pl-secondary{border:1px solid #d8e5dc;border-radius:9px;background:white;color:#426356;padding:10px 15px;font:700 11px 'DM Sans';cursor:pointer}
+.pl-auth-card{max-width:430px;margin:30px auto;padding:28px;background:white;border:1px solid #e0eae3;border-radius:16px;box-shadow:0 8px 30px #193b2d0b}
+.pl-auth-card h3{font:800 22px Manrope;color:#1c473b;margin:0 0 7px}
+.pl-auth-card .pl-field{margin:14px 0}
+.pl-badge{display:inline-block;padding:5px 8px;border-radius:6px;background:#e6f3ec;color:#28765f;font-size:9px;font-weight:800}
+@media(max-width:650px){#pl-account-layer{padding:7px}.pl-account-panel{max-height:94vh;border-radius:15px}.pl-account-body{grid-template-columns:1fr}.pl-account-tabs{display:flex;overflow:auto;padding:8px;border-right:0;border-bottom:1px solid #dfeae3}.pl-account-tabs button{white-space:nowrap;width:auto}.pl-account-content{padding:15px}.pl-form-grid{grid-template-columns:1fr}.pl-span{grid-column:auto}.pl-account-head{border-radius:14px 14px 0 0}}
+</style>
+<div id="pl-account-layer" role="dialog" aria-modal="true" aria-label="Account and business settings">
+ <div class="pl-account-panel">
+  <div class="pl-account-head"><div><h2 id="pl-account-title">Account</h2><p id="pl-account-subtitle">Manage your ProfitLens account and workspace</p></div><button class="pl-account-close" id="pl-account-close" aria-label="Close">×</button></div>
+  <div class="pl-account-body"><nav class="pl-account-tabs" id="pl-account-tabs"></nav><section class="pl-account-content" id="pl-account-content"></section></div>
+ </div>
+</div>
+<script id="profitlens-account-prototype-script">
+(function(){
+ const layer=document.getElementById('pl-account-layer'),tabs=document.getElementById('pl-account-tabs'),content=document.getElementById('pl-account-content');
+ const title=document.getElementById('pl-account-title'),subtitle=document.getElementById('pl-account-subtitle');
+ let active='profile',authMode='login';
+ const defaults={fullName:'Northstar Owner',email:'owner@example.com',phone:'+91 90000 00000',jobTitle:'Owner',businessName:'Northstar Retail',legalName:'Northstar Retail',businessType:'Retail shop',industry:'Grocery & provisions',gstin:'',pan:'',address:'12 Market Road',city:'Bengaluru',state:'Karnataka',pincode:'560001',country:'India',currency:'INR',timezone:'Asia/Kolkata',financialYear:'April–March',branches:'1'};
+ function getData(){try{return {...defaults,...JSON.parse(localStorage.getItem('profitlens-account-demo')||'{}')}}catch(e){return {...defaults}}}
+ function saveData(data){try{localStorage.setItem('profitlens-account-demo',JSON.stringify(data));return true}catch(e){return false}}
+ function field(label,key,type='text',span=false,placeholder=''){let d=getData();return '<div class="pl-field '+(span?'pl-span':'')+'"><label for="pl-'+key+'">'+label+'</label><input id="pl-'+key+'" name="'+key+'" type="'+type+'" value="'+String(d[key]||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" placeholder="'+placeholder+'"></div>'}
+ function select(label,key,opts){let d=getData();return '<div class="pl-field"><label for="pl-'+key+'">'+label+'</label><select id="pl-'+key+'">'+opts.map(o=>'<option '+(d[key]===o?'selected':'')+'>'+o+'</option>').join('')+'</select></div>'}
+ function open(tab='profile'){active=tab;layer.classList.add('open');render();document.getElementById('pl-account-close').focus()}
+ function close(){layer.classList.remove('open')}
+ function render(){
+  title.textContent=active==='auth'?'Welcome to ProfitLens':'Account & workspace';
+  subtitle.textContent=active==='auth'?'Secure access to your business workspace':'Your personal profile, business identity and workspace controls';
+  if(active==='auth'){tabs.innerHTML='<button class="active">Sign in / Register</button><button data-tab="profile">Profile preview</button>';content.innerHTML='<div class="pl-auth-card"><span class="pl-badge">PROFITLENS ACCOUNT</span><h3 id="pl-auth-heading">'+(authMode==='login'?'Welcome back':'Create your account')+'</h3><p class="pl-help">'+(authMode==='login'?'Sign in to continue to your business workspace.':'Start with your owner profile, then create your business workspace.')+'</p><form id="pl-auth-form">'+(authMode==='register'?'<div class="pl-field"><label>Full name</label><input required autocomplete="name" placeholder="Your name"></div>':'')+'<div class="pl-field"><label>Email address</label><input required type="email" autocomplete="email" placeholder="you@company.com"></div><div class="pl-field"><label>Password</label><input required type="password" autocomplete="'+(authMode==='login'?'current-password':'new-password')+'" placeholder="Enter password"></div><button class="pl-primary" style="width:100%;margin-top:10px">'+(authMode==='login'?'Sign in (demo)':'Create account (demo)')+'</button></form><p class="pl-help"><a href="#" id="pl-auth-switch">'+(authMode==='login'?'New to ProfitLens? Create account':'Already registered? Sign in')+'</a> · <a href="#" id="pl-forgot">Forgot password?</a></p><p class="pl-help">Prototype only: no account is created, no credentials are sent or stored, and no authentication service is connected.</p></div>';
+   document.getElementById('pl-auth-form').onsubmit=e=>{e.preventDefault();alert('Demo only. Real login will be enabled after backend authentication is implemented.')};
+   document.getElementById('pl-auth-switch').onclick=e=>{e.preventDefault();authMode=authMode==='login'?'register':'login';render()};
+   document.getElementById('pl-forgot').onclick=e=>{e.preventDefault();alert('Password reset is a planned backend workflow; this prototype does not send email.')};
+   tabs.querySelector('[data-tab="profile"]')?.addEventListener('click',()=>{active='profile';render()});return;
+  }
+  const names=[['profile','Personal profile'],['business','Business information'],['workspace','Workspace & branches'],['team','Team & permissions'],['security','Security & login'],['preferences','Preferences & data']];
+  tabs.innerHTML=names.map(([id,label])=>'<button data-tab="'+id+'" class="'+(active===id?'active':'')+'">'+label+'</button>').join('');
+  tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{active=b.dataset.tab;render()});
+  let html='';
+  if(active==='profile')html='<span class="pl-badge">OWNER PROFILE</span><h3 class="pl-section-title">Personal information</h3><p class="pl-help">This identifies the person who owns or manages the ProfitLens account. Business details are maintained separately.</p><div class="pl-form-grid">'+field('Full name','fullName')+field('Work email','email','email')+field('Mobile number','phone','tel')+field('Role / designation','jobTitle')+'</div>';
+  if(active==='business')html='<span class="pl-badge">BUSINESS IDENTITY</span><h3 class="pl-section-title">Tell us about your business</h3><p class="pl-help">Used to configure units, tax labels, reports and business-specific insights. Tax identifiers are optional unless needed for a selected workflow. Do not collect sensitive documents without a clear need.</p><div class="pl-form-grid">'+field('Business / store display name','businessName')+field('Legal business name','legalName')+select('Business type','businessType',['Retail shop','Wholesale / distributor','Grocery & provisions','Hardware / electrical','Mobile / electronics','Restaurant / cafe','Manufacturing','Services','Other'])+select('Industry / category','industry',['Grocery & provisions','General retail','Hardware & electrical','Mobile & electronics','Wholesale / distribution','Restaurant / food','Manufacturing','Services','Other'])+field('GSTIN (optional)','gstin')+field('PAN (optional)','pan')+field('Business address','address','text',true)+field('City','city')+field('State','state')+field('PIN code','pincode')+select('Country','country',['India','United States','United Kingdom','Other'])+select('Base currency','currency',['INR','USD','GBP','AED','EUR'])+select('Time zone','timezone',['Asia/Kolkata','Asia/Dubai','Europe/London','America/New_York','UTC'])+select('Financial year','financialYear',['April–March','January–December'])+'</div>';
+  if(active==='workspace')html='<span class="pl-badge">WORKSPACE SETUP</span><h3 class="pl-section-title">Workspace & locations</h3><p class="pl-help">One account can access multiple businesses or branches with separate permissions and reporting scopes.</p><div class="pl-form-grid">'+field('Workspace name','businessName')+field('Number of branches','branches','number')+select('Primary operating model','businessType',['Single location','Multi-branch','Wholesale / warehouse','Online + physical','Other'])+'</div><div class="pl-section-title">Branch management</div><p class="pl-help">Add each branch with its own address, timezone if needed, stock location and staff access. Branch-level inventory must not be mixed without an explicit transfer.</p><button class="pl-secondary" type="button" onclick="alert('Branch creation is a planned workflow, not connected in this prototype.')">＋ Add branch (preview)</button>';
+  if(active==='team')html='<span class="pl-badge">ACCESS CONTROL</span><h3 class="pl-section-title">Team members & roles</h3><p class="pl-help">Invite staff only when required. Suggested roles: Owner, Admin, Manager, Accountant, Inventory operator and Viewer. Apply least-privilege access per workspace and branch.</p><div class="pl-form-grid">'+select('Default invitation role','jobTitle',['Manager','Accountant','Inventory operator','Viewer'])+field('Invite by email','email','email')+'</div><p class="pl-help">Role-based permissions, invitations, approval limits and audit history are visual placeholders only.</p>';
+  if(active==='security')html='<span class="pl-badge">ACCOUNT SECURITY</span><h3 class="pl-section-title">Sign-in & security</h3><div class="pl-form-grid">'+field('Login email','email','email')+'</div><p class="pl-help">Planned controls: verified email, verified phone where required, password reset, optional MFA/passkeys, active sessions, device sign-out, login alerts and rate limiting.</p><button class="pl-secondary" type="button" id="pl-open-login">Open login screen preview</button>';
+  if(active==='preferences')html='<span class="pl-badge">DATA & PREFERENCES</span><h3 class="pl-section-title">Regional and data preferences</h3><div class="pl-form-grid">'+select('Currency','currency',['INR','USD','GBP','AED','EUR'])+select('Time zone','timezone',['Asia/Kolkata','Asia/Dubai','Europe/London','America/New_York','UTC'])+'</div><p class="pl-help">Planned controls: language, date format, notification preferences, export business data, retention settings and request account/workspace deletion.</p>';
+  content.innerHTML=html+'<div class="pl-account-actions"><button class="pl-secondary" id="pl-cancel">Close</button><button class="pl-primary" id="pl-save">Save demo details</button></div>';
+  document.getElementById('pl-cancel').onclick=close;
+  document.getElementById('pl-save').onclick=()=>{let d=getData();content.querySelectorAll('input,select').forEach(el=>{if(el.id.startsWith('pl-'))d[el.id.slice(3)]=el.value});saveData(d);alert('Saved in this browser for prototype demonstration only. Not sent to a server.');};
+  document.getElementById('pl-open-login')?.addEventListener('click',()=>{active='auth';authMode='login';render()});
+ }
+ document.getElementById('pl-account-close').onclick=close;
+ layer.addEventListener('click',e=>{if(e.target===layer)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ const profile=document.querySelector('.top>div>b');
+ if(profile){const b=document.createElement('button');b.id='pl-account-trigger';b.type='button';b.textContent='NW';b.title='Account and business settings';b.onclick=()=>open('profile');profile.replaceWith(b)}
+ window.profitLensAccountPreview={open,close,openLogin:()=>{authMode='login';open('auth')}};
+})();
+</script>
+
 </body></html>
