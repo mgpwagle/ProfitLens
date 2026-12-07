@@ -96,7 +96,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ], $status);
         });
 
-        $exceptions->render(function (\Throwable $exception, Request $request) {
+        $exceptions->render(function (Throwable $exception, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
             }
