@@ -50,3 +50,5 @@ Start with [SETUP.md](./SETUP.md), then review [BRD v1.1](./docs/BRD_v1.1.md), t
 
 - [G1 execution status](docs/G1_EXECUTION_STATUS.md) — G0 owner-confirmed; G1 prototype work in progress.
 - [Clickable prototype](docs/mockui/index.html)
+
+- [G1 revalidation report](docs/reviews/G1_REVALIDATION_ARCHITECT_100_PERSONA_v1.md) — architect-lens and 100-persona durability review.
