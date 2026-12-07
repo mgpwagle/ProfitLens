@@ -91,6 +91,10 @@ jobs:
           docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml up --build -d --wait
           curl --fail --retry 12 --retry-delay 5 --retry-connrefused http://127.0.0.1:8000/api/v1/health/ready
           docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml ps
+      - name: Diagnose Docker Compose startup failures
+        if: failure()
+        working-directory: .
+        run: docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml logs --no-color api mysql worker || true
       - name: Stop Docker Compose stack
         if: always()
         working-directory: .
