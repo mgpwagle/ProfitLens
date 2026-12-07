@@ -74,3 +74,14 @@ All 16 findings G2R-001–G2R-016 now have explicit design dispositions. The add
 Status: DESIGN REMEDIATION DRAFTED; NOT VALIDATED OR APPROVED. The OpenAPI contract has not yet been run through an OpenAPI validator. No migrations, application code, automated tests, independent human reviews, penetration tests, OCR benchmark, load tests or restore drills have been performed. G2 remains IN PROGRESS. G3 remains blocked.
 
 Critical owner/specialist approvals still required: pilot workflow; fulfilment trigger; WAC/tax/discount/returns policy; currency and workspace cardinality; retention/legal and AI vendor terms; hosting/provider/budget; SLO/RPO/RTO; MFA/recovery. Obtain independent accountant, security and architecture reviews before G2 closure.
+
+
+## G2 remediation re-review — Round 2 (7 December 2026)
+
+A second ten-lens AI-assisted documentation review was performed against the remediation addendum and OpenAPI draft. This was not ten independently deployed agents or external/human sign-off. Report: docs/reviews/G2_REMEDIATION_REREVIEW_ROUND2_v1.md.
+
+Result: **FAIL — G2 remediation required; G3 remains blocked.** Score: 0 PASS, 4 CONDITIONAL FAIL, 6 FAIL.
+
+Critical new issue: OpenAPI root-level security is inherited by /auth/login because login does not override with security: []. The contract therefore requires existing authentication to log in. Additional P0 gaps: incomplete authentication lifecycle contract; incomplete API responses/upload/receipt/fulfilment contract; abbreviated physical data dictionary and unconstrained polymorphic financial references; unresolved WAC cases; RBAC matrix too coarse for implementation. P1 gaps include privacy/legal inventory, measurable workload/SLO, queue fault semantics, metric catalogue/traceability, OCR calibration evidence, offline upload protocol and workspace/business lifecycle.
+
+No OpenAPI validator was run; no DDL, migration, code, security, load, OCR, fault-injection or restore test was run. This is a document review, not proof of implementation correctness. Do not proceed to G3.
