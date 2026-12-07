@@ -29,3 +29,8 @@ The pack includes design-level controls for idempotent posting, immutable moveme
 Open owner/specialist decisions include pilot vertical and sample documents; accounting approval of costing/tax/landed-cost/opening stock; currency/precision/language scope; hosting and data region; queue/object-storage providers; privacy/retention and OCR/AI vendor terms; actual workload, SLO/RPO/RTO and budget.
 
 The 100,000 registered-user figure is a target, not proven capacity. No independent human architect/security/accounting review, production browser/device test, migration, penetration test, load test, failover or restore drill has been performed. G3 production implementation remains gated on G1/G2 approvals and review evidence.
+
+## Remediation and canonical API contract
+- [Consolidated G2 remediation addendum v2](./G2_REMEDIATION_AND_DESIGN_ADDENDUM_v2.md) — disposition for G2R-001 through G2R-016, proposed policies, table dictionary, RBAC, privacy, lifecycle, operations and release gates.
+- [OpenAPI 3.1 draft](./openapi-v1.yaml) — machine-readable API contract draft; validation and contract tests remain pending.
+
