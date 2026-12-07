@@ -46,7 +46,8 @@
   if(id==='setup')html+=setup();
   if(id==='upload')html+=upload();
   if(id==='review')html+=review();
-  if(id==='stock')html+=stock();\n  if(id==='payments')html+=payments();
+  if(id==='stock')html+=stock();
+  if(id==='payments')html+=payments();
   if(['products','suppliers','customers','purchases','sales','expenses','payments','staff','cases','alerts','reports'].includes(id))html+=records();
   if(id==='f10'||/^f[1-9]$/.test(id))html+=evidence();
   if(id==='home')html+=panel('Start here','Three simple steps to get useful answers from your existing records.','<div class="g1-row">'+button('Complete business setup','goto-setup',true)+button('Upload bills and sales','goto-upload')+button('Review records','goto-review')+'</div>');
@@ -75,7 +76,8 @@
   if(a==='source-detail'){modal('Evidence and calculation detail','<div class="g1-callout"><b>Source:</b> Sample invoice INV-2048 and posted itemised sales bills.<br><b>Period:</b> Last 30 days (illustrative).<br><b>Calculation:</b> Net sales less weighted-average cost of goods sold for products with known costs.<br><b>Coverage:</b> 82% of active SKU cost records.<br><b>Limit:</b> This is not net profit; operating expenses and adjustments may be incomplete.</div>','Close','close-modal');}
  });
  document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#g1-modal-root')?.remove();});
- if(restored)persist();\n const current=document.querySelector('#crumb')?.textContent||'Overview';
+ if(restored)persist();
+ const current=document.querySelector('#crumb')?.textContent||'Overview';
  const currentId=Object.entries(window.D||{}).find(([k,v])=>v[0]===current)?.[0]||'home';
  workflow(currentId);
 })();
