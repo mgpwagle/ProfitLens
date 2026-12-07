@@ -185,3 +185,37 @@ Outcome: **FAIL — 0 PASS, 3 CONDITIONAL FAIL, 7 FAIL.** Critical findings:
 - R4-010–R4-014 privacy, OCR, scale, Flutter and traceability remain design-only or untested.
 
 G2 remains NOT APPROVED. G3 remains BLOCKED. No production implementation, parser, MySQL, security, OCR, device, load or DR tests were executed during this review.
+
+
+## G2 PDCA remediation execution — 7 December 2026
+
+This is an implementation-oriented remediation pass, not another broad role review.
+
+### DO — changes committed to GitHub main
+- Base schema: added a unique branch key on (workspace_id,business_id,id) and composite business/branch foreign keys for documents, goods receipts, sales, inventory movements and sales returns.
+- Extension schema: added the same-business branch constraints for fulfilments, inventory balances, stock counts, inventory adjustments and both ends of branch transfers.
+- Inventory: added typed fulfilment, sales-return, adjustment and transfer source columns/FKs to inventory movements, per-source effect uniqueness and an exactly-one-source/reversal check.
+- Fulfilment: documented the serialized cumulative partial-fulfilment transaction invariant (lock sales line, sum posted quantities, reject over-fulfilment, lock stock balance, then atomically post movement/projection/idempotency/audit/outbox).
+- Outbox/inbox: expanded SQL with persisted event envelope, heartbeat, attempts, publish/failure/DLQ/replay metadata and inbox lease/retry/sequence-gap/effect state.
+- RBAC: added an exact OpenAPI operation inventory to the policy file.
+- Schema: created G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql by dependency-order concatenation of base + extension.
+
+### CHECK — source-level checks only
+- OpenAPI operationIds: 40; RBAC operation inventory entries: 40; missing/extra IDs: 0; duplicate operationIds: 0.
+- Canonical schema authoring scan: 47 CREATE TABLE statements; duplicate table names: 0.
+- Composite branch key, typed fulfilment movement FK and outbox/inbox contract columns are present in the consolidated draft.
+- These are text/structure checks only. No OpenAPI parser, YAML parser, SQL parser, MySQL 8 execution, migration/rollback, FK/CHECK, transaction/concurrency or fault-injection test was run.
+
+### ACT — remaining work / honest status
+- R4-002/R4-008: DESIGN PATCHED; MySQL FK validation and cross-business negative fixtures PENDING.
+- R4-003: SERVICE INVARIANT SPECIFIED; implementation and concurrent partial-fulfilment tests PENDING.
+- R4-004: TYPED SOURCE DDL DRAFTED; MySQL validation, posting/reversal tests PENDING.
+- R4-001: CORE DDL CONSOLIDATED, but canonical schema is not complete or executable. Missing tables listed in the canonical schema file include expenses, customers, supplier returns, subscriptions/entitlements/usage, user sessions/refresh families/MFA, document review revisions/extraction fields, credit-note allocations and chargebacks.
+- R4-005: projection rebuild/watermark/reconciliation and transfer in-transit disposition model still require completion.
+- R4-006: 40/40 operation IDs are inventoried, but the role-to-action semantics, wildcard legacy entries, policy parser and authorization tests remain unresolved. No security sign-off.
+- R4-007: SQL columns now cover the main contract fields; MySQL validation and duplicate/order/lease-expiry/poison/replay tests remain PENDING.
+- R4-009: financial allocation/refund/credit/bank-match concurrency invariants and tests remain PENDING.
+- R4-010–R4-014: privacy/legal/provider approvals, OCR benchmark, measured workload/cost/DR, Flutter device tests and executable metric fixtures remain PENDING.
+- Independent human architecture, security/privacy and accounting reviews and explicit owner approvals remain required.
+
+**Gate:** G2 NOT APPROVED. G3 remains BLOCKED. No production code or deployable migration is authorized by this design pass.
