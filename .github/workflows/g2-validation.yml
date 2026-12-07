@@ -52,7 +52,7 @@ jobs:
         run: mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb4 profitlens_g2_test < docs/architecture/G2_ACCOUNT_BUSINESS_FEATURE_PROMPT_EXTENSION_v4.sql
       - name: Assert account and feature platform tables
         run: |
-          REQUIRED_TABLES="business_profiles business_addresses business_contacts feature_catalog ui_feature_mappings plans plan_features workspace_plan_assignments business_feature_overrides user_feature_access auth_otp_challenges auth_events user_activity_events application_error_logs email_messages in_app_notifications prompt_templates feature_prompt_mappings prompt_execution_logs"
+          REQUIRED_TABLES="business_profiles business_addresses business_contacts feature_catalog ui_feature_mappings plans plan_features workspace_plan_assignments business_feature_overrides business_plan_assignments user_feature_access auth_otp_challenges auth_events user_activity_events application_error_logs email_messages in_app_notifications prompt_templates feature_prompt_mappings prompt_execution_logs"
           for TABLE in $REQUIRED_TABLES; do
             COUNT=$(mysql -N -h127.0.0.1 -uroot -pg2_test_root profitlens_g2_test -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='$TABLE';")
             test "$COUNT" -eq 1 || { echo "Missing required table: $TABLE"; exit 1; }
