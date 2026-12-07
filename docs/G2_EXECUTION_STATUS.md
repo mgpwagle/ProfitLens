@@ -166,3 +166,22 @@ No MySQL DDL execution, migrations, Laravel implementation, integration/concurre
 ### Additional schema design artifact — G2 MySQL extension v2
 
 Created `G2_MYSQL_SCHEMA_EXTENSION_v2.sql` with draft DDL for fulfilments, fulfilment lines, inventory balance projection, branch transfers/in-transit lines, stock counts, inventory adjustments, suppliers/product aliases, extraction runs and workspace invitations. It explicitly records remaining SQL extensions for typed movement source FKs and outbox/inbox metadata, plus outstanding expenses, supplier returns, payment/credit allocation, authentication/session/MFA, subscription/entitlement and document review tables. This is a partial design extension only: it has not been merged into the base schema, parsed, executed on MySQL, migration-tested or FK/concurrency-tested. R3-002 remains OPEN.
+
+
+## G2 expert-lens re-review round 4 — 7 December 2026
+
+Report: [G2 Expert-Lens Re-review Round 4](reviews/G2_EXPERT_LENS_REREVIEW_ROUND4_v1.md).
+
+Method disclosure: ten role-specific AI-assisted simulated reviewer lenses were used. No ten separately deployed autonomous agents, external experts or independent human reviewers were available. This is not formal parser validation or an executed test suite.
+
+Outcome: **FAIL — 0 PASS, 3 CONDITIONAL FAIL, 7 FAIL.** Critical findings:
+- R4-001 canonical schema is still split across base and extension draft; no MySQL execution/migration tests.
+- R4-002/R4-008 business/branch composite integrity is not enforced.
+- R4-003 partial fulfilment uniqueness/cumulative quantity rules are defective/incomplete.
+- R4-004 fulfilment is not a typed source in authoritative inventory_movements.
+- R4-006 RBAC does not map every OpenAPI operationId; wildcard route patterns remain.
+- R4-007 outbox/inbox DDL does not meet its own contract.
+- R4-009 financial invariants lack schema/service/concurrency evidence.
+- R4-010–R4-014 privacy, OCR, scale, Flutter and traceability remain design-only or untested.
+
+G2 remains NOT APPROVED. G3 remains BLOCKED. No production implementation, parser, MySQL, security, OCR, device, load or DR tests were executed during this review.
