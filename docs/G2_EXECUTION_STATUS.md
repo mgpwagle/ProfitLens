@@ -202,7 +202,7 @@ This is an implementation-oriented remediation pass, not another broad role revi
 
 ### CHECK — source-level checks only
 - OpenAPI operationIds: 40; RBAC operation inventory entries: 40; missing/extra IDs: 0; duplicate operationIds: 0.
-- Canonical schema authoring scan: 47 CREATE TABLE statements; duplicate table names: 0.
+- Canonical schema authoring scan: 45 CREATE TABLE statements; duplicate table names: 0.
 - Composite branch key, typed fulfilment movement FK and outbox/inbox contract columns are present in the consolidated draft.
 - These are text/structure checks only. No OpenAPI parser, YAML parser, SQL parser, MySQL 8 execution, migration/rollback, FK/CHECK, transaction/concurrency or fault-injection test was run.
 
