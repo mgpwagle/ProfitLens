@@ -37,7 +37,7 @@ class TenantIsolationTest extends TestCase
 
         DB::table('workspace_memberships')->insert([
             'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId,
-            'user_id' => DB::table('users')->where('email_lookup_hash', hash_hmac('sha256', 'member@example.com', (string) config('app.key')))->value('id'),
+            'user_id' => DB::table('users')->where('email_lookup_hash', hash_hmac('sha256', 'member@example.com', (string) config('identity.email_lookup_key')))->value('id'),
             'role_key' => 'OWNER', 'status' => 'ACTIVE', 'created_at' => now(),
         ]);
 
@@ -62,7 +62,7 @@ class TenantIsolationTest extends TestCase
             'id' => $workspaceId, 'name' => 'Revoked workspace', 'status' => 'ACTIVE',
             'base_currency' => 'INR', 'created_at' => now(), 'updated_at' => now(),
         ]);
-        $userId = DB::table('users')->where('email_lookup_hash', hash_hmac('sha256', 'revoked@example.com', (string) config('app.key')))->value('id');
+        $userId = DB::table('users')->where('email_lookup_hash', hash_hmac('sha256', 'revoked@example.com', (string) config('identity.email_lookup_key')))->value('id');
         DB::table('workspace_memberships')->insert([
             'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId, 'user_id' => $userId,
             'role_key' => 'OWNER', 'status' => 'REVOKED', 'created_at' => now(), 'revoked_at' => now(),
