@@ -73,6 +73,7 @@ CREATE TABLE branches (
   created_at DATETIME(6) NOT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_branch_workspace_id (workspace_id,id),
+  UNIQUE KEY uq_branch_workspace_business_id (workspace_id,business_id,id),
   UNIQUE KEY uq_branch_business_code (business_id,branch_code),
   CONSTRAINT fk_branch_business FOREIGN KEY (workspace_id,business_id) REFERENCES businesses(workspace_id,id),
   CONSTRAINT chk_branch_status CHECK (status IN ('DRAFT','ACTIVE','TRANSFER_PENDING','CLOSED'))
