@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\WorkspaceController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,8 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
     Route::get('/auth/sessions', [AuthController::class, 'sessions']);
     Route::delete('/auth/sessions/{sessionId}', [AuthController::class, 'revokeSession']);
     Route::get('/me', [AuthController::class, 'me']);
-    Route::get('/workspaces', [AuthController::class, 'workspaces']);\n    Route::post('/workspaces', [WorkspaceController::class, 'store']);
+    Route::get('/workspaces', [AuthController::class, 'workspaces']);
+    Route::post('/workspaces', [WorkspaceController::class, 'store']);
 
     Route::middleware(ResolveWorkspace::class)->get('/workspace/context', function () {
         $membership = request()->attributes->get('workspace_membership');
