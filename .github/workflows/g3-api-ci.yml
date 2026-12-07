@@ -42,7 +42,8 @@ jobs:
           php-version: '8.3'
           extensions: mbstring, pdo_mysql, sqlite3, pdo_sqlite, xml, ctype, curl, fileinfo, tokenizer
           coverage: none
-      - uses: ramsey/composer-install@v3
+      - name: Resolve and install Composer dependencies
+        run: composer update --no-interaction --prefer-dist --no-progress
       - name: PHP syntax check
         run: find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Code style
