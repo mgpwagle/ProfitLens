@@ -62,15 +62,15 @@ ProfitLens/
 └── SETUP.md
 ```
 
-## 4. Current API setup and next implementation sequence
+## 6. Current API setup and next implementation sequence
 
 The Laravel API is in `services/api`. Follow `services/api/README.md` for local environment setup, the separate `EMAIL_LOOKUP_KEY`, health routes and identity endpoints. Install dependencies with `composer install` after cloning; the CI pipeline commits the validated Composer lockfile after its first successful run.
 
-The remaining sequence is: Docker Compose and operational services; complete role-permission matrix and email verification/OTP; private tenant-scoped storage and queue/outbox reliability; React web client; Flutter Android client; then end-to-end and device validation.
+The local Docker Compose stack is now present for the API, MySQL 8.4 and a database queue worker. It is a developer environment only; it is not a production deployment. Complete role-permission matrix, email verification/OTP, private tenant-scoped object storage, retry/outbox reliability, React and Flutter clients, and end-to-end/device validation remain open.
 
 Do not copy production credentials into the repository. Keep local secrets in ignored `.env` files and provide only safe placeholders in any future `.env.example` files.
 
-## 5. Configuration principles
+## 7. Configuration principles
 
 - MySQL 8 is the selected database.
 - Laravel is the system of record for business, inventory, payment and subscription data.
@@ -82,7 +82,7 @@ Do not copy production credentials into the repository. Keep local secrets in ig
 - Do not treat invoice totals as cash movements.
 - Do not post OCR results until validation and required owner review are complete.
 
-## 6. Prototype
+## 8. Prototype
 
 The current P1 mock UI is a static HTML prototype and does not require Node, PHP, Docker or credentials.
 
@@ -90,7 +90,7 @@ Open `docs/mockui/index.html` in a modern browser, or use the repository's confi
 
 All values in the prototype are illustrative. No backend, persistence, authentication or live payment processing is connected.
 
-## 7. Environment and security
+## 9. Environment and security
 
 - Never commit API keys, database passwords, access tokens, signing secrets or real customer documents.
 - Use separate development, staging and production environments.
@@ -99,6 +99,6 @@ All values in the prototype are illustrative. No backend, persistence, authentic
 - Record audit events for imports, corrections, posting, exports and subscription changes.
 - Provide backup and restore procedures before any production data is accepted.
 
-## 8. Current implementation boundary
+## 10. Current implementation boundary
 
 The API foundation and initial migrations are implemented, but this is not a production-ready service. React and Flutter clients, Docker Compose, full RBAC, verification/reset flows, private storage, queue reliability, full tenant isolation across every data path, backup/restore and independent security review remain open. Do not connect production customer data.
