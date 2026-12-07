@@ -35,6 +35,7 @@ class TenantIsolationTest extends TestCase
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspaceId)
             ->getJson('/api/v1/workspace/context')->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/workspaces')->assertOk()->assertJsonCount(0, 'data');
+        $this->withToken($token)->getJson('/api/v1/workspaces')->assertOk()->assertJsonCount(0, 'data');
 
         DB::table('workspace_memberships')->insert([
             'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId,
