@@ -66,18 +66,18 @@ This does not claim that G2 technical work is fully closed. The MySQL 8 clean-sc
 
 ## 3. Initial execution order and task tracking
 
-| Order | Backlog ID | Deliverable | Priority | Initial status |
+| Order | Backlog ID | Deliverable | Priority | Current status |
 |---:|---|---|---|---|
-| 1 | PLAT-T001 | Laravel API bootstrap and health endpoint | P0 | READY |
-| 2 | PLAT-T002 | MySQL 8 connection and versioned migration workflow | P0 | BLOCKED by 1 |
+| 1 | PLAT-T001 | Laravel API bootstrap and health endpoint | P0 | DONE — CI run 47876562886 |
+| 2 | PLAT-T002 | MySQL 8 connection and versioned migration workflow | P0 | DONE — fresh/rollback/forward migration passed |
 | 3 | PLAT-T003 | Docker Compose API/MySQL/worker stack | P1 | READY |
-| 4 | PLAT-T011 | CI lint/static analysis/test/build gates | P1 | READY |
-| 5 | PLAT-T006 | Authentication and session revocation | P0 | BLOCKED by 1–2 |
-| 6 | PLAT-T007 | Workspace membership, roles and tenant scoping | P0 | BLOCKED by 2 and 6 |
-| 7 | PLAT-T008 | Audit event foundation | P0 | BLOCKED by 2 |
-| 8 | PLAT-T009 | API validation and error envelope | P1 | BLOCKED by 1 |
-| 9 | PLAT-T010 | Server-side feature entitlement service (mock plan provider) | P1 | BLOCKED by 6–7 |
-| 10 | PLAT-T012–014 | Private storage, queue/retry and web/mobile API clients | P0/P1 | BLOCKED by relevant foundation tasks |
+| 4 | PLAT-T011 | CI lint/static analysis/test/build gates | P1 | IN PROGRESS — API CI green; web/mobile and static analysis remain |
+| 5 | PLAT-T006 | Authentication and session revocation | P0 | DONE — auth/session feature tests passed |
+| 6 | PLAT-T007 | Workspace membership and tenant scoping | P0 | DONE — cross-workspace API/query tests passed; full RBAC tracked in ARCH-T048 |
+| 7 | PLAT-T008 | Audit event foundation | P0 | DONE — identity/session/workspace events and redaction tests passed |
+| 8 | PLAT-T009 | API validation and error envelope | P1 | BACKLOG |
+| 9 | PLAT-T010 | Server-side feature entitlement service (mock plan provider) | P1 | BLOCKED by role and plan decisions |
+| 10 | PLAT-T012–014 | Private storage, queue/retry and web/mobile API clients | P0/P1 | NEXT G3 slices — dependencies tracked in backlog |
 
 Task IDs remain stable in `docs/TASK_BACKLOG_v1.0.md`. A task is DONE only with code, tests, passing CI and evidence/commit reference.
 
@@ -109,18 +109,23 @@ Task IDs remain stable in `docs/TASK_BACKLOG_v1.0.md`. A task is DONE only with 
 Pilot vertical and sample documents; opening stock and costing/tax/discount/freight policy; currency/precision/language; hosting provider/region and budget; privacy/retention/deletion/legal basis; OCR/AI provider terms; SLO/RPO/RTO; independent architecture/security/accounting reviews. These decisions must be resolved before the corresponding feature or pilot gate, not guessed in code.
 
 
-## P0 implementation status — direct-to-main workflow
+## P0 implementation status — core identity, tenant and audit slice COMPLETE
 
 All changes are committed directly to `main`; this is a solo-owner repository and no PR approval is required.
 
-Implemented in the current P0 slice:
-- Laravel 12 / PHP 8.3 API bootstrap with liveness and DB readiness endpoints.
-- MySQL 8 connection and versioned Laravel migrations for workspaces, users, memberships, businesses, branches, auth sessions and audit events.
-- Email encryption at rest with keyed HMAC lookup; password hashes only (bcrypt/Argon2id through Laravel Hash).
-- Registration, login, bearer-session authentication, logout, expiry checks, session listing and per-session revocation.
-- Workspace context requires an active membership; absent and non-member workspace requests are denied.
-- Audit events for registration, login, logout and session revocation.
-- Feature tests for identity, session revocation/expiry, audit records and workspace membership isolation.
-- Main-branch CI now runs syntax checks, Pint formatting, PHPUnit/SQLite and MySQL 8 migration smoke tests. It creates and commits a Composer lockfile only after tests pass.
+Implemented:
+- Laravel 12 / PHP 8.3 API bootstrap with liveness and database readiness endpoints.
+- Versioned MySQL 8 migrations for workspaces, users, memberships, businesses, branches, auth sessions and audit events.
+- Encrypted account email with a dedicated keyed HMAC lookup secret; passwords are hashed and bearer tokens are stored only as SHA-256 hashes.
+- Registration, login, authenticated profile, session listing, logout, token expiry and per-session revocation.
+- Workspace creation with atomic OWNER membership assignment; active-workspace and membership checks.
+- Tenant-scoped business listing. Cross-workspace membership and query-isolation tests deny access to another workspace.
+- Audit events for registration, login, logout, session revocation and workspace creation. Sensitive metadata keys are redacted.
+- Reproducible Composer dependency installation using committed `services/api/composer.lock`.
+- Main-branch CI: PHP syntax, Pint formatting, PHPUnit/SQLite, MySQL 8 fresh migration, rollback of both migrations, and forward migration.
 
-**Not yet accepted as DONE:** PLAT-T001, PLAT-T002, PLAT-T006, PLAT-T007 and PLAT-T008 remain IN PROGRESS until the latest main-branch CI run is green and the migration/test evidence is checked. Current implementation is a P0 foundation, not production auth or complete G3. Email verification/OTP/password reset, role-permission matrix enforcement, cross-business/branch policies, full migration rollback/upgrade coverage, rate-limit abuse tests, security review and production key management remain release blockers.
+**Validation evidence:** GitHub Actions run [#76](https://github.com/mgpwagle/ProfitLens/actions/runs/47876562886) completed successfully. PHPUnit reported **12 tests and 78 assertions**; MySQL 8 migration fresh/rollback/forward passed; dependency install, syntax and formatting steps passed.
+
+**P0 slice accepted:** PLAT-T001, PLAT-T002, PLAT-T006, PLAT-T007 and PLAT-T008 are marked DONE in the backlog.
+
+**Not production-ready / remaining G3 gates:** email verification/OTP/password reset; full role-permission matrix (ARCH-T048); business/branch policies beyond the implemented workspace boundary; private object storage (PLAT-T012); durable queue/retry/failed-job monitoring (PLAT-T013); Docker/local stack; React/Flutter clients; complete migration upgrade/rollback strategy for future schema versions; load/restore/DR evidence; privacy/vendor approvals; production key management and independent human security review. Do not connect real customer data or expose the API publicly until the relevant gates are closed.
