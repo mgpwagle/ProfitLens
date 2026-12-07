@@ -276,4 +276,101 @@ html,body{min-height:100%;width:100%;}
 @media (min-width:681px){body:not(.mobile){display:grid!important;grid-template-columns:250px minmax(0,1fr)!important;align-items:stretch!important;}body:not(.mobile)>.side{display:block!important;grid-column:1;grid-row:1;position:relative;width:250px!important;min-height:100vh!important;height:100%;}body:not(.mobile)>.main{display:block!important;grid-column:2;grid-row:1;min-width:0;width:100%;margin:0!important;}body:not(.mobile)>.main>.top,body:not(.mobile)>.main>.content{width:100%;}}
 @media(max-width:680px){body{display:block!important;}body>.side{display:none!important;}body>.main{display:block!important;width:100%;margin:0!important;}}
 </style>
+
+<!-- ProfitLens premium navigation polish -->
+<style id="profitlens-premium-navigation">
+/* Premium sidebar navigation: replace browser-default button boxes with a deliberate app navigation system. */
+@media (min-width:681px){
+  body:not(.mobile)>.side{
+    position:sticky!important;top:0;height:100vh!important;min-height:100vh!important;
+    overflow-y:auto;overflow-x:hidden;padding:25px 15px 20px!important;
+    background:linear-gradient(160deg,#102b2b 0%,#143b37 52%,#102d32 100%)!important;
+    border-right:1px solid rgba(255,255,255,.09);
+    box-shadow:10px 0 35px rgba(14,42,38,.16)!important;
+  }
+}
+.side .logo{display:flex;align-items:center;font-size:25px;letter-spacing:-1.2px;padding:2px 11px 22px;color:#f4fbf8}
+.side .logo i{font-style:normal;color:#78e0c2}
+.side .workspace{
+  position:relative;margin:0 3px 23px;padding:13px 13px 13px 42px;
+  border:1px solid rgba(184,230,216,.18);border-radius:13px;
+  background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.035));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+  color:#d9eae4;font-size:10px;line-height:1.5;
+}
+.side .workspace:before{
+  content:"N";position:absolute;left:13px;top:14px;width:21px;height:21px;
+  display:grid;place-items:center;border-radius:7px;background:#2d7868;color:#fff;
+  font:800 10px Manrope,sans-serif;
+}
+.side .workspace b{display:block;color:#fff;font-size:12px;margin-bottom:2px}
+#nav{display:flex;flex-direction:column;gap:3px}
+.side .group{
+  margin:20px 10px 7px!important;padding:12px 2px 0!important;
+  border-top:1px solid rgba(218,241,232,.10);
+  color:#82aa9e!important;font-size:9px!important;font-weight:800;
+  letter-spacing:1.55px!important;
+}
+.side .group:first-child{margin-top:0!important;padding-top:0!important;border-top:0}
+.side button.nav{
+  appearance:none!important;-webkit-appearance:none!important;
+  display:flex!important;align-items:center!important;gap:11px!important;
+  width:100%!important;min-height:39px!important;height:auto!important;
+  margin:0!important;padding:9px 11px!important;
+  border:1px solid transparent!important;border-radius:10px!important;
+  background:transparent!important;box-shadow:none!important;
+  color:#c4d8d1!important;text-align:left!important;
+  font:500 11.5px/1.3 'DM Sans',sans-serif!important;
+  white-space:normal!important;cursor:pointer!important;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease!important;
+}
+.side button.nav:before{
+  content:"";flex:0 0 19px;width:19px;height:19px;display:grid;place-items:center;
+  border-radius:6px;background:rgba(221,245,235,.09);color:#a9d7c8;
+  font:700 11px/19px 'DM Sans',sans-serif;text-align:center;
+}
+.side button.nav[data-id="home"]:before{content:"⌂"}
+.side button.nav[data-id="setup"]:before{content:"◇"}
+.side button.nav[data-id="upload"]:before{content:"↑"}
+.side button.nav[data-id="review"]:before{content:"✓"}
+.side button.nav[data-id="products"]:before{content:"▦"}
+.side button.nav[data-id="suppliers"]:before{content:"⇄"}
+.side button.nav[data-id="customers"]:before{content:"♙"}
+.side button.nav[data-id="purchases"]:before{content:"＋"}
+.side button.nav[data-id="sales"]:before{content:"↗"}
+.side button.nav[data-id="stock"]:before{content:"▤"}
+.side button.nav[data-id="expenses"]:before{content:"₹"}
+.side button.nav[data-id="payments"]:before{content:"⇅"}
+.side button.nav[data-id="staff"]:before{content:"♧"}
+.side button.nav[data-id="cases"]:before{content:"♡"}
+.side button.nav[data-id^="f"]:before{content:"✧"}
+.side button.nav[data-id="alerts"]:before{content:"!"}
+.side button.nav[data-id="reports"]:before{content:"▥"}
+.side button.nav[data-id="audit"]:before{content:"◷"}
+.side button.nav[data-id="settings"]:before{content:"⚙"}
+.side button.nav[data-id="plans"]:before{content:"◇"}
+.side button.nav:hover{
+  background:rgba(220,246,235,.09)!important;border-color:rgba(220,246,235,.08)!important;
+  color:#fff!important;transform:translateX(2px)!important;
+}
+.side button.nav:hover:before{background:rgba(112,215,183,.18);color:#a6f0d7}
+.side button.nav.active{
+  background:linear-gradient(100deg,rgba(79,184,151,.27),rgba(79,184,151,.10))!important;
+  border-color:rgba(122,222,190,.22)!important;
+  box-shadow:inset 3px 0 #7de2c2,0 5px 15px rgba(0,0,0,.08)!important;
+  color:#fff!important;font-weight:700!important;
+}
+.side button.nav.active:before{background:#2f806d;color:#fff}
+.side button.nav:focus-visible{outline:2px solid #8be8ca!important;outline-offset:2px}
+.mobilebar button{
+  appearance:none;-webkit-appearance:none;border:0;background:transparent;
+  border-radius:9px;padding:8px 10px;color:#62776e;font:600 10px 'DM Sans',sans-serif;
+}
+.mobilebar button.active{background:#e8f5ef;color:#176b58}
+@media(max-width:680px){
+  .side .logo{padding-bottom:14px}
+  .mobilebar{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+}
+</style>
+
 </body></html>
