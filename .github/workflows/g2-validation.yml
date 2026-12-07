@@ -48,7 +48,7 @@ jobs:
           exit 1
       - name: Execute canonical MySQL 8 schema
         run: mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb4 profitlens_g2_test < docs/architecture/G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql
-      - name: Execute account, business, plans, feature, activity and prompt extension
+      - name: Execute account, business, plan, feature and prompt extension
         run: mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb4 profitlens_g2_test < docs/architecture/G2_ACCOUNT_BUSINESS_FEATURE_PROMPT_EXTENSION_v4.sql
       - name: Assert account and feature platform tables
         run: |
@@ -57,32 +57,9 @@ jobs:
             COUNT=$(mysql -N -h127.0.0.1 -uroot -pg2_test_root profitlens_g2_test -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='$TABLE';")
             test "$COUNT" -eq 1 || { echo "Missing required table: $TABLE"; exit 1; }
           done
-          mysql -N -h127.0.0.1 -uroot -pg2_test_root profitlens_g2_test -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='business_profiles';" | grep -E '^[3-9][0-9]$|^[1-9][0-9]{2,}        run: |
-          mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb4 profitlens_g2_test < tests/g2/schema_smoke.sql
-          TABLE_COUNT=$(mysql -N -h127.0.0.1 -uroot -pg2_test_root profitlens_g2_test -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE';")
-          test "$TABLE_COUNT" -ge 69
-          FK_COUNT=$(mysql -N -h127.0.0.1 -uroot -pg2_test_root profitlens_g2_test -e "SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE() AND constraint_name='fk_documents_branch_business_pair';")
-          test "$FK_COUNT" -eq 1
-          if OUTPUT=$(mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb4 profitlens_g2_test -e "INSERT INTO documents (id,workspace_id,business_id,branch_id,document_type,document_state,created_by,created_at) VALUES ('00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000006','PURCHASE_INVOICE','UPLOADED','00000000-0000-4000-8000-000000000002',NOW(6));" 2>&1); then
-            echo "Cross-business branch reference unexpectedly succeeded"
-            exit 1
-          else
-            echo "$OUTPUT" | grep -qi "foreign key constraint fails"
-            echo "PASS: cross-business branch reference rejected by MySQL FK"
-          fi
-  contract-and-policy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install validators
-        run: pip install pyyaml openapi-spec-validator
-      - name: Validate OpenAPI and executable RBAC route coverage
-        run: python tests/g2/validate_contracts.py
-
-          echo "PASS: account/business/plan/feature/activity/notification/prompt schema tables present"
+          PROFILE_COLUMNS=$(mysql -N -h127.0.0.1 -uroot -pg2_test_root profitlens_g2_test -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='business_profiles';")
+          test "$PROFILE_COLUMNS" -ge 30
+          echo "PASS: required account/business/plan/feature/activity/notification/prompt tables and 30+ profile columns exist"
       - name: Run schema and tenant-isolation smoke tests
         run: |
           mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb4 profitlens_g2_test < tests/g2/schema_smoke.sql
@@ -90,13 +67,14 @@ jobs:
           test "$TABLE_COUNT" -ge 69
           FK_COUNT=$(mysql -N -h127.0.0.1 -uroot -pg2_test_root profitlens_g2_test -e "SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE() AND constraint_name='fk_documents_branch_business_pair';")
           test "$FK_COUNT" -eq 1
-          if OUTPUT=$(mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb4 profitlens_g2_test -e "INSERT INTO documents (id,workspace_id,business_id,branch_id,document_type,document_state,created_by,created_at) VALUES ('00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000006','PURCHASE_INVOICE','UPLOADED','00000000-0000-4000-8000-000000000002',NOW(6));" 2>&1); then
+          if OUTPUT=$(mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb8 profitlens_g2_test -e "INSERT INTO documents (id,workspace_id,business_id,branch_id,document_type,document_state,created_by,created_at) VALUES ('00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000006','PURCHASE_INVOICE','UPLOADED','00000000-0000-4000-8000-000000000002',NOW(6));" 2>&1); then
             echo "Cross-business branch reference unexpectedly succeeded"
             exit 1
           else
             echo "$OUTPUT" | grep -qi "foreign key constraint fails"
             echo "PASS: cross-business branch reference rejected by MySQL FK"
           fi
+
   contract-and-policy:
     runs-on: ubuntu-latest
     steps:
