@@ -45,6 +45,10 @@ class TenantIsolationTest extends TestCase
             ->getJson('/api/v1/workspace/context')
             ->assertOk()->assertJsonPath('data.workspace_id', $workspaceId)
             ->assertJsonPath('data.role', 'OWNER');
+
+        DB::table('workspaces')->where('id', $workspaceId)->update(['status' => 'SUSPENDED']);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspaceId)
+            ->getJson('/api/v1/workspace/context')->assertForbidden();
     }
 
     public function test_revoked_membership_loses_workspace_access(): void
