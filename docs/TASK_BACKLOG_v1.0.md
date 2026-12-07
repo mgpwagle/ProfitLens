@@ -760,3 +760,27 @@ Remediation design: docs/architecture/G2_REMEDIATION_AND_DESIGN_ADDENDUM_v2.md. 
 | G2R-016 | Confidence calibration and matching thresholds; labelled corpus and evaluation results required | DESIGN DRAFTED — DATA/TEST PENDING |
 
 **No G2R finding is marked production-closed.** All P0 design gaps have a proposed disposition, but P0 approvals and validation remain open. P1 design dispositions are drafted, with tests/evidence outstanding. The original review score is retained as the historical result; a fresh review must be performed after validation. Independent human architect, application-security and accounting reviews remain mandatory. G3 production implementation remains blocked.
+
+
+## 37. G2 remediation re-review Round 2 — blocking work
+
+Review report: docs/reviews/G2_REMEDIATION_REREVIEW_ROUND2_v1.md. Result FAIL (0 PASS, 4 CONDITIONAL FAIL, 6 FAIL). This was ten simulated AI role lenses in one session, not independent agents or human sign-off.
+
+| Task ID | Required work | Priority | Status |
+|---|---|---|---|
+| G2R2-001 | Fix OpenAPI global security inheritance on login/public auth endpoints; validate OpenAPI 3.1 | P0 | OPEN |
+| G2R2-002 | Complete auth lifecycle: reset, refresh rotation/reuse, MFA, device/session revoke, invite accept, recovery | P0 | OPEN |
+| G2R2-003 | Complete API contracts, response/error catalogue, upload protocol, receipt/fulfilment command lifecycle | P0 | OPEN |
+| G2R2-004 | Produce complete ERD + per-table columns/PK/FK/nullability/index/unique/check/cardinality and executable MySQL DDL | P0 | OPEN |
+| G2R2-005 | Define WAC edge cases: negative stock, opening stock, branch transfers, backdating, returns, rounding and unit precision; accountant approval | P0 | OPEN |
+| G2R2-006 | Convert RBAC to machine-readable action/resource/field/scope/condition/threshold/dual-control matrix | P0 | OPEN |
+| G2R2-007 | Replace polymorphic financial/document references with enforceable typed references and transaction invariants | P1 | OPEN |
+| G2R2-008 | Complete field-level privacy inventory, legal basis, vendor/subprocessor terms, retention and deletion evidence | P1 | OPEN |
+| G2R2-009 | Quantify workload envelopes, approve budget/SLO/RPO/RTO and run capacity/DR tests | P1 | OPEN |
+| G2R2-010 | Specify outbox/inbox event envelope, lease/sequence/replay and fault-injection matrix | P1 | OPEN |
+| G2R2-011 | Deliver metric registry and requirement-to-test/evidence traceability matrix | P1 | OPEN |
+| G2R2-012 | Build labelled OCR corpus and calibration benchmark; keep unverified fields in review | P1 | OPEN |
+| G2R2-013 | Define resumable upload/chunk/status/abort protocol and mobile recovery tests | P1 | OPEN |
+| G2R2-014 | Owner decision and state model for workspace/business/branch lifecycle | P1 | OPEN |
+
+**Gate:** G2 FAIL / REMEDIATION REQUIRED. G3 BLOCKED. No item above is marked complete based only on prose.
