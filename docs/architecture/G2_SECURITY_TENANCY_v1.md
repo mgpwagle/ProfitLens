@@ -28,3 +28,7 @@ Collect minimum personal data needed. GSTIN/PAN optional unless a specific workf
 
 ## Audit and review gates
 Audit security changes, membership/role changes, uploads, corrections, posting, reversals, exports, subscription changes and sensitive access. Before G3 approve threat model, auth/session design, tenant isolation and secrets/storage policy. Before G4 test quarantine, malware scanning and prompt-injection defenses. Before pilot require independent penetration test, dependency scan, restore drill, privacy review and incident exercise.
+
+
+## G2 remediation — executable authorization policy
+See G2_RBAC_PERMISSION_MATRIX_v1.yaml for the deny-by-default role/scope policy. Workspace membership is mandatory; business and branch are allow-listed scopes. An empty branch assignment means no branch access. Invitations must enforce inviter role ceiling and same-workspace active branch membership server-side. Owner assignment/transfer is owner-only with recent MFA. High-risk approval/post/reversal/inventory adjustment requires audit and configurable dual control. Thresholds remain unset until the owner approves them; missing threshold must not silently widen access. Every endpoint, queue job, export and object read must invoke the same authorization policy. The matrix remains proposed pending security review and endpoint test mapping.
