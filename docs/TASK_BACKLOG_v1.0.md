@@ -609,3 +609,34 @@ All tasks in this initial backlog start as **BACKLOG**. Existing BRD, implementa
 | QA-T027 | Obtain independent human architect review and moderated small-business owner walkthrough | P1 | QA-T021–QA-T026 | Named reviewer/participant roles, consent, findings and signed decision recorded; synthetic simulation is not substituted | BACKLOG |
 
 **Revalidation note:** The 7 December 2026 source-level revalidation is recorded in `docs/reviews/G1_REVALIDATION_ARCHITECT_100_PERSONA_v1.md`. It reported 23 PASS* (static concept only), 40 PARTIAL and 37 FAIL; no real browser/device or external human review was performed. This is a finding log, not a closure claim.
+
+
+## 32. Account, login, business profile and 100,000-user scale work package
+
+These are new requirements/tasks, not completed implementation. All start in BACKLOG. The account/profile screens in the mock UI are demonstration-only.
+
+| Task ID | Task | Priority | Dependencies | Acceptance criteria | Status |
+|---|---|---|---|---|---|
+| AUTH-T001 | Design account lifecycle and identity model: person, credentials, verified contacts, sessions and recovery | P0 | ARCH-T074, ARCH-T086 | ERD and lifecycle cover registration, verification, login, logout, reset, recovery, session revocation and deletion; architect-reviewed | BACKLOG |
+| AUTH-T002 | Design secure web and Flutter authentication contract using Laravel-supported session/SPA and mobile API authentication | P0 | AUTH-T001, ARCH-T074 | CSRF/session/cookie/token lifecycle, expiry, revocation, rate limits and error contracts documented; no secrets in localStorage | BACKLOG |
+| AUTH-T003 | Specify and implement registration, email verification, sign-in, sign-out and password reset UI/API | P0 | AUTH-T002, UX-T033 | End-to-end tests prove valid/invalid, expired, throttled and recovery cases; email delivery verified in staging | BACKLOG |
+| AUTH-T004 | Separate person profile from business/workspace profile in schema and API | P0 | AUTH-T001, ARCH-T075 | One person can join multiple workspaces; one workspace can contain multiple people; no duplicated owner identity as business data | BACKLOG |
+| AUTH-T005 | Build progressive business onboarding with save/resume and optional fields | P0 | AUTH-T004, UX-T033 | Create workspace, select business type/industry, locale/currency/timezone/FY, location and data sources; skip optional fields; resume after refresh/device change | BACKLOG |
+| AUTH-T006 | Implement business profile settings and validation | P0 | AUTH-T004, AUTH-T005 | Trading/legal names, type, industry, address, country, currency, timezone, FY and optional tax IDs are editable; changes audited and historical records preserved | BACKLOG |
+| AUTH-T007 | Design workspace/tenant membership, switching and strict tenant isolation | P0 | AUTH-T004, ARCH-T086 | Every API/resource/job/cache/search path is tenant-scoped; cross-tenant negative tests pass; client-supplied tenant IDs cannot bypass membership checks | BACKLOG |
+| AUTH-T008 | Implement branch/location model and branch-scoped access | P1 | AUTH-T007, ARCH-T087 | Multi-branch stock/transactions/users supported; explicit transfer ledger; authorized consolidated reporting only | BACKLOG |
+| AUTH-T009 | Define role/permission matrix, invitations and approval limits | P0 | AUTH-T007 | Owner/Admin/Manager/Accountant/Inventory Operator/Viewer permissions enforced server-side; invitation lifecycle and audit tests pass | BACKLOG |
+| AUTH-T010 | Implement profile, workspace, team, security, preferences and data-control settings | P1 | AUTH-T006, AUTH-T009 | User-level versus business-level settings separated; export/retention/deletion requests and audit evidence available | BACKLOG |
+| AUTH-T011 | Define privacy/data-minimization and sensitive-field policy for personal details, GSTIN/PAN and uploaded records | P0 | AUTH-T004 | Purpose, necessity, optionality, access, retention and deletion defined for every personal/sensitive field; security/privacy review signed | BACKLOG |
+| SCALE-T001 | Define 100,000 registered-user workload model and SLOs | P0 | ARCH-T074 | Registered/active/concurrent users, tenants, peak RPS, uploads/day, file sizes, retention, availability and latency targets quantified and approved | BACKLOG |
+| SCALE-T002 | Design horizontal scaling, MySQL capacity, connection pooling, queue, object storage, cache and CDN topology | P0 | SCALE-T001, ARCH-T074 | Architecture includes failure domains, bottleneck assumptions, capacity estimates, cost model, backups and recovery objectives | BACKLOG |
+| SCALE-T003 | Build tenant-isolation, authorization and security regression suite | P0 | AUTH-T007, AUTH-T009 | Automated negative tests cover all API/resource families, IDOR, role escalation, branch access and cache/job isolation | BACKLOG |
+| SCALE-T004 | Run load, soak, spike, failover and backup-restore tests against approved workload | P0 | SCALE-T002, SCALE-T003 | Reproducible test report meets agreed SLOs at target workload; bottlenecks and remediation recorded; restore drill passes | BACKLOG |
+| UX-T038 | Refine login/register/forgot-password prototype screens for desktop and mobile | P0 | AUTH-T003 | Clickable screens cover validation, loading, error, verification, recovery and session-expiry states; no real credentials collected | BACKLOG |
+| UX-T039 | Refine personal profile and business information settings screens | P0 | AUTH-T005, AUTH-T006 | Personal and business details clearly separated; optional tax fields labelled; validation/help text and save/cancel states demonstrated | BACKLOG |
+| UX-T040 | Prototype workspace switcher, branch management, team invitations and role settings | P1 | AUTH-T008, AUTH-T009 | User can navigate mock flows for multiple businesses/branches, invite roles, view access scope and understand permissions | BACKLOG |
+| QA-T028 | Re-run synthetic persona review with account/onboarding/settings scenarios | P1 | UX-T038–UX-T040, AUTH-T005 | U001–U100 traceability updated; each new account scenario has evidence and outcome; synthetic review not represented as real users | BACKLOG |
+| QA-T029 | Conduct independent authentication, privacy and multi-tenant security architecture review | P0 | AUTH-T001–AUTH-T011, SCALE-T001 | Human reviewer records threat model, tenant isolation review, security findings, severity and sign-off | BACKLOG |
+| QA-T030 | Validate production capacity at the approved 100,000-user workload | P0 | SCALE-T001–SCALE-T004 | Load/soak/failover/restore evidence demonstrates approved SLOs; no scale claim before passing | BACKLOG |
+
+**Implementation gate:** Do not treat a clickable login form or browser-local profile fields as real authentication, verified identity, secure tenant separation or durable business settings. Production account creation and customer onboarding remain blocked until the relevant architecture, implementation, security and scale acceptance criteria pass.
