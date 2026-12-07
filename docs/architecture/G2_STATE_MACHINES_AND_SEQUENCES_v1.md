@@ -88,3 +88,9 @@ Outbox rows are committed with the business transaction. A dispatcher publishes 
 - Reprocessing cannot mutate a posted version.
 - Reversal can happen once and retains source linkage.
 - Every state transition is tenant-scoped and auditable.
+
+
+## G2 remediation — resumable upload and receipt/fulfilment command contracts
+Upload proposal: CREATED → UPLOADING → VERIFYING → ACCEPTED / REJECTED / EXPIRED / ABORTED. Upload intent records expected byte size and checksum policy; parts are 8 MiB with per-part SHA-256; GET status returns accepted part numbers; retries with same part number and checksum are idempotent; changed checksum for an accepted part conflicts; completion verifies ordered parts, total bytes, whole-object hash, detected MIME and malware/quarantine result. Abort/expiry deletes temporary parts under retention policy. Client stores upload_id and local source pointer securely and can resume after process/device restart. Flutter must not post offline.
+Goods receipt: DRAFT → APPROVED → POSTING → POSTED; DRAFT may be CANCELLED. Approval alone creates no movement. Posting accepted quantities creates movements atomically. Posted receipt correction requires linked reversal, never editing/deletion.
+Fulfilment: request accepted as durable command; server locks sale lines and branch/product stock, validates available quantity and policy, then atomically writes fulfilment and stock movements. 202 returns CommandAccepted with command_id/status_url/request_id; command status is authoritative. Repeated key + same payload returns original command; same key + changed payload conflicts.
