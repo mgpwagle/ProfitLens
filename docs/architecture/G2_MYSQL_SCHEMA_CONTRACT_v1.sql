@@ -431,21 +431,165 @@ CREATE TABLE inbox_events (
   CONSTRAINT fk_inbox_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE sales_returns (
+  id CHAR(36) NOT NULL,
+  workspace_id CHAR(36) NOT NULL,
+  business_id CHAR(36) NOT NULL,
+  branch_id CHAR(36) NOT NULL,
+  source_sales_document_id CHAR(36) NULL,
+  state VARCHAR(24) NOT NULL,
+  reason VARCHAR(240) NOT NULL,
+  occurred_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_sales_return_workspace_id (workspace_id,id),
+  CONSTRAINT fk_sales_return_business FOREIGN KEY (workspace_id,business_id) REFERENCES businesses(workspace_id,id),
+  CONSTRAINT fk_sales_return_branch FOREIGN KEY (workspace_id,branch_id) REFERENCES branches(workspace_id,id),
+  CONSTRAINT fk_sales_return_sale FOREIGN KEY (workspace_id,source_sales_document_id) REFERENCES sales_documents(workspace_id,id),
+  CONSTRAINT chk_sales_return_state CHECK (state IN ('DRAFT','APPROVED','POSTED','CANCELLED','REVERSED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE sales_return_lines (
+  id CHAR(36) NOT NULL,
+  workspace_id CHAR(36) NOT NULL,
+  sales_return_id CHAR(36) NOT NULL,
+  source_sales_line_id CHAR(36) NULL,
+  product_id CHAR(36) NOT NULL,
+  quantity DECIMAL(20,6) NOT NULL,
+  unit_id CHAR(36) NOT NULL,
+  condition_state VARCHAR(16) NOT NULL,
+  restored_cogs_minor BIGINT NULL,
+  currency CHAR(3) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_sales_return_line_workspace_id (workspace_id,id),
+  CONSTRAINT fk_sales_return_line_return FOREIGN KEY (workspace_id,sales_return_id) REFERENCES sales_returns(workspace_id,id),
+  CONSTRAINT fk_sales_return_line_source FOREIGN KEY (workspace_id,source_sales_line_id) REFERENCES sales_lines(workspace_id,id),
+  CONSTRAINT fk_sales_return_line_product FOREIGN KEY (workspace_id,product_id) REFERENCES products(workspace_id,id),
+  CONSTRAINT fk_sales_return_line_unit FOREIGN KEY (workspace_id,unit_id) REFERENCES units(workspace_id,id),
+  CONSTRAINT chk_sales_return_line_qty CHECK (quantity > 0),
+  CONSTRAINT chk_sales_return_condition CHECK (condition_state IN ('RESELLABLE','DAMAGED','REJECTED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE credit_notes (
+  id CHAR(36) NOT NULL,
+  workspace_id CHAR(36) NOT NULL,
+  business_id CHAR(36) NOT NULL,
+  sales_document_id CHAR(36) NULL,
+  purchase_document_id CHAR(36) NULL,
+  direction VARCHAR(16) NOT NULL,
+  currency CHAR(3) NOT NULL,
+  amount_minor BIGINT NOT NULL,
+  state VARCHAR(20) NOT NULL,
+  issued_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_credit_note_workspace_id (workspace_id,id),
+  CONSTRAINT fk_credit_note_business FOREIGN KEY (workspace_id,business_id) REFERENCES businesses(workspace_id,id),
+  CONSTRAINT fk_credit_note_sale FOREIGN KEY (workspace_id,sales_document_id) REFERENCES sales_documents(workspace_id,id),
+  CONSTRAINT fk_credit_note_purchase FOREIGN KEY (workspace_id,purchase_document_id) REFERENCES purchase_documents(workspace_id,id),
+  CONSTRAINT chk_credit_note_target CHECK ((sales_document_id IS NOT NULL AND purchase_document_id IS NULL AND direction='CUSTOMER') OR (sales_document_id IS NULL AND purchase_document_id IS NOT NULL AND direction='SUPPLIER')),
+  CONSTRAINT chk_credit_note_amount CHECK (amount_minor > 0),
+  CONSTRAINT chk_credit_note_state CHECK (state IN ('DRAFT','APPROVED','POSTED','CANCELLED','REVERSED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE payment_refunds (
+  id CHAR(36) NOT NULL,
+  workspace_id CHAR(36) NOT NULL,
+  original_payment_id CHAR(36) NOT NULL,
+  refund_payment_id CHAR(36) NOT NULL,
+  amount_minor BIGINT NOT NULL,
+  state VARCHAR(20) NOT NULL,
+  reason VARCHAR(240) NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_payment_refund_workspace_id (workspace_id,id),
+  UNIQUE KEY uq_refund_payment (workspace_id,refund_payment_id),
+  CONSTRAINT fk_refund_original_payment FOREIGN KEY (workspace_id,original_payment_id) REFERENCES payments(workspace_id,id),
+  CONSTRAINT fk_refund_payment FOREIGN KEY (workspace_id,refund_payment_id) REFERENCES payments(workspace_id,id),
+  CONSTRAINT chk_refund_amount CHECK (amount_minor > 0),
+  CONSTRAINT chk_refund_state CHECK (state IN ('REQUESTED','APPROVED','SETTLED','FAILED','REVERSED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE bank_statement_lines (
+  id CHAR(36) NOT NULL,
+  workspace_id CHAR(36) NOT NULL,
+  business_id CHAR(36) NOT NULL,
+  account_fingerprint CHAR(64) NOT NULL,
+  provider_line_reference VARCHAR(180) NOT NULL,
+  occurred_at DATETIME(6) NOT NULL,
+  amount_minor BIGINT NOT NULL,
+  currency CHAR(3) NOT NULL,
+  description_redacted VARCHAR(500) NULL,
+  import_batch_id CHAR(36) NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_bank_line_external (workspace_id,account_fingerprint,provider_line_reference),
+  UNIQUE KEY uq_bank_line_workspace_id (workspace_id,id),
+  CONSTRAINT fk_bank_line_business FOREIGN KEY (workspace_id,business_id) REFERENCES businesses(workspace_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE bank_payment_matches (
+  id CHAR(36) NOT NULL,
+  workspace_id CHAR(36) NOT NULL,
+  bank_statement_line_id CHAR(36) NOT NULL,
+  payment_id CHAR(36) NOT NULL,
+  matched_amount_minor BIGINT NOT NULL,
+  match_state VARCHAR(16) NOT NULL,
+  confirmed_by CHAR(36) NULL,
+  confirmed_at DATETIME(6) NULL,
+  created_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_bank_match_workspace_id (workspace_id,id),
+  UNIQUE KEY uq_bank_line_payment (workspace_id,bank_statement_line_id,payment_id),
+  CONSTRAINT fk_bank_match_line FOREIGN KEY (workspace_id,bank_statement_line_id) REFERENCES bank_statement_lines(workspace_id,id),
+  CONSTRAINT fk_bank_match_payment FOREIGN KEY (workspace_id,payment_id) REFERENCES payments(workspace_id,id),
+  CONSTRAINT fk_bank_match_confirmer FOREIGN KEY (confirmed_by) REFERENCES users(id),
+  CONSTRAINT chk_bank_match_amount CHECK (matched_amount_minor > 0),
+  CONSTRAINT chk_bank_match_state CHECK (match_state IN ('PROPOSED','CONFIRMED','REJECTED','REVERSED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE audit_events (
   id CHAR(36) NOT NULL,
   workspace_id CHAR(36) NOT NULL,
   actor_user_id CHAR(36) NULL,
   action_key VARCHAR(120) NOT NULL,
-  resource_type VARCHAR(80) NOT NULL,
-  resource_id CHAR(36) NOT NULL,
+  subject_workspace_id CHAR(36) NULL,
+  subject_business_id CHAR(36) NULL,
+  subject_branch_id CHAR(36) NULL,
+  subject_document_id CHAR(36) NULL,
+  subject_sale_id CHAR(36) NULL,
+  subject_purchase_id CHAR(36) NULL,
+  subject_payment_id CHAR(36) NULL,
+  subject_product_id CHAR(36) NULL,
+  subject_receipt_id CHAR(36) NULL,
+  subject_user_id CHAR(36) NULL,
   correlation_id CHAR(36) NULL,
   safe_diff JSON NULL,
   occurred_at DATETIME(6) NOT NULL,
   PRIMARY KEY (id),
   KEY ix_audit_workspace_time (workspace_id,occurred_at,id),
-  KEY ix_audit_resource (workspace_id,resource_type,resource_id,occurred_at),
   CONSTRAINT fk_audit_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces(id),
-  CONSTRAINT fk_audit_actor FOREIGN KEY (actor_user_id) REFERENCES users(id)
+  CONSTRAINT fk_audit_actor FOREIGN KEY (actor_user_id) REFERENCES users(id),
+  CONSTRAINT fk_audit_subject_workspace FOREIGN KEY (subject_workspace_id) REFERENCES workspaces(id),
+  CONSTRAINT fk_audit_subject_business FOREIGN KEY (workspace_id,subject_business_id) REFERENCES businesses(workspace_id,id),
+  CONSTRAINT fk_audit_subject_branch FOREIGN KEY (workspace_id,subject_branch_id) REFERENCES branches(workspace_id,id),
+  CONSTRAINT fk_audit_subject_document FOREIGN KEY (workspace_id,subject_document_id) REFERENCES documents(workspace_id,id),
+  CONSTRAINT fk_audit_subject_sale FOREIGN KEY (workspace_id,subject_sale_id) REFERENCES sales_documents(workspace_id,id),
+  CONSTRAINT fk_audit_subject_purchase FOREIGN KEY (workspace_id,subject_purchase_id) REFERENCES purchase_documents(workspace_id,id),
+  CONSTRAINT fk_audit_subject_payment FOREIGN KEY (workspace_id,subject_payment_id) REFERENCES payments(workspace_id,id),
+  CONSTRAINT fk_audit_subject_product FOREIGN KEY (workspace_id,subject_product_id) REFERENCES products(workspace_id,id),
+  CONSTRAINT fk_audit_subject_receipt FOREIGN KEY (workspace_id,subject_receipt_id) REFERENCES goods_receipts(workspace_id,id),
+  CONSTRAINT fk_audit_subject_user FOREIGN KEY (subject_user_id) REFERENCES users(id),
+  CONSTRAINT chk_audit_exactly_one_subject CHECK (
+    (subject_workspace_id IS NOT NULL) +
+    (subject_business_id IS NOT NULL) +
+    (subject_branch_id IS NOT NULL) +
+    (subject_document_id IS NOT NULL) +
+    (subject_sale_id IS NOT NULL) +
+    (subject_purchase_id IS NOT NULL) +
+    (subject_payment_id IS NOT NULL) +
+    (subject_product_id IS NOT NULL) +
+    (subject_receipt_id IS NOT NULL) +
+    (subject_user_id IS NOT NULL) = 1
+  )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Invariants requiring transactional service logic (not expressible as simple CHECK):
@@ -455,4 +599,7 @@ CREATE TABLE audit_events (
 -- 4) no negative stock in MVP: lock business/branch/product balance before fulfilment; reject insufficient quantity.
 -- 5) movement source effect unique and command idempotency prevents duplicate posting.
 -- 6) all composite FKs must be accompanied by server-side membership and branch authorization.
+-- 7) payment refunds must not exceed settled original payment net of prior refunds; enforce under row lock.
+-- 8) bank match group totals must reconcile to bank line and payment amounts; proposed matches do not post cash.
+-- 9) credit notes affect receivable/payable only after approval and posting; they are not cash movements.
 -- 7) branch transfer is paired source/destination movements with an in-transit aggregate; do not mutate branch_id.
