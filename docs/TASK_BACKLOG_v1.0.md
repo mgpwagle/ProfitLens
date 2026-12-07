@@ -945,3 +945,28 @@ This is a status/evidence record, not a declaration that G2 passed. G3 remains b
 | Independent specialist reviews | No independent human reviewers engaged | BLOCKED — HUMAN REVIEW REQUIRED |
 
 The CI workflow is now a repeatable guardrail. It does not close implementation or external evidence tasks by implication. G2 and G3 gate statuses remain unchanged.
+
+
+## 42. Account, business profile, plans, feature access and prompt governance — 7 December 2026
+
+Requirements: `docs/requirements/ACCOUNT_BUSINESS_FEATURE_PROMPT_REQUIREMENTS_v1.md`  
+Schema draft: `docs/architecture/G2_ACCOUNT_BUSINESS_FEATURE_PROMPT_EXTENSION_v4.sql`
+
+| Task ID | Task | Priority | Acceptance evidence | Status |
+|---|---|---:|---|---|
+| ACC-T001 | Implement encrypted email/phone fields and keyed lookup hashes; stage existing email migration | P0 | Backfill, uniqueness, key rotation and privacy tests | BACKLOG |
+| ACC-T002 | Implement email OTP challenge and verification lifecycle | P0 | Purpose binding, expiry, attempt/rate limit, replay and delivery tests | BACKLOG |
+| ACC-T003 | Implement login/logout/auth event history and session/device revocation | P0 | Login/logout/failure/reuse/revoke integration tests | BACKLOG |
+| BIZ-T001 | Implement 30+ field business profile and profile version/audit | P1 | CRUD, validation, authorization and profile history tests | BACKLOG |
+| BIZ-T002 | Implement multiple business addresses and primary-address rules | P1 | Address type, tenant isolation and primary uniqueness tests | BACKLOG |
+| BIZ-T003 | Implement encrypted business contact and social link records | P1 | Phone/WhatsApp/email/website/YouTube/Facebook/Instagram URL validation and privacy tests | BACKLOG |
+| PLAN-T001 | Implement feature catalogue and plan catalogue | P0 | Seeded F1–F10 + shared features and versioned plan records | BACKLOG |
+| PLAN-T002 | Implement plan-to-feature quota matrix and workspace plan assignment | P0 | Plan changes, expiry, quota and billing lifecycle tests | BACKLOG |
+| PLAN-T003 | Implement business overrides and evaluated user-business-feature access | P0 | Role/plan/override/data-readiness precedence and invalidation tests | BACKLOG |
+| UX-ACC-T001 | Map UI routes/menu items to feature keys on web and Android | P1 | Navigation matches entitlement; direct API requests remain denied | BACKLOG |
+| OBS-T001 | Implement user activity, auth events and redacted application error logging | P1 | Append-only audit, redaction and retention tests | BACKLOG |
+| MSG-T001 | Implement email queue and in-app notifications | P1 | Outbox, idempotent retry, bounce/failure and read-state tests | BACKLOG |
+| AI-PROMPT-T001 | Implement versioned system/workspace/user prompt registry | P0 | Scope isolation, approval, versioning and rollback tests | BACKLOG |
+| AI-PROMPT-T002 | Map prompt versions to feature/task keys and record safe execution telemetry | P0 | Exact mapping, prompt selection, safety and provenance tests | BACKLOG |
+
+**Important:** These are requirements and DDL design artifacts only. No production authentication, billing, notification delivery, activity telemetry, error monitoring or prompt runtime is claimed implemented. Reconcile and execute the extension against the canonical MySQL schema in CI before considering it validated.
