@@ -1,7 +1,7 @@
 -- ProfitLens G2 canonical consolidated schema draft v3
 -- Ordered: base contract -> extension v2 -> extension v3.
--- Target MySQL 8.0.16+ / InnoDB. GitHub Actions executes this file against MySQL 8.
--- Draft until MySQL CI, application integration tests and human/owner release gates pass.
+-- Target MySQL 8.0.16+ / InnoDB. CI executes this file against MySQL 8.
+-- Draft until all schema, application, external and human/owner release gates pass.
 -- ProfitLens G2 relational schema contract (MySQL 8.0.16+ / InnoDB)
 -- DESIGN DRAFT ONLY: not a migration. Review, reconcile with full ERD and test on MySQL 8 before implementation.
 -- IDs are UUID strings in this draft. Money uses BIGINT minor units; quantities use DECIMAL, never FLOAT/DOUBLE.
@@ -1264,7 +1264,7 @@ ALTER TABLE inventory_movements
       ((goods_receipt_line_id IS NOT NULL) + (sales_line_id IS NOT NULL) + (fulfilment_line_id IS NOT NULL) +
        (sales_return_line_id IS NOT NULL) + (inventory_adjustment_line_id IS NOT NULL) +
        (branch_transfer_line_id IS NOT NULL) + (supplier_return_line_id IS NOT NULL) +
-       (stock_count_line_id IS NOT NULL) + (opening_stock_line_id IS NOT NULL) = 1)
+       (stock_count_line_id IS NOT NULL) + (opening_stock_line_id IS NOT NULL) = 1))
   );
 
 
