@@ -129,3 +129,20 @@ Implemented:
 **P0 slice accepted:** PLAT-T001, PLAT-T002, PLAT-T006, PLAT-T007 and PLAT-T008 are marked DONE in the backlog.
 
 **Not production-ready / remaining G3 gates:** email verification/OTP/password reset; full role-permission matrix (ARCH-T048); business/branch policies beyond the implemented workspace boundary; private object storage (PLAT-T012); durable queue/retry/failed-job monitoring (PLAT-T013); Docker/local stack; React/Flutter clients; complete migration upgrade/rollback strategy for future schema versions; load/restore/DR evidence; privacy/vendor approvals; production key management and independent human security review. Do not connect real customer data or expose the API publicly until the relevant gates are closed.
+
+
+## 6. G3 P1 platform implementation update — 7 December 2026
+
+The following P1 implementation work has been started directly on `main` (no pull request):
+
+- **PLAT-T003:** Added a local Dockerfile, Compose stack for Laravel API + MySQL 8 + database queue worker, queue/failure tables, local secrets template and setup instructions. Compose validation and runtime startup are not yet evidenced; do not mark complete.
+- **PLAT-T004:** Added React 19 + Vite + TypeScript client foundation, responsive landing/status screen and typed GET API client targeting the liveness endpoint. Production build/health connectivity still require CI/browser evidence.
+- **PLAT-T005:** Added Flutter package, Material 3 foundation screen, API liveness check and widget test. CI scaffolds the Android project and builds a debug APK. Emulator/device runtime verification remains open.
+- **PLAT-T009:** Added API response/error conventions, validation/HTTP exception envelopes and feature tests for validation and not-found responses. CI evidence remains pending.
+- **PLAT-T010:** Added workspace feature-entitlement persistence, known-feature registry, fail-closed entitlement service, middleware alias, status endpoint and service tests. This is a manual/mock entitlement foundation only. Plan names, prices, quotas and subscription mapping remain blocked on product-owner commercial decisions; no billing integration is implied.
+- **PLAT-T011:** Added a separate React/Flutter CI workflow. End-to-end workflow results and PHP static-analysis gate are still pending.
+- **PLAT-T014:** Added initial web typed API access and Flutter API health connectivity. Full bearer-session lifecycle, refresh/revocation handling and shared generated contract models remain open.
+
+**Evidence boundary:** Code has been committed, but no successful workflow run or local runtime/device test has yet been verified for this P1 batch. Therefore these tasks remain IN PROGRESS and G3 P1 is NOT complete. Do not promote any of these tasks to DONE until their stated acceptance checks pass.
+
+**Unresolved P0 blockers remain:** complete RBAC, verification/reset, private tenant-scoped object storage, durable retry/outbox/failed-job operations, full business/branch tenant authorization, privacy/key-management and independent security review. No production customer data or public production deployment.
