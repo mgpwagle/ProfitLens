@@ -1,50 +1,59 @@
 # ProfitLens G2 Execution Status
 
 Date: 7 December 2026
-Status: IN PROGRESS
-Owner approval: G1 prototype direction accepted for transition; G2 architecture not yet approved.
-Production coding: Not authorized by this architecture draft.
+Status: DESIGN PACK PREPARED — CONDITIONAL REVIEW
+Owner approval: G1 prototype direction accepted for transition; full G1 functional verification is not claimed. G2 design pack prepared for owner/specialist review.
+Production coding: Not authorized.
 
-## Deliverables created
-1. G2 architecture blueprint — system context, modules, data flows, API conventions, transaction model, deployment topology and scale assumptions.
-2. Logical data model — identity, workspace, business, branches, documents, catalogue, transactions, ledgers, payments, audit and insight snapshots.
-3. Ledger invariants — inventory, costing, posting, idempotency, returns, reconciliation, cash and required integrity tests.
-4. Security/tenant design — threat controls, membership/roles, privacy, upload security, AI document trust boundaries and review gates.
-5. Initial API contracts — identity/workspace, upload/review/posting, operational resources, insights and entitlements.
-6. ADR-0001 modular monolith and ADR-0002 workspace tenancy.
+## Completed G2 design deliverables
+1. Architecture blueprint: system context, components, modular boundaries, upload-to-post and insight flows, API conventions, consistency and deployment.
+2. Logical data model: identity, workspace, business, branches, documents, catalogue, transactions, ledgers, payments, audit and insight snapshots.
+3. Ledger invariants: posting atomicity, idempotency, inventory, costing, returns, reconciliation, cash and integrity tests.
+4. Security/tenancy design: threat controls, membership/roles, privacy, upload security, AI prompt-injection boundary and review gates.
+5. Initial endpoint catalogue and detailed API payload/error/idempotency contract.
+6. MySQL physical design notes: tenant composite constraints, uniqueness, indexes, precision, locking, backup and restore.
+7. Upload, extraction, review, posting, reversal, payment-allocation and outbox state machines/sequences.
+8. Capacity/deployment/operations plan with provisional 100k-user workload envelopes, SLO proposals, observability, backpressure, DR and performance-test plan.
+9. Decision register and ADR-0001 modular monolith / ADR-0002 workspace tenancy.
+10. Internal multi-lens document self-review and findings register.
 
-## Initial source-level checks
-- All six G2 design files and index were created in GitHub.
-- These are documentation deliverables only; no migrations, APIs, authentication or infrastructure were implemented.
-- No independent architect/security review has been conducted.
-- No load test or 100,000-user capacity test has been run.
-- No production browser/device testing or application implementation is claimed.
+## Source-level verification performed
+- G2 documents created directly in GitHub main branch.
+- Documentation consistency reviewed across architecture, data, ledger, API, security and operations artefacts.
+- Internal self-review findings recorded with dispositions and remaining specialist review requirements.
+- No Laravel code, database migrations, infrastructure, production authentication or CI implementation was created.
+- No independent human architect, application-security professional or accounting-domain reviewer has signed off.
+- No penetration test, browser/device test, load/soak/spike test, failover test or backup-restore drill has been run.
+- The 100,000 registered-user target is not a verified capacity claim.
 
-## Blocking decisions
-- First pilot vertical and representative workflows/documents.
-- Workspace-to-business cardinality and branch stock ownership.
-- Opening stock and goods-receipt policy.
-- Tax-inclusive/exclusive, discounts, freight and landed-cost treatment.
-- Money/quantity precision and multi-currency scope.
-- Hosting provider/region, object storage and queue backend.
-- Active/concurrent-user and upload workload assumptions for scale design.
-- OCR/AI provider data retention, training use and processing region.
-- Privacy/retention policy, languages, SLO/RPO/RTO and commercial billing decisions.
+## Architecture baseline prepared for review
+- React web + Flutter Android → Laravel REST API → MySQL 8/InnoDB.
+- Modular monolith with explicit module ownership; independent worker pools and durable queue.
+- Private object storage; immutable source files; quarantine before extraction.
+- Workspace tenancy: person → many workspaces → one or more businesses/workspace → branches; membership and branch scope are authorization boundaries.
+- Deterministic backend is the system of record. AI/OCR proposes data; reviewed/validated commands post.
+- Purchase invoice is not goods receipt; invoice is not payment; aggregate Z reports reconcile totals only.
+- Immutable inventory movements; corrections via linked reversals; retry-sensitive commands are idempotent.
+- Weighted-average costing is a proposal only pending accounting/product approval.
 
-## Next G2 sequence
-1. Resolve product/data decisions that affect schema and ledgers.
-2. Expand ERD with indexes, constraints and lifecycle state diagrams.
-3. Complete API request/response schemas and error/idempotency contracts.
-4. Complete upload state machine, transactional outbox and posting/reversal sequence diagrams.
-5. Produce threat model and tenant-isolation test matrix.
-6. Define workload model and infrastructure cost/capacity options.
-7. Obtain independent human architect and security review; close findings.
-8. Obtain owner approval of G2 architecture pack before G3 foundation coding.
+## Remaining owner and specialist decisions
+1. Confirm pilot vertical and representative real-world sample documents/workflows.
+2. Confirm workspace/business cardinality and branch inventory/reporting policy for the pilot.
+3. Approve opening-stock workflow, costing, tax, discounts, freight and landed-cost policy with accounting input.
+4. Confirm currency/multi-currency, quantity precision, language and localization scope.
+5. Select hosting provider/region, object storage, queue/cache approach and budget.
+6. Approve privacy/retention/deletion policy and OCR/AI provider region, retention and training-use terms.
+7. Approve actual workload profile and SLO/RPO/RTO targets.
+
+## Independent review still required
+- Software architect: module boundaries, ERD, transactions, API and deployment.
+- Application security reviewer: authentication/session, tenant isolation, upload, AI/provider boundary and privacy.
+- Accounting/domain reviewer: costing, tax, stock, returns, payment allocation and profit definitions.
+- Product owner: pilot and unresolved decision register.
+The internal self-review is not a substitute for these independent reviews.
+
+## G2 exit decision
+The architecture design work is prepared for conditional review, but G2 is NOT formally closed. Formal closure requires owner decisions, independent specialist findings resolved or explicitly accepted, and explicit owner approval of the G2 pack. G3 production foundation coding must not begin before that approval and the applicable G1 gate.
 
 ## Links
-- Architecture index: docs/architecture/README.md
-- Blueprint: docs/architecture/G2_ARCHITECTURE_BLUEPRINT_v1.md
-- Data model: docs/architecture/G2_DATA_MODEL_ERD_v1.md
-- Ledger invariants: docs/architecture/G2_LEDGER_INVARIANTS_v1.md
-- Security: docs/architecture/G2_SECURITY_TENANCY_v1.md
-- API contracts: docs/architecture/G2_API_CONTRACTS_v1.md
+See [Architecture Pack](architecture/README.md), [G2 internal review](reviews/G2_ARCHITECTURE_SELF_REVIEW_v1.md), and [Master Task Backlog](TASK_BACKLOG_v1.0.md).
