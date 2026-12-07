@@ -44,6 +44,7 @@ jobs:
         run: |
           cp services/api/.env.example services/api/.env
           cp infra/docker/.env.example infra/docker/.env
+          sed -i 's|^APP_KEY=.*|APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=|' services/api/.env
           docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml config --quiet
       - uses: shivammathur/setup-php@v2
         with:
@@ -81,6 +82,19 @@ jobs:
           php artisan migrate:fresh --force
           php artisan migrate:rollback --step=4 --force
           php artisan migrate --force
+      - name: Build API container image
+        working-directory: .
+        run: docker build -t profitlens-api:ci services/api
+      - name: Start Docker Compose stack and verify API readiness
+        working-directory: .
+        run: |
+          docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml up --build -d --wait
+          curl --fail --retry 12 --retry-delay 5 --retry-connrefused http://127.0.0.1:8000/api/v1/health/ready
+          docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml ps
+      - name: Stop Docker Compose stack
+        if: always()
+        working-directory: .
+        run: docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml down -v
       - name: Commit Composer lockfile after green validation
         working-directory: .
         run: |
