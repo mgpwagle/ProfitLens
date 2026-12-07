@@ -270,4 +270,10 @@ window.go('home');
 </script>
 
 <script src="./g1-workflows.js"></script>
+
+<style id="profitlens-layout-final-override">
+html,body{min-height:100%;width:100%;}
+@media (min-width:681px){body:not(.mobile){display:grid!important;grid-template-columns:250px minmax(0,1fr)!important;align-items:stretch!important;}body:not(.mobile)>.side{display:block!important;grid-column:1;grid-row:1;position:relative;width:250px!important;min-height:100vh!important;height:100%;}body:not(.mobile)>.main{display:block!important;grid-column:2;grid-row:1;min-width:0;width:100%;margin:0!important;}body:not(.mobile)>.main>.top,body:not(.mobile)>.main>.content{width:100%;}}
+@media(max-width:680px){body{display:block!important;}body>.side{display:none!important;}body>.main{display:block!important;width:100%;margin:0!important;}}
+</style>
 </body></html>
