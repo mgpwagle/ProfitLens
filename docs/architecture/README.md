@@ -70,3 +70,8 @@ Created `G2_MYSQL_SCHEMA_EXTENSION_v2.sql` with draft DDL for fulfilments, fulfi
 ## Latest expert-lens re-review
 
 See `../reviews/G2_EXPERT_LENS_REREVIEW_ROUND4_v1.md`. Round 4 score: 0 PASS, 3 CONDITIONAL FAIL, 7 FAIL. Critical remaining issues include branch/business FK integrity, partial fulfilment and typed movement modelling, incomplete canonical schema, operationId-level RBAC coverage and outbox/inbox DDL mismatch. Review used simulated AI role lenses, not independent human experts or deployed agents. G2 is not approved; G3 remains blocked.
+
+
+## Current consolidated schema draft
+- [G2 canonical schema draft v2](G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql) consolidates the current base and extension DDL in dependency order (47 CREATE TABLE statements, no duplicate table names in the authoring scan).
+- The canonical file remains a draft. It explicitly lists missing product-domain tables and has not been parsed or executed on MySQL 8. Do not treat it as a deployable migration.
