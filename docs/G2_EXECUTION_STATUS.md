@@ -85,3 +85,11 @@ Result: **FAIL — G2 remediation required; G3 remains blocked.** Score: 0 PASS,
 Critical new issue: OpenAPI root-level security is inherited by /auth/login because login does not override with security: []. The contract therefore requires existing authentication to log in. Additional P0 gaps: incomplete authentication lifecycle contract; incomplete API responses/upload/receipt/fulfilment contract; abbreviated physical data dictionary and unconstrained polymorphic financial references; unresolved WAC cases; RBAC matrix too coarse for implementation. P1 gaps include privacy/legal inventory, measurable workload/SLO, queue fault semantics, metric catalogue/traceability, OCR calibration evidence, offline upload protocol and workspace/business lifecycle.
 
 No OpenAPI validator was run; no DDL, migration, code, security, load, OCR, fault-injection or restore test was run. This is a document review, not proof of implementation correctness. Do not proceed to G3.
+
+
+## G2 remediation execution — R2-001 and R2-002
+
+- **R2-001 patch:** `POST /auth/login` now explicitly declares `security: []`; registration and email verification were rechecked and also explicitly public. Commit: `f16e626395e2d16728dfe83cdd4c77eb07aed415`.
+- **R2-002 design patch:** OpenAPI now specifies password-reset request/completion; mobile refresh rotation and token-family reuse response; MFA login challenge, TOTP enrollment/confirmation/disable and one-time recovery codes; session listing/revocation; email-change request/confirmation; invitation acceptance/revocation; and distinct web-session/mobile-token login response schemas. Commit: `01d9cba4b5d5fb087e44c0475cf9e34a353ccb0d`. Follow-up contract cleanup consolidating the MFA path and requiring `client_type`: `f5c7d7357ca2704d7c1e035bc8b5c488315d3ba3`.
+- **Verification boundary:** Files were re-fetched and targeted content checks performed. No OpenAPI 3.1 parser/validator, generated-client test, Laravel implementation, token/session integration test, MFA security test or human security review has run. These are specification patches, not implemented authentication.
+- **Status:** R2-001 is patched but formal validator evidence is pending. R2-002 is DESIGN DRAFTED / SECURITY REVIEW AND IMPLEMENTATION PENDING. R2-003 and all other findings remain open. G2 remains FAIL / IN PROGRESS; G3 remains blocked.
