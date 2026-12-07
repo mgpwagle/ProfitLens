@@ -57,3 +57,8 @@ The architecture design work is prepared for conditional review, but G2 is NOT f
 
 ## Links
 See [Architecture Pack](architecture/README.md), [G2 internal review](reviews/G2_ARCHITECTURE_SELF_REVIEW_v1.md), and [Master Task Backlog](TASK_BACKLOG_v1.0.md).
+## Ten-role architecture review — 7 December 2026
+Review report: [G2 Ten-Role Architecture Review](reviews/G2_TEN_ROLE_ARCHITECTURE_REVIEW_v1.md).
+Review method: ten role-specific AI-assisted simulated reviewer lenses over the repository documents. They were not ten separately deployed agents or independent human reviewers.
+Outcome: CONDITIONAL FAIL. Scorecard: 0 PASS, 5 CONDITIONAL FAIL, 5 FAIL. Critical blockers include accounting/ledger policy, implementable ERD and tenant constraints, duplicate document model, sale fulfilment semantics, RBAC/authorization matrix, authentication/session design, privacy/data lifecycle and precise API command contracts.
+G2 remains IN PROGRESS. P0/P1 remediation is required; independent human architecture, security and accounting reviews remain necessary. G3 implementation remains blocked.
