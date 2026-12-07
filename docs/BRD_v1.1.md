@@ -600,3 +600,54 @@ Do not implement live billing or advertise final plan prices until the product o
 - **Optional/phase-later:** expiry/batch/lot tracking, advanced multi-branch consolidation, advanced localization, barcode workflows, WhatsApp integrations, advanced forecast scenarios and richer staff/task analytics.
 - Do not claim any item is implemented solely because it is added to this BRD. Each requires backlog work, acceptance tests and evidence.
 - Commercial packaging and precise release scope remain subject to owner approval.
+
+
+## 23. Account identity, authentication, business onboarding and multi-tenant workspace (required for 100,000-user target)
+
+### 23.1 Account lifecycle and authentication
+- Provide dedicated responsive sign-up, sign-in, sign-out, email verification, password reset, session-expiry recovery and account-recovery flows for web and Flutter mobile.
+- Support verified email as the primary account identifier; phone verification is optional or risk/policy-driven. Never treat an unverified email/phone as verified.
+- Provide secure password policy, breached-password/rate-limit protections, login throttling, CSRF protection for browser sessions, secure cookie/session handling, token revocation for mobile/API sessions, and optional MFA/passkeys as a staged enhancement.
+- Do not store plaintext passwords, access tokens or authentication secrets in browser localStorage. Use a reviewed authentication framework and server-side controls.
+- Allow one person to belong to multiple business workspaces, and multiple invited people to collaborate in one workspace under explicit roles and permissions.
+- Provide account deletion/export request workflows, notification preferences and active-session/device management subject to retention/legal controls.
+
+### 23.2 Personal profile versus business profile
+- Keep the **person/account profile** separate from the **business/workspace profile**. One login may own or be invited to several businesses; a business may have several users.
+- Personal profile fields: full name, verified email, optional verified phone, preferred language, profile image (optional), notification preferences and account recovery/security settings.
+- Business profile fields: display/trading name, legal name (optional), business type/model, industry/category, address, city, state/region, postal code, country, base currency, timezone, financial year and optional tax registrations such as GSTIN/PAN where relevant.
+- Collect only fields needed for product configuration and selected workflows. Mark optional fields clearly; explain why sensitive identifiers are requested; do not require tax IDs for a business that does not need them.
+- Business type and industry should be configurable and extensible, not a fixed list that blocks onboarding. Support other/custom values and later editing.
+- Separate business legal identity, store/branch display identity and workspace name. Do not overwrite the owner identity when business details change.
+
+### 23.3 Business setup and progressive onboarding
+- Guided setup steps: create account → verify email → create business workspace → select business type/industry → add country/currency/timezone/financial year → add first location/branch → choose data sources → upload first records → review data readiness.
+- Allow save-and-resume, skip optional steps, change details later, invite team later and create another business later.
+- Ask contextual questions only when a feature requires them. For example, employee analytics should ask for staff/shift data only when enabled; GST fields should be optional unless tax-specific functionality is requested.
+- Provide industry-specific defaults and terminology while keeping a consistent underlying data model.
+- Show setup completion, missing required information, data readiness and next recommended step without blocking access to unrelated functions.
+
+### 23.4 Workspace, branches, teams and permissions
+- Tenant/workspace isolation is mandatory: every business-owned record, upload, report, job, cache key, search result and AI context must be scoped to an authorized workspace and, where applicable, branch.
+- A user may be a member of multiple workspaces with different roles. Switching workspace must update all data context and permissions safely.
+- Support one or multiple branches/locations per workspace; branch-scoped inventory, users, transactions and reporting; explicit inter-branch transfers; consolidated reporting only when authorized.
+- Minimum roles: Owner, Admin, Manager, Accountant, Inventory Operator and Viewer, with configurable permissions and approval limits. Enforce permissions on the server/API, not only by hiding UI controls.
+- Invitation lifecycle: invite, accept, expire, resend, revoke, role change, member removal and ownership transfer; audit all security-relevant changes.
+
+### 23.5 Settings areas
+- Personal profile; business information; workspace/branches; team and permissions; login/security; language/region/preferences; notifications; subscription/billing; integrations; data export/retention/deletion; audit history.
+- Provide clear separation between user-level settings and business/workspace-level settings.
+- Changes to legal identity, currency, timezone, financial year and branch structure must be audited and must not silently rewrite historical financial records. Currency/timezone changes require effective-date and conversion/display rules.
+
+### 23.6 100,000-user scale and reliability requirements
+- Treat 100,000 registered users as a capacity-planning target, not a claim that a single server or current prototype can support this load. Define separate expected active users, concurrent sessions, tenant count, uploads/day, peak requests/sec and data-retention assumptions before sizing infrastructure.
+- Design stateless horizontally scalable API/web application instances, managed MySQL with tested indexes/connection pooling/backup/restore, durable queue workers, object storage for source files, CDN/static asset delivery, cache isolation, rate limiting and observability.
+- Use tenant-aware database constraints and query scoping; test cross-tenant access denial for every API/resource family. Never rely on a client-supplied workspace ID without membership authorization.
+- Use idempotency keys for account creation, invitations, uploads and business-critical mutations; background jobs must be retry-safe and observable.
+- Establish load, soak, failover, restore and tenant-isolation test gates at agreed concurrency and workload targets before production scale claims.
+- Avoid collecting unnecessary personal or financial data. Define consent, purpose, access, retention, export and deletion policies and incident response before launch.
+
+### 23.7 Prototype boundary
+- The new login, profile and business-settings UI is a clickable demonstration only. Browser-local demo values are not an authentication system or authoritative business database.
+- No real sign-up, password verification/reset, email delivery, user invitation, server persistence, tenant isolation, access control or production security is implemented by this prototype.
+- Architecture, backlog tasks, implementation and security/load tests must be completed before enabling real customers.
