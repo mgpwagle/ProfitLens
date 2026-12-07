@@ -19,7 +19,8 @@ return new class extends Migration
 
         Schema::create('users', function (Blueprint $table): void {
             $table->char('id', 36)->primary();
-            $table->string('email_normalized', 254)->unique('uq_users_email');
+            $table->text('email_ciphertext');
+            $table->char('email_lookup_hash', 64)->unique('uq_users_email_lookup_hash');
             $table->string('display_name', 120);
             $table->string('password_hash', 255);
             $table->dateTime('email_verified_at', 6)->nullable();
