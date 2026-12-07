@@ -93,3 +93,35 @@ No OpenAPI validator was run; no DDL, migration, code, security, load, OCR, faul
 - **R2-002 design patch:** OpenAPI now specifies password-reset request/completion; mobile refresh rotation and token-family reuse response; MFA login challenge, TOTP enrollment/confirmation/disable and one-time recovery codes; session listing/revocation; email-change request/confirmation; invitation acceptance/revocation; and distinct web-session/mobile-token login response schemas. Commit: `01d9cba4b5d5fb087e44c0475cf9e34a353ccb0d`. Follow-up contract cleanup consolidating the MFA path and requiring `client_type`: `f5c7d7357ca2704d7c1e035bc8b5c488315d3ba3`.
 - **Verification boundary:** Files were re-fetched and targeted content checks performed. No OpenAPI 3.1 parser/validator, generated-client test, Laravel implementation, token/session integration test, MFA security test or human security review has run. These are specification patches, not implemented authentication.
 - **Status:** R2-001 is patched but formal validator evidence is pending. R2-002 is DESIGN DRAFTED / SECURITY REVIEW AND IMPLEMENTATION PENDING. R2-003 and all other findings remain open. G2 remains FAIL / IN PROGRESS; G3 remains blocked.
+
+## G2 remediation round 3 — consolidated all-file pass (7 December 2026)
+
+The second-round findings R2-001–R2-014 have been addressed at design-artifact level across the architecture pack. New supporting artifacts:
+- G2_REMEDIATION_EXECUTION_PACK_v3.md
+- G2_MYSQL_SCHEMA_CONTRACT_v1.sql
+- G2_RBAC_PERMISSION_MATRIX_v1.yaml
+- G2_PRIVACY_DATA_INVENTORY_v1.md
+- G2_WORKLOAD_SLO_MODEL_v1.md
+- G2_OUTBOX_INBOX_CONTRACT_v1.md
+- G2_METRIC_REGISTRY_AND_TRACEABILITY_v1.md
+- G2_OCR_EVALUATION_PROTOCOL_v1.md
+- G2_WORKSPACE_LIFECYCLE_v1.md
+
+Existing API, physical data model, ledger invariants, security/tenancy, state machines, capacity/operations, decision register, logical ERD, API contracts and threat model have been updated to point to the new canonical artifacts.
+
+OpenAPI cleanup: the prior draft contained duplicate top-level components sections, repeated path keys, duplicate operationIds and a truncated MFA enrollment schema. It has been rebuilt with one paths section, one components section, unique path keys and unique operationIds; the MFA enrollment schema was repaired. Login and public auth operations explicitly override root security. The API draft includes Laravel Sanctum CSRF bootstrap, session cookie naming, upload part/status/abort, goods-receipt draft/read/approve/post/cancel and fulfilment CommandAccepted response.
+
+Source-level checks performed: fetched the updated OpenAPI from GitHub; counted one root components section, 36 unique path keys, no duplicate path keys and no duplicate operationIds. This is a structural text check only. No OpenAPI 3.1 parser/linter or generated-client validation tool was available in this workflow. Do not call the API contract formally validated.
+
+Important limitations:
+- SQL schema contract is a design draft; it has not been executed on MySQL 8. No migration, rollback, FK, CHECK, concurrency or query-plan test.
+- WAC, no-negative-stock, no-backdating and branch-transfer rules are proposals requiring owner/accountant approval.
+- RBAC thresholds and role-to-endpoint bindings require owner/security approval.
+- Privacy roles, legal basis, retention, residency and AI vendor terms require counsel/DPO and provider evidence.
+- Workload numbers are explicit hypotheses only; no load/soak/spike/failover/restore test.
+- Outbox/inbox, metric traceability and OCR evaluation are design contracts only; no fault injection, golden fixtures or labelled corpus.
+- Flutter resumable upload API is drafted; no mobile implementation/interruption testing.
+- Workspace/business cardinality and lifecycle remain proposed pending owner confirmation.
+- No independent human architecture, application-security, privacy or accounting review has been performed.
+
+**Status: R2-001–R2-014 DESIGN REMEDIATION UPDATED — NOT PRODUCTION-CLOSED. G2 remains IN PROGRESS / REMEDIATION REQUIRED. G3 remains BLOCKED.**
