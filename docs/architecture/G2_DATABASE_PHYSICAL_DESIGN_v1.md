@@ -91,3 +91,7 @@ Pilot samples must settle currency, unit, decimal, tax, discounts, landed-cost, 
 ## G2 remediation supersession — 7 December 2026
 
 The earlier UNIQUE(workspace_id, sha256) document rule is deprecated. SHA-256 uniqueness belongs to stored_blobs(workspace_id, sha256, byte_size). A business document occurrence is a separate documents row linked through document_blob_links; one blob may support multiple occurrences within the same workspace. Cross-workspace deduplication is prohibited in MVP. This resolves intentional reuse without merging business contexts. See G2_REMEDIATION_AND_DESIGN_ADDENDUM_v2.md §2–3 for the canonical table dictionary, tenant composite FK rules and deletion lifecycle. The prior high-level physical notes remain guidance only where they do not conflict with the addendum.
+
+
+## G2 remediation supersession — schema contract v1
+The executable-shape relational proposal is now in G2_MYSQL_SCHEMA_CONTRACT_v1.sql. It is still a draft and has not been executed. Typed receivable/payable allocation targets replace polymorphic target_type/target_id; inventory movement source effects use typed receipt-line and sales-line FKs; all tenant-owned business references use composite workspace FKs. The prior generic statement that all financial allocations are polymorphic is not an implementation instruction. Reconcile remaining entities, deletion actions and indexes against the SQL contract before migrations.
