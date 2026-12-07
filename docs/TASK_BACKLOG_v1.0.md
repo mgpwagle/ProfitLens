@@ -903,3 +903,21 @@ G2 remains NOT APPROVED; G3 remains BLOCKED.
 | Independent sign-off | No independent human reviewers engaged | No sign-off | OPEN — REQUIRED BEFORE G2 APPROVAL |
 
 This is a status/evidence record, not a declaration that G2 passed. G3 remains blocked.
+
+
+---
+
+## 40. G2 PDCA cycle — schema v3 / validation automation
+
+| Finding | Action | Check | Status |
+|---|---|---|---|
+| Missing 17 domain tables | Added all 17 plus opening-stock and auth lifecycle tables | 69 unique table names in canonical authoring scan | DDL ADDED; MySQL CI PENDING |
+| Projection/transfer accounting | Added projection watermark/rebuild state, in-transit quantities and separate received/lost/damaged disposition rows | DDL execution and movement reconciliation tests pending | DESIGN PATCHED; INTEGRATION TEST PENDING |
+| RBAC | Exact route bindings with roles/scope/conditions/DENY default; wildcard endpoint routes removed | OpenAPI validator + policy test workflow | CI PENDING |
+| Financial concurrency | Added transactional locking/allocation/refund/credit/bank-match rules and PAY-001..PAY-012 cases | Requires Laravel services + two-connection MySQL tests | SPECIFIED; IMPLEMENTATION PENDING |
+| OCR | Added corpus manifest, field metrics, calibration and abstention gate | No permissioned corpus supplied | PROTOCOL READY; DATASET/EXECUTION BLOCKED |
+| Privacy | Added field-level minimization register | Legal basis, provider DPA, region and retention require owner/counsel/vendor | DESIGN READY; LEGAL EVIDENCE BLOCKED |
+| Scalability | Reconciled intake/OCR workload and cost measurement plan | Requires approved budget/region and provisioned load/DR environment | PLAN READY; MEASUREMENT BLOCKED |
+| Flutter | Secure upload lifecycle is specified; no Flutter production client yet | Requires implementation and Android devices | SPECIFIED; IMPLEMENTATION/DEVICE TEST BLOCKED |
+| Independent approvals | No approval has been fabricated | Named human reviewer reports required | BLOCKED — EXTERNAL HUMAN INPUT |
+
