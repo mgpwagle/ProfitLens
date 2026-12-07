@@ -219,3 +219,27 @@ This is an implementation-oriented remediation pass, not another broad role revi
 - Independent human architecture, security/privacy and accounting reviews and explicit owner approvals remain required.
 
 **Gate:** G2 NOT APPROVED. G3 remains BLOCKED. No production code or deployable migration is authorized by this design pass.
+
+
+## G2 PDCA cycle — schema v3 and automated validation setup
+
+### PLAN
+Close missing schema entities, complete movement-source typing, make RBAC operation mapping machine-checkable, and add a repeatable MySQL 8/OpenAPI validation workflow.
+
+### DO — committed
+- Added schema extension v3 with customer/customer aliases; expense categories/expenses; supplier returns/lines; subscriptions/items/entitlements/usage; user sessions/refresh families/MFA recovery; password reset/email change; document review revisions/extraction fields; credit-note allocations/chargebacks; opening stock lines; inventory projection state; in-transit inventory and transfer dispositions.
+- Consolidated base + extension v2 + extension v3 into the canonical schema draft. Current source scan: 69 CREATE TABLE statements, no duplicate table names.
+- Replaced wildcard route patterns with exact OpenAPI operation bindings, each carrying method, path, action, role list, scope, conditions and DENY default.
+- Added automated GitHub Actions workflow to execute canonical SQL on MySQL 8, run tenant branch-integrity smoke tests, validate OpenAPI 3.1 and check RBAC route coverage.
+- Added transactional inventory/financial invariants and test IDs.
+- Reconciled workload intake/OCR planning ratio and added field-level data minimization notes.
+
+### CHECK
+- Source inventory: 69 table definitions, no duplicate names.
+- OpenAPI validator and MySQL 8 execution are now running in GitHub Actions; the latest run must be inspected before claiming PASS.
+- Initial CI iterations exposed and fixed malformed OpenAPI YAML; earlier runs are expected to remain failed as historical evidence.
+- No actual Laravel transaction tests, Flutter device tests, OCR corpus benchmark, load/DR/failover test, privacy/legal sign-off or independent human reviews have been completed.
+
+### ACT
+- Continue PDCA from actual latest CI failure logs; do not mark the schema/API/RBAC green until both latest workflow jobs pass.
+- Remaining external/implementation gates are tracked separately. G2 is not approved and G3 remains blocked until evidence and required human/owner approvals exist.
