@@ -21,7 +21,7 @@ Capture/upload → extract → validate → owner review → post approved recor
 
 ## Current status
 
-G2 has been approved by the product owner and G3 platform-foundation work is authorized. The repository is transitioning from prototype/design into controlled implementation; production services are not yet complete. See the master documentation index and G3 execution plan.
+G2 has been approved by the product owner and G3 platform-foundation work is authorized. G3 P0 identity/tenant/audit foundation is implemented; G3 P1 Docker, React, Flutter, API-contract and entitlement foundations are in progress and still require CI/runtime evidence. Production services are not yet complete. See the master task backlog and G3 execution plan.
 
 Start with [SETUP.md](./SETUP.md), then review [BRD v1.1](./docs/BRD_v1.1.md), the [master task backlog](./docs/TASK_BACKLOG_v1.0.md), and the [P1 mock UI](./docs/mockui/README.md).
 
@@ -48,7 +48,8 @@ Start with [SETUP.md](./SETUP.md), then review [BRD v1.1](./docs/BRD_v1.1.md), t
 
 ## Current milestone
 
-- [G1 execution status](docs/G1_EXECUTION_STATUS.md) — G0 owner-confirmed; G1 prototype work in progress.
+- [G1 execution status](docs/G1_EXECUTION_STATUS.md) — prototype direction approved; remaining browser/device/accessibility exit checks are carried forward.
+- [G3 execution plan](docs/G3_EXECUTION_PLAN_v1.0.md) — P0 foundation evidence and current P1 implementation status.
 - [Clickable prototype](docs/mockui/index.html)
 
 - [G1 revalidation report](docs/reviews/G1_REVALIDATION_ARCHITECT_100_PERSONA_v1.md) — architect-lens and 100-persona durability review.
