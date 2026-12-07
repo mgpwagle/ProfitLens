@@ -784,3 +784,26 @@ Review report: docs/reviews/G2_REMEDIATION_REREVIEW_ROUND2_v1.md. Result FAIL (0
 | G2R2-014 | Owner decision and state model for workspace/business/branch lifecycle | P1 | OPEN |
 
 **Gate:** G2 FAIL / REMEDIATION REQUIRED. G3 BLOCKED. No item above is marked complete based only on prose.
+
+
+
+## 38. G2 remediation round 3 — all-file design pass (7 December 2026)
+
+| Task ID | Deliverable / acceptance evidence | Status |
+|---|---|---|
+| G2R2-001 | OpenAPI public login/auth security override; structural text check only; OpenAPI parser/linter + generated-client tests still required | PATCHED — VALIDATION PENDING |
+| G2R2-002 | Auth lifecycle endpoints and schemas; token/MFA/session integration and human security review pending | DESIGN DRAFTED — REVIEW/IMPLEMENTATION PENDING |
+| G2R2-003 | OpenAPI repaired to one root paths/components section; 36 unique path keys, unique operationIds; upload part/status/abort, receipt lifecycle and fulfilment command response drafted | DESIGN PATCHED — FORMAL VALIDATION PENDING |
+| G2R2-004 | MySQL schema contract with typed references and composite tenant FKs | DRAFTED — MYSQL EXECUTION/ERD REVIEW PENDING |
+| G2R2-005 | Conservative inventory/WAC edge-case proposal and golden fixture list | PROPOSED — OWNER/ACCOUNTANT APPROVAL PENDING |
+| G2R2-006 | Machine-readable RBAC role/scope matrix | DRAFTED — ENDPOINT BINDING/SECURITY REVIEW PENDING |
+| G2R2-007 | Typed receivable/payable and inventory source references in SQL draft | DRAFTED — REFUND/CREDIT/BANK-MATCH EXTENSION AND TESTS PENDING |
+| G2R2-008 | Privacy data inventory, provider and retention checklist | DRAFTED — COUNSEL/DPO/PROVIDER EVIDENCE PENDING |
+| G2R2-009 | Quantified workload and SLO planning hypotheses | DRAFTED — OWNER APPROVAL AND LOAD/DR TESTS PENDING |
+| G2R2-010 | Outbox/inbox envelope, lease, ordering, retry and DLQ contract | DRAFTED — IMPLEMENTATION/FAULT TESTS PENDING |
+| G2R2-011 | Metric registry and starter requirement-to-test map | DRAFTED — FULL TRACEABILITY/GOLDEN FIXTURES PENDING |
+| G2R2-012 | OCR corpus, calibration and abstention protocol | DRAFTED — LABELLED DATASET/BENCHMARK PENDING |
+| G2R2-013 | Resumable upload API part/status/abort contract | DRAFTED — FLUTTER OFFLINE/INTERRUPTION TESTS PENDING |
+| G2R2-014 | Workspace/business/branch lifecycle proposal | DRAFTED — OWNER CARDINALITY/RECOVERY DECISIONS PENDING |
+
+All new files are design artifacts, not implementation evidence. Keep G3 blocked until formal OpenAPI validation, MySQL 8 execution/migration tests, complete endpoint/requirement traceability, owner/accountant/legal/security decisions, independent human specialist reviews and explicit owner approval.
