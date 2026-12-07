@@ -50,6 +50,7 @@ paths:
   /auth/login:
     post:
       operationId: login
+      security: []
       requestBody:
         required: true
         content:
