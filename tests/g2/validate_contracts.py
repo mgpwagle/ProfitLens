@@ -63,3 +63,60 @@ for op_id, (method, path) in operations.items():
         raise AssertionError(f"workspace route cannot be public: {op_id}")
 
 print(f"PASS: OpenAPI valid; {len(operations)} unique operations have exact fail-closed RBAC bindings.")
+
+
+# Small executable reference evaluator used by policy regression tests.
+# Production Laravel middleware/policies must implement the same fail-closed rules.
+def authorize(binding, actor=None, resource=None):
+    resource = resource or {}
+    roles = binding.get("roles", [])
+    scope = binding.get("scope")
+    if binding.get("default_effect") != "DENY":
+        return False
+    if scope == "PUBLIC":
+        return True
+    if actor is None or not actor.get("authenticated"):
+        return False
+    if scope == "USER_SELF":
+        return actor.get("user_id") == resource.get("owner_user_id")
+    if scope == "AUTHENTICATED_USER":
+        return True
+    if not actor.get("active_membership"):
+        return False
+    if actor.get("role") not in roles:
+        return False
+    if scope in {"BUSINESS_BRANCH", "BUSINESS_FINANCIAL"}:
+        if resource.get("workspace_id") != actor.get("workspace_id"):
+            return False
+        if resource.get("business_id") not in actor.get("business_ids", []):
+            return False
+        branch = resource.get("branch_id")
+        if branch is not None and branch not in actor.get("branch_ids", []):
+            return False
+    elif scope == "WORKSPACE" and resource.get("workspace_id") not in (None, actor.get("workspace_id")):
+        return False
+    return True
+
+def binding_for(op_id):
+    return by_id.get(op_id)
+
+owner = {"authenticated": True, "active_membership": True, "role": "owner",
+         "user_id": "u1", "workspace_id": "w1", "business_ids": ["b1"], "branch_ids": ["br1"]}
+viewer = {**owner, "role": "viewer"}
+operator = {**owner, "role": "inventory_operator"}
+accountant = {**owner, "role": "accountant"}
+resource = {"workspace_id": "w1", "business_id": "b1", "branch_id": "br1"}
+
+assert authorize(binding_for("register"), None), "public registration must be available"
+assert authorize(binding_for("getInsight"), viewer, resource), "viewer insight read should be allowed"
+assert not authorize(binding_for("createUploadIntent"), viewer, resource), "viewer upload must be denied"
+assert authorize(binding_for("createFulfilment"), operator, resource), "inventory operator fulfilment should be allowed"
+assert not authorize(binding_for("createFulfilment"), {**operator, "branch_ids": []}, resource), "unassigned branch must be denied"
+assert authorize(binding_for("createPayment"), accountant, resource), "accountant payment action should be allowed"
+assert not authorize(binding_for("createPayment"), viewer, resource), "viewer payment action must be denied"
+assert not authorize(binding_for("createPayment"), {**accountant, "workspace_id": "w2"}, resource), "cross-workspace access must be denied"
+assert authorize(binding_for("listSessions"), owner, {"owner_user_id": "u1"}), "self session access should be allowed"
+assert not authorize(binding_for("listSessions"), owner, {"owner_user_id": "u2"}), "other user's session must be denied"
+assert not authorize(None, owner, resource), "unknown operation must be denied"
+
+print("PASS: deny-by-default role, membership, self and tenant-scope reference policy cases.")
