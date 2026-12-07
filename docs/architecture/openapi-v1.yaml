@@ -57,7 +57,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email, password]
+              required: [email, password, client_type]
               properties:
                 email: { type: string, format: email }
                 password: { type: string, writeOnly: true }
@@ -187,6 +187,14 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/MfaEnrollment' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      operationId: disableMfa
+      description: Requires recent step-up authentication and a valid current factor or recovery code. Owner/Admin policy may require MFA to remain enabled; server enforces role policy.
+      responses:
+        '204': { description: MFA disabled and outstanding recovery codes invalidated }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
   /auth/mfa/enrollment/confirm:
     post:
