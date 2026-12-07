@@ -6,11 +6,19 @@ info:
     G2 draft contract. Workspace IDs are selectors only. Authorization is
     resolved server-side. Posting and valuation policies are never client-set.
 servers:
-  - url: https://api.example.invalid/api/v1
+  - url: https://{apiHost}/api/v1
 security:
   - WebSession: []
   - MobileBearer: []
 paths:
+  /sanctum/csrf-cookie:
+    get:
+      operationId: getSanctumCsrfCookie
+      security: []
+      description: Laravel Sanctum SPA bootstrap. Sets XSRF-TOKEN and laravel_session cookies. Browser sends credentials and the decoded XSRF-TOKEN in X-XSRF-TOKEN for state-changing requests.
+      responses:
+        '204': { description: CSRF and session cookies initialized }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /auth/register:
     post:
       operationId: register
@@ -454,7 +462,11 @@ paths:
                       quantity: { type: string, pattern: '^[0-9]+(\.[0-9]{1,6})?$' }
                       unit_id: { type: string, format: uuid }
       responses:
-        '201': { description: Goods receipt draft created }
+        '201':
+          description: Draft created; no inventory movement exists until approval and posting.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoodsReceipt' }
         '422': { $ref: '#/components/responses/ValidationError' }
   /workspaces/{workspaceId}/sales/{saleId}/fulfilments:
     post:
@@ -487,7 +499,11 @@ paths:
                       quantity: { type: string, pattern: '^[0-9]+(\.[0-9]{1,6})?$' }
                       unit_id: { type: string, format: uuid }
       responses:
-        '202': { description: Fulfilment posting command accepted }
+        '202':
+          description: Fulfilment command accepted; inventory changes only after server validates fulfilment and commits the ledger transaction.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommandAccepted' }
         '409': { $ref: '#/components/responses/Conflict' }
   /workspaces/{workspaceId}/payments:
     post:
@@ -550,12 +566,171 @@ paths:
                   values: { type: array, items: { type: object, additionalProperties: true } }
                   evidence: { type: array, items: { type: object, additionalProperties: true } }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /workspaces/{workspaceId}/uploads/{uploadId}:
+    get:
+      operationId: getUploadStatus
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: uploadId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Resumable upload status and accepted part numbers
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadStatus' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/ExpiredToken' }
+    delete:
+      operationId: abortUpload
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: uploadId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Upload aborted; quarantined parts scheduled for deletion }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/uploads/{uploadId}/parts/{partNumber}:
+    put:
+      operationId: uploadPart
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: uploadId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: partNumber
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1, maximum: 10000 }
+        - name: Content-SHA256
+          in: header
+          required: true
+          schema: { type: string, pattern: '^[a-fA-F0-9]{64}$' }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '204': { description: Part checksum verified; same part and checksum retry is idempotent }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/FileTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}:
+    get:
+      operationId: getGoodsReceipt
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: branchId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: receiptId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Receipt state and immutable receipt lines
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoodsReceipt' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateGoodsReceiptDraft
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: branchId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: receiptId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoodsReceiptDraftInput' }
+      responses:
+        '200': { description: Draft updated; no stock movement created }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}/approve:
+    post:
+      operationId: approveGoodsReceipt
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: branchId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: receiptId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200': { description: Receipt approved; approval alone does not create stock movements }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}/post:
+    post:
+      operationId: postGoodsReceipt
+      description: Only accepted received quantities create inventory movements; invoice approval alone never changes stock.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: branchId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: receiptId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '202':
+          description: Durable receipt-post command accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommandAccepted' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}/cancel:
+    post:
+      operationId: cancelGoodsReceiptDraft
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: branchId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: receiptId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204': { description: Unposted draft cancelled; posted receipt requires linked reversal }
+        '409': { $ref: '#/components/responses/Conflict' }
+
 components:
   securitySchemes:
     WebSession:
       type: apiKey
       in: cookie
-      name: profitlens_session
+      name: laravel_session
     MobileBearer:
       type: http
       scheme: bearer
@@ -659,6 +834,58 @@ components:
         current: { type: boolean }
         revoked: { type: boolean }
         revoked_at: { type: string, format: date-time }
+    UploadStatus:
+      type: object
+      additionalProperties: false
+      required: [upload_id, state, part_size_bytes, total_parts, received_parts, expires_at]
+      properties:
+        upload_id: { type: string, format: uuid }
+        state: { type: string, enum: [CREATED, UPLOADING, VERIFYING, ACCEPTED, REJECTED, EXPIRED, ABORTED] }
+        part_size_bytes: { type: integer, const: 8388608 }
+        total_parts: { type: integer, minimum: 1, maximum: 10000 }
+        received_parts: { type: array, items: { type: integer, minimum: 1 } }
+        expires_at: { type: string, format: date-time }
+    GoodsReceiptDraftInput:
+      type: object
+      additionalProperties: false
+      required: [business_id, lines]
+      properties:
+        business_id: { type: string, format: uuid }
+        purchase_document_id: { type: string, format: uuid }
+        received_at: { type: string, format: date-time }
+        lines:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [product_id, quantity, unit_id, condition]
+            properties:
+              product_id: { type: string, format: uuid }
+              purchase_line_id: { type: string, format: uuid }
+              quantity: { type: string, pattern: '^(0|[1-9][0-9]*)(\\.[0-9]{1,6})?$' }
+              unit_id: { type: string, format: uuid }
+              condition: { type: string, enum: [accepted, damaged, rejected] }
+    GoodsReceipt:
+      type: object
+      required: [receipt_id, state, branch_id, business_id, lines, version]
+      properties:
+        receipt_id: { type: string, format: uuid }
+        state: { type: string, enum: [DRAFT, APPROVED, POSTING, POSTED, CANCELLED, REVERSED] }
+        branch_id: { type: string, format: uuid }
+        business_id: { type: string, format: uuid }
+        lines: { type: array, items: { $ref: '#/components/schemas/GoodsReceiptLine' } }
+        version: { type: integer, minimum: 1 }
+        command_id: { type: string, format: uuid }
+    GoodsReceiptLine:
+      type: object
+      required: [product_id, quantity, unit_id, condition]
+      properties:
+        product_id: { type: string, format: uuid }
+        purchase_line_id: { type: string, format: uuid }
+        quantity: { type: string, pattern: '^(0|[1-9][0-9]*)(\\.[0-9]{1,6})?$' }
+        unit_id: { type: string, format: uuid }
+        condition: { type: string, enum: [accepted, damaged, rejected] }
     CommandAccepted:
       type: object
       required: [command_id, state, status_url, request_id]
@@ -728,10 +955,19 @@ components:
       headers:
         Retry-After:
           schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     FileTooLarge:
       description: Upload exceeds configured size limit
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     UnsupportedMedia:
       description: Detected media type is not allowed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
 , writeOnly: true }
       responses:
         '200':
