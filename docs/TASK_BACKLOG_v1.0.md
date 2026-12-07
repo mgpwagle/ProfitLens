@@ -704,3 +704,34 @@ Pilot vertical/sample documents; accounting approval of weighted-average costing
 Independent human architecture, application-security and accounting reviews remain outstanding. No migration, Laravel API, authentication, infrastructure, penetration test, browser/device test, load/soak/failover or restore drill has been completed.
 
 **Gate:** G2 design pack is prepared for conditional review, but G2 is not formally closed. G3 production coding remains blocked until required owner decisions and independent reviews are accepted and the owner explicitly approves G2 (and the applicable G1 gate).
+
+## 35. Ten-role G2 architecture review findings — 7 December 2026
+
+Review report: `docs/reviews/G2_TEN_ROLE_ARCHITECTURE_REVIEW_v1.md`.
+
+Ten simulated AI reviewer roles: Principal Architect; Data/Database Architect; Ledger/Accounting Architect; API/Backend Architect; Application Security Architect; Privacy/Data Governance Architect; Mobile/Web Architect; AI/Data Science Architect; DevOps/SRE/Scale Architect; QA/Reliability Architect.
+
+These are role-based review passes performed in this session, not ten separately deployed agents or independent human sign-offs. Review was documentation-only; no code, migration, penetration, load or restore tests were executed.
+
+**Overall: CONDITIONAL FAIL — G2 remains IN PROGRESS; G3 remains blocked.** Scorecard: 0 PASS, 5 CONDITIONAL FAIL, 5 FAIL.
+
+| Finding | Priority | Remediation task |
+|---|---|---|
+| Operational BI vs accounting-ledger boundary; costing/COGS/returns/tax examples incomplete | P0 | G2R-001 — approved accounting/domain policy and golden examples |
+| ERD lacks full implementable table/column/cardinality/FK/deletion specification | P0 | G2R-002 — complete data dictionary and relationship design |
+| Exact duplicate hash uniqueness conflicts with reusing one source document in multiple contexts | P0 | G2R-003 — canonical blob/document occurrence/link model |
+| Sale posting vs fulfilment stock deduction event unresolved | P0 | G2R-004 — approved sale and purchase state transitions |
+| Complete workspace/business/branch role-action-resource matrix absent | P0 | G2R-005 — RBAC and scope authorization matrix |
+| Auth/session/invitation/recovery and endpoint threat model incomplete | P0 | G2R-006 — authentication lifecycle and security verification |
+| Privacy inventory, retention/deletion/legal hold and AI vendor terms unresolved | P0 | G2R-007 — data lifecycle and provider governance |
+| API examples lack full schema; client-supplied posting policy and async command semantics need correction | P0 | G2R-008 — OpenAPI 3.1 command contract |
+| Payments, credits, refunds, overpayments, FX and bank matching incomplete | P1 | G2R-009 — payment lifecycle scenarios |
+| Outbox ordering, leases, retries, DLQ and poison-message handling incomplete | P1 | G2R-010 — queue/outbox operations design |
+| Flutter offline capture and upload recovery not specified | P1 | G2R-011 — mobile offline/upload state model |
+| Insight metric registry, formula versions, coverage and reproducibility incomplete | P1 | G2R-012 — metric contract and golden datasets |
+| Workload/SLO/DR/deploy and migration strategy need operational evidence | P1 | G2R-013 — SRE and capacity evidence plan |
+| Test scenarios not mapped to requirements/endpoints/automation/release thresholds | P1 | G2R-014 — QA traceability and release evidence |
+| Module ownership/dependency enforcement and tenant lifecycle incomplete | P1 | G2R-015 — module contract and lifecycle matrix |
+| OCR confidence calibration, abstention and matching thresholds undefined | P1 | G2R-016 — extraction/matching evaluation protocol |
+
+All listed remediation tasks are OPEN/BACKLOG; no remediation is claimed complete. Re-run the ten role reviews after P0 closure. Obtain independent human architect, application-security and accounting reviews before G2 approval.
