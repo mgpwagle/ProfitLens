@@ -807,3 +807,26 @@ Review report: docs/reviews/G2_REMEDIATION_REREVIEW_ROUND2_v1.md. Result FAIL (0
 | G2R2-014 | Workspace/business/branch lifecycle proposal | DRAFTED — OWNER CARDINALITY/RECOVERY DECISIONS PENDING |
 
 All new files are design artifacts, not implementation evidence. Keep G3 blocked until formal OpenAPI validation, MySQL 8 execution/migration tests, complete endpoint/requirement traceability, owner/accountant/legal/security decisions, independent human specialist reviews and explicit owner approval.
+
+
+
+## 39. G2 remediation re-review Round 3 — blocking findings (7 December 2026)
+
+Review: docs/reviews/G2_REMEDIATION_REREVIEW_ROUND3_v1.md. Ten simulated AI specialist lenses; not deployed autonomous agents or human sign-offs. Result: FAIL (0 PASS, 3 CONDITIONAL FAIL, 7 FAIL).
+
+| Task ID | Finding / acceptance evidence | Priority | Status |
+|---|---|---|---|
+| G2R3-001 | Add upload abort and goods-receipt draft edit; complete endpoint schemas; OpenAPI 3.1 parser/linter + generated-client tests | P0 | OPEN |
+| G2R3-002 | Complete MySQL domain schema/ERD, typed source tables for all inventory movement types, deletion/cardinality/index contracts; execute MySQL 8 migrations and tests | P0 | OPEN |
+| G2R3-003 | Resolve sale stock trigger and negative-stock policy contradictions; model WAC/transfer/returns/adjustments; owner/accountant approval and golden fixtures | P0 | OPEN |
+| G2R3-004 | Convert RBAC to executable endpoint/action/resource/field/branch/condition matrix; deny-by-default automated policy tests | P0 | OPEN |
+| G2R3-005 | Add credit allocations, refund/reversal/chargeback and bank-match invariants; concurrent over-allocation/over-refund tests | P1 | OPEN |
+| G2R3-006 | Field-level data inventory, legal basis, processor/subprocessor and retention evidence; counsel/DPO review and deletion tests | P1 | OPEN |
+| G2R3-007 | Reconcile workload assumptions, approve cost/SLO/RPO/RTO and run load/soak/spike/failover/restore tests | P1 | OPEN |
+| G2R3-008 | Align outbox/inbox DDL with event contract; lease/heartbeat/failure/DLQ/replay/sequence fields and fault-injection tests | P1 | OPEN |
+| G2R3-009 | Complete BRD/API/entitlement traceability and create/execute golden metric fixtures | P1 | OPEN |
+| G2R3-010 | Permissioned labelled OCR corpus, adjudication, calibration and field/language benchmark | P1 | OPEN |
+| G2R3-011 | Flutter offline/resumable upload state machine, encrypted local queue, retry/abort/device recovery tests | P1 | OPEN |
+| G2R3-012 | Owner decisions and persisted workspace/business/subscription/owner-transfer/closure lifecycle | P1 | OPEN |
+
+**Gate:** G2 FAIL / REMEDIATION REQUIRED. G3 BLOCKED. Do not mark any R3 item complete until acceptance evidence exists. Independent human architecture, application-security/privacy and accounting reviews remain required.
