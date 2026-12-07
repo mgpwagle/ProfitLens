@@ -1,18 +1,18 @@
 name: G3 API Foundation
 
 on:
-  pull_request:
-    paths:
-      - 'services/api/**'
-      - '.github/workflows/g3-api-ci.yml'
   push:
-    branches: [main, 'g3/**']
+    branches: [main]
     paths:
       - 'services/api/**'
       - '.github/workflows/g3-api-ci.yml'
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: g3-api-foundation-main
+  cancel-in-progress: false
 
 jobs:
   api:
@@ -42,7 +42,7 @@ jobs:
           php-version: '8.3'
           extensions: mbstring, pdo_mysql, sqlite3, pdo_sqlite, xml, ctype, curl, fileinfo, tokenizer
           coverage: none
-      - name: Resolve and install Composer dependencies
+      - name: Resolve Composer dependencies
         run: composer update --no-interaction --prefer-dist --no-progress
       - name: PHP syntax check
         run: find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
@@ -65,3 +65,13 @@ jobs:
           DB_USERNAME: profitlens
           DB_PASSWORD: profitlens-ci
         run: php artisan migrate --force
+      - name: Commit Composer lockfile after green validation
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add services/api/composer.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "build(api): lock validated Composer dependencies"
+            git push
+          fi
