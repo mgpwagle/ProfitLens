@@ -1,7 +1,7 @@
 # ProfitLens — 100-Persona Prototype Review
 
 **Review version:** 1.0  
-**Prototype commit:** `39c704328ac9cbd999d8df95d41dd011c3bc0cd3` plus data-readiness follow-up `da5281dc8031b4c970bcce6ae862edfba1e483e3`  
+**Prototype commit:** `39c704328ac9cbd999d8df95d41dd011c3bc0cd3` plus data-readiness and locked-state fixes `da5281dc8031b4c970bcce6ae862edfba1e483e3`, `0c2780895c6203f2d66328184803360ed690096a`  
 **Review method:** Synthetic persona-based agent simulation and static code/requirements review  
 **Status:** Simulated architect gate passed for this prototype iteration; real-user and browser validation remain open.
 
