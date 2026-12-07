@@ -21,7 +21,7 @@ Capture/upload → extract → validate → owner review → post approved recor
 
 ## Current status
 
-This repository is in the product-design and P1 clickable-prototype stage. The folders are an implementation scaffold; production application code, database migrations, integrations and live billing have not yet been implemented.
+G2 has been approved by the product owner and G3 platform-foundation work is authorized. The repository is transitioning from prototype/design into controlled implementation; production services are not yet complete. See the master documentation index and G3 execution plan.
 
 Start with [SETUP.md](./SETUP.md), then review [BRD v1.1](./docs/BRD_v1.1.md), the [master task backlog](./docs/TASK_BACKLOG_v1.0.md), and the [P1 mock UI](./docs/mockui/README.md).
 
