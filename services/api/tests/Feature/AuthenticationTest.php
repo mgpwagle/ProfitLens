@@ -3,13 +3,14 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_user_can_register_and_login_with_hashed_password(): void
+    public function test_user_can_register_and_login_with_encrypted_email_and_hashed_password(): void
     {
         $this->postJson('/api/v1/auth/register', [
             'email' => 'Owner@Example.com',
@@ -17,12 +18,17 @@ class AuthenticationTest extends TestCase
             'password' => 'a-very-long-secret-password',
         ])->assertCreated()->assertJsonPath('data.user.email', 'owner@example.com');
 
-        $this->assertDatabaseMissing('users', ['email_normalized' => 'owner@example.com', 'password_hash' => 'a-very-long-secret-password']);
+        $stored = \Illuminate\Support\Facades\DB::table('users')->first();
+        $this->assertNotSame('owner@example.com', $stored->email_ciphertext);
+        $this->assertSame('owner@example.com', Crypt::decryptString($stored->email_ciphertext));
+        $this->assertNotSame('a-very-long-secret-password', $stored->password_hash);
 
         $this->postJson('/api/v1/auth/login', [
             'email' => 'owner@example.com',
             'password' => 'a-very-long-secret-password',
         ])->assertOk()->assertJsonStructure(['data' => ['token', 'token_type', 'expires_at', 'user' => ['id', 'email', 'display_name']]]);
+        $this->assertDatabaseHas('audit_events', ['event_type' => 'IDENTITY_REGISTERED']);
+        $this->assertDatabaseHas('audit_events', ['event_type' => 'IDENTITY_LOGIN']);
     }
 
     public function test_login_rejects_invalid_credentials(): void
@@ -33,25 +39,35 @@ class AuthenticationTest extends TestCase
 
     public function test_logout_revokes_token_and_prevents_reuse(): void
     {
-        $user = $this->registerUser();
+        $this->registerUser();
         $token = $this->loginUser();
         $this->withToken($token)->postJson('/api/v1/auth/logout')->assertOk();
         $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
+        $this->assertDatabaseHas('audit_events', ['event_type' => 'IDENTITY_LOGOUT']);
     }
 
-    private function registerUser(): string
+    public function test_user_can_list_and_revoke_only_their_own_sessions(): void
+    {
+        $this->registerUser();
+        $token = $this->loginUser();
+        $this->withToken($token)->getJson('/api/v1/auth/sessions')->assertOk()->assertJsonCount(1, 'data');
+        $sessionId = \Illuminate\Support\Facades\DB::table('auth_sessions')->value('id');
+        $this->withToken($token)->deleteJson('/api/v1/auth/sessions/'.$sessionId)->assertOk()
+            ->assertJsonPath('data.revoked', true);
+        $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
+    }
+
+    private function registerUser(): void
     {
         $this->postJson('/api/v1/auth/register', [
             'email' => 'test@example.com', 'display_name' => 'Test', 'password' => 'a-very-long-secret-password',
         ])->assertCreated();
-        return 'test@example.com';
     }
 
     private function loginUser(): string
     {
-        $response = $this->postJson('/api/v1/auth/login', [
+        return $this->postJson('/api/v1/auth/login', [
             'email' => 'test@example.com', 'password' => 'a-very-long-secret-password',
-        ])->assertOk();
-        return $response->json('data.token');
+        ])->assertOk()->json('data.token');
     }
 }
