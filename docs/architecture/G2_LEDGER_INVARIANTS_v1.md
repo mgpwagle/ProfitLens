@@ -84,3 +84,16 @@ Every movement must identify exactly one typed source: opening-stock line, accep
 - No backdated posted movement in MVP. Late documents enter review; corrections use linked reversal/replacement at current effective time.
 
 These are design proposals, not an accountant's approval or implemented controls.
+
+
+## Cumulative partial-fulfilment invariant
+
+A sales line may be fulfilled across multiple fulfilment documents. The uniqueness key is per fulfilment line/effect, not per sales line globally. On every fulfilment-post command, the server must:
+1. Begin a transaction and lock the parent sales line row with SELECT ... FOR UPDATE.
+2. Sum quantities from all POSTED fulfilment lines for that sales line in the same base unit.
+3. Reject if posted quantity plus the requested quantity exceeds the ordered quantity; do not trust client totals.
+4. Lock the branch/product inventory balance and reject insufficient sellable stock.
+5. Snapshot unit WAC and COGS, insert the immutable inventory movement with the fulfilment-line typed FK, update the projection and write idempotency/audit/outbox records in the same transaction.
+6. Commit once. A retry with the same idempotency key returns the original result; a new key cannot bypass the cumulative quantity check.
+
+Concurrent fulfilments serialize on the sales-line lock. Corrections use linked reversal and replacement; posted fulfilment lines are never edited or deleted. This is a required service-level transaction invariant, not a claim that a CHECK constraint can enforce an aggregate SUM.
