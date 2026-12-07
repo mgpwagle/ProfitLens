@@ -313,7 +313,7 @@ paths:
                     properties:
                       product_id: { type: string, format: uuid }
                       purchase_line_id: { type: string, format: uuid }
-                      quantity: { type: string, pattern: '^[0-9]+(\\.[0-9]{1,6})?$' }
+                      quantity: { type: string, pattern: '^[0-9]+(\.[0-9]{1,6})?$' }
                       unit_id: { type: string, format: uuid }
       responses:
         '201': { description: Goods receipt draft created }
@@ -346,7 +346,7 @@ paths:
                     required: [sales_line_id, quantity, unit_id]
                     properties:
                       sales_line_id: { type: string, format: uuid }
-                      quantity: { type: string, pattern: '^[0-9]+(\\.[0-9]{1,6})?$' }
+                      quantity: { type: string, pattern: '^[0-9]+(\.[0-9]{1,6})?$' }
                       unit_id: { type: string, format: uuid }
       responses:
         '202': { description: Fulfilment posting command accepted }
