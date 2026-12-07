@@ -511,3 +511,82 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 ## 29. Current baseline status
 
 All tasks in this initial backlog start as **BACKLOG**. Existing BRD, implementation plan, folder scaffold and P1 prototype are reference assets; they do not automatically complete the tasks above. The project is currently in design/prototype review. No production application, live billing or production database is claimed by this task list.
+
+
+## 30. 100-persona review findings — implementation work package
+
+**Source:** `docs/reviews/PROTOTYPE_100_AGENT_REVIEW_v1.md` and BRD §22. The U001–U100 prompts are synthetic scenario questions, not verbatim customer quotations. These tasks convert accepted concerns into implementation and test work. They do not mean the features have already been built. Keep every task BACKLOG until its acceptance evidence is available.
+
+### 30.1 G1 UX and prototype tasks
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| UX-T018 | Add guided owner onboarding, business-type checklist and plain-language terminology | P1 | UX-T001, PROD-T001 | First-time owner can identify first upload and next action without unexplained jargon | BACKLOG |
+| UX-T019 | Add upload wizard for camera, PDF and spreadsheet with preview, mapping and validation examples | P1 | UX-T003, ING-T001 | Prototype demonstrates capture/import, mapping, correction and confirmation states | BACKLOG |
+| UX-T020 | Add resumable draft/review queue and visible upload/review progress states | P1 | UX-T003, CORE-T004 | User can identify pending work and resume a saved draft in prototype | BACKLOG |
+| UX-T021 | Add inventory ageing, slow-moving, stock-count, returns and damage/wastage screens | P1 | UX-T004, LED-T001 | Distinguishes ledger quantity, physical count, variance and movement reasons | BACKLOG |
+| UX-T022 | Add optional batch/lot and expiry/near-expiry workflow prototype | P2 | UX-T004, PROD-T004 | Expiry is captured from explicit batch data; absent expiry is never inferred | BACKLOG |
+| UX-T023 | Add cashbook/bank reconciliation, unmatched transactions and partial-allocation prototype states | P1 | UX-T006, LED-T001 | Invoices, payments, receipts, allocations and bank lines are visibly distinct | BACKLOG |
+| UX-T024 | Add multi-location context, branch filter and role-aware views | P1 | UX-T001, ARCH-T010 | Each metric shows location scope; branch access can be demonstrated | BACKLOG |
+| UX-T025 | Add supplier comparison details for pack size, unit, tax, discount, landed cost, lead time and MOQ | P1 | UX-T007, F2/F9 | Non-comparable records are visibly blocked; reorder quantities remain advisory | BACKLOG |
+| UX-T026 | Add customer identity review and complaint case workflow prototypes | P1 | UX-T008, F3/F8 | Ambiguous merges require review; complaint source and original text remain traceable | BACKLOG |
+| UX-T027 | Add staff privacy, role/shift context and restricted employee insight states | P1 | UX-T009, ARCH-T040 | Team-first view, role restriction and missing-attribution states are demonstrated | BACKLOG |
+| UX-T028 | Add AI evidence panel, confidence, assumptions, source links and insufficient-data response | P0 | UX-T010, F1–F10 | Every sample answer exposes evidence and abstains when inputs are inadequate | BACKLOG |
+| UX-T029 | Improve accessibility and responsive prototype: keyboard, focus, screen-reader labels, zoom, contrast and touch targets | P1 | UX-T001 | Manual accessibility checklist passes at agreed viewport/zoom/device matrix | BACKLOG |
+| UX-T030 | Add explicit demo/sample-data, unavailable-integration and offline/error/retry messaging | P0 | UX-T001, UX-T003 | No prototype screen implies live OCR, AI, billing, bank or messaging connection | BACKLOG |
+| UX-T031 | Add multi-language-ready content patterns and locale-aware number/date presentation | P2 | UX-T001 | UI strings are localizable; date/number formatting follows selected locale | BACKLOG |
+| UX-T032 | Add subscription downgrade/expiry, export-rights and data-preservation explanation to plan UX | P1 | UX-T013, BILL-T008 | User can understand what locks and what remains accessible after downgrade | BACKLOG |
+
+### 30.2 Cross-cutting architecture, ledger and feature tasks
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| ARCH-T074 | Design location/branch tenancy dimensions and branch-scoped authorization | P1 | ARCH-T010, ARCH-T020 | ERD/API/permission model supports one or multiple locations without cross-branch leakage | BACKLOG |
+| ARCH-T075 | Design inventory ageing and stock provenance rules for incomplete opening balances | P1 | ARCH-T020, ARCH-T056 | Age is exact only when supported by dated movements; estimates are labeled | BACKLOG |
+| ARCH-T076 | Design optional batch/lot/expiry traceability and expiry alert rules | P2 | ARCH-T020, ARCH-T056 | Batch and expiry fields are optional, auditable and never AI-inferred | BACKLOG |
+| ARCH-T077 | Specify stock-count sessions, variance approval and reason-coded adjustment movements | P0 | ARCH-T056, ARCH-T057 | Physical count never silently overwrites ledger; approved variance creates auditable movement | BACKLOG |
+| ARCH-T078 | Specify sales/purchase return, supplier return and damage/wastage reversal accounting | P0 | ARCH-T056, ARCH-T057 | Each return/disposal has correct linked movement, cost effect and audit/reversal path | BACKLOG |
+| ARCH-T079 | Specify bank statement/cashbook import, matching, unmatched queue and partial payment allocation | P0 | ARCH-T058, ARCH-T059 | Reconciliation supports partial/multiple matches, idempotency and manual review | BACKLOG |
+| ARCH-T080 | Define lead-time, MOQ, pack-multiple and substitute-product data contracts for purchasing | P1 | ARCH-T020, ARCH-T035 | Reorder formula is reproducible; unknown constraints are not guessed | BACKLOG |
+| ARCH-T081 | Define customer identity merge review, reversible merge and privacy-minimization rules | P1 | ARCH-T040, ARCH-T055 | No fuzzy auto-merge; every approved merge is attributable and reversible | BACKLOG |
+| ARCH-T082 | Define staff shift/task attribution and employee-insight privacy controls | P1 | ARCH-T040, ARCH-T055 | No inferred attendance/productivity; individual metrics are role-restricted and contextualized | BACKLOG |
+| ARCH-T083 | Define complaint case source retention, sensitive-data handling and low-sample safeguards | P1 | ARCH-T055, ARCH-T061 | Original complaint preserved, access restricted and unsupported themes suppressed | BACKLOG |
+| ARCH-T084 | Define accessibility, localization, low-bandwidth and shared-device non-functional standards | P1 | ARCH-T001, ARCH-T069 | Standards and measurable acceptance matrix approved for web and Flutter | BACKLOG |
+| ARCH-T085 | Define evidence provenance contract for every AI insight and assistant answer | P0 | ARCH-T061, ARCH-T062 | Claim links to authorized source IDs/calculation, date range, confidence and assumptions | BACKLOG |
+
+### 30.3 Feature implementation tasks
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| F1-T006 | Add evidence-linked leakage alert lifecycle with acknowledgement, assignment, dismissal and resolution reason | P1 | ARCH-T085, LED-T001 | Every alert is reproducible and cannot be presented as a theft/fraud conclusion | BACKLOG |
+| F2-T006 | Implement normalized supplier cost comparison including confirmed pack, tax, discount and landed cost | P1 | ARCH-T080, LED-T001 | Comparison withheld for non-equivalent or unconfirmed product/unit records | BACKLOG |
+| F3-T006 | Implement reviewed customer identity candidates, anonymous-sales coverage and reversible merge | P1 | ARCH-T081, LED-T001 | No silent merge; repeat metrics disclose identity coverage | BACKLOG |
+| F4-T006 | Implement bank reconciliation queue, unmatched lines and partial/multiple payment allocation | P0 | ARCH-T079, LED-T001 | Reconciliation is idempotent; invoices never become cash without recorded payment | BACKLOG |
+| F5-T006 | Implement shift/role-aware productivity measures and employee privacy controls | P1 | ARCH-T082, LED-T001 | No inferred attendance; metrics show denominator, period and authorized audience | BACKLOG |
+| F8-T006 | Implement complaint case intake/import, source preservation, access restrictions and small-sample safeguards | P1 | ARCH-T083, LED-T001 | Every theme traces to real cases; low evidence produces abstention/qualification | BACKLOG |
+| F9-T006 | Implement reorder calculations with confirmed lead time, MOQ, pack multiples and owner approval | P1 | ARCH-T080, LED-T001 | Recommendation is reproducible and never automatically places an order | BACKLOG |
+| F10-T006 | Implement evidence panel, source-linked answers, confidence and insufficient-data abstention | P0 | ARCH-T085, F1–F9 | Factual/numeric claims trace to authorized records; missing evidence yields abstention | BACKLOG |
+
+### 30.4 QA, traceability and review-loop tasks
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| QA-T015 | Create U001–U100 question-to-BRD-to-task-to-screen traceability matrix | P0 | BRD §22, UX-T018–UX-T032 | Every persona prompt maps to requirement, solution, task, screen/workflow and test or documented defer decision | BACKLOG |
+| QA-T016 | Create inventory ageing, stock count, returns, expiry and wastage golden test cases | P0 | ARCH-T075–T078 | Expected balances/ageing independently calculated; no silent overwrite or inferred expiry | BACKLOG |
+| QA-T017 | Create payment, bank reconciliation, partial allocation and invoice-vs-cash tests | P0 | ARCH-T079, F4-T006 | No double count; unmatched items remain visible; invoice-only data cannot create cash balance | BACKLOG |
+| QA-T018 | Create supplier normalization and reorder constraint tests | P1 | ARCH-T080, F2-T006, F9-T006 | Equivalent-unit calculations reproduce; unknown MOQ/lead time cannot be fabricated | BACKLOG |
+| QA-T019 | Create customer identity, complaint privacy and employee attribution tests | P0 | ARCH-T081–T083 | No silent identity merge, inferred staff metrics or unauthorized sensitive-data access | BACKLOG |
+| QA-T020 | Run desktop/mobile browser, Android device, keyboard, screen-reader, zoom and low-bandwidth validation | P1 | UX-T029, UX-T030, QA-T006, QA-T007 | Evidence captured for agreed test matrix; defects triaged and retested | BACKLOG |
+| QA-T021 | Run second structured review loop against all 100 synthetic persona scenarios after implementation | P1 | QA-T015, UX-T018–UX-T032 | Each scenario marked PASS/FAIL/DEFER with evidence; no unresolved P0/P1 blocker for architect review | BACKLOG |
+| QA-T022 | Conduct moderated validation with actual small-business owners and record consented findings | P1 | QA-T021, G1 prototype | Findings distinguish real participant feedback from synthetic scenarios; critical usability findings triaged | BACKLOG |
+| QA-T023 | Conduct independent architect review of traceability closure and unresolved risks | P0 | QA-T015–QA-T022 | Architect records pass/conditional/fail with evidence; no self-certified closure | BACKLOG |
+
+### 30.5 Rules for closing reviewer findings
+
+1. A synthetic persona prompt is a scenario, not a customer quotation or validated market requirement.
+2. Each prompt must map to a BRD requirement and one or more backlog tasks, or have a recorded reason for deferral/rejection approved by the product owner.
+3. A task is not DONE because a screen or paragraph exists. The behavior must be implemented and acceptance evidence attached.
+4. A reviewer scenario is PASS only when the relevant workflow has been exercised and evidence is recorded; source-code presence or JavaScript syntax checks alone are insufficient.
+5. Re-run the same 100 scenarios after each material remediation round. Record regression results; do not change the scenario silently to make a failure pass.
+6. Keep real-customer research separate from synthetic persona results.
+7. G1 remains pending product-owner approval. Production coding remains prohibited until the owner approves the clickable prototype.
