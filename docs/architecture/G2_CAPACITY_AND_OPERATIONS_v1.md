@@ -91,3 +91,7 @@ Alert on sustained SLO burn, DB connection saturation, replication lag, queue ag
 ## 10. Owner decisions still required
 
 Confirm pilot vertical, real active/concurrent/upload profile, availability and latency targets, RPO/RTO, hosting provider/region, object/queue/cache providers, retention, provider data-processing terms and budget. No 100,000-user readiness statement until SCALE-T004 evidence passes.
+
+
+## G2 remediation — quantified planning hypothesis
+See G2_WORKLOAD_SLO_MODEL_v1.md for proposed 100k registered / 15k MAU / 1.5k peak concurrent sizing envelope, API throughput, upload/OCR/report volume, latency, availability, RPO/RTO and test stages. These are not approved commitments or proven capacity. Owner must approve or replace each assumption and budget; load/soak/spike/tenant-skew/failover/restore tests remain unrun.
