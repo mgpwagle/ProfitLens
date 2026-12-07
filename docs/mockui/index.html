@@ -373,4 +373,83 @@ html,body{min-height:100%;width:100%;}
 }
 </style>
 
+
+<!-- ProfitLens responsive shell controls v2 -->
+<style id="profitlens-responsive-shell-v2">
+/* App-matched scrollbars */
+*{scrollbar-width:thin;scrollbar-color:#6c9b8d #e8efeb}
+*::-webkit-scrollbar{width:9px;height:9px}
+*::-webkit-scrollbar-track{background:#e8efeb;border-radius:12px}
+*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#83ad9f,#477c6d);border:2px solid #e8efeb;border-radius:12px}
+*::-webkit-scrollbar-thumb:hover{background:#2d7664}
+.side::-webkit-scrollbar-track{background:#173b37}
+.side::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#548d7e,#2b6257);border-color:#173b37}
+/* Full-width, balanced workspace instead of a narrow centred content column */
+.main{width:100%;min-width:0}
+.content{width:100%!important;max-width:none!important;margin:0!important;padding:clamp(20px,2.5vw,38px) clamp(18px,2.4vw,36px) 48px!important}
+.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:clamp(10px,1.1vw,16px)!important;width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);gap:clamp(12px,1.2vw,18px)!important;width:100%}
+.two>.card{min-width:0}
+.trend-panel{grid-template-columns:minmax(0,1.8fr) minmax(250px,.8fr)}
+.top{justify-content:flex-start!important;gap:16px!important;padding-left:clamp(14px,1.8vw,26px)!important}
+#pl-menu-toggle{
+ display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;
+ width:38px;height:38px;padding:0;border:1px solid #dce8e1;border-radius:11px;
+ background:linear-gradient(145deg,#fff,#eef5f0);color:#246b5b;
+ box-shadow:0 3px 10px rgba(26,77,62,.08);cursor:pointer;
+}
+#pl-menu-toggle:hover{background:#e8f4ee;border-color:#b9d8ca}
+#pl-menu-toggle svg{width:19px;height:19px;display:block}
+#pl-menu-toggle:focus-visible{outline:2px solid #42a487;outline-offset:3px}
+@media(min-width:681px){
+ body:not(.mobile){grid-template-columns:250px minmax(0,1fr)!important;transition:grid-template-columns .22s ease}
+ body.pl-nav-collapsed:not(.mobile){grid-template-columns:78px minmax(0,1fr)!important}
+ body.pl-nav-collapsed:not(.mobile)>.side{width:78px!important;padding:22px 9px!important}
+ body.pl-nav-collapsed:not(.mobile) .side .logo{justify-content:center;padding:3px 0 20px;font-size:0}
+ body.pl-nav-collapsed:not(.mobile) .side .logo:after{content:"P";font:800 21px Manrope;color:#9ce7cf}
+ body.pl-nav-collapsed:not(.mobile) .side .logo i{display:none}
+ body.pl-nav-collapsed:not(.mobile) .side .workspace{height:45px;padding:0;margin:0 0 17px;font-size:0;display:flex;align-items:center;justify-content:center}
+ body.pl-nav-collapsed:not(.mobile) .side .workspace:before{position:static}
+ body.pl-nav-collapsed:not(.mobile) .side .workspace b{display:none}
+ body.pl-nav-collapsed:not(.mobile) .side .group{font-size:0!important;text-align:center;margin:14px 0 5px!important;padding-top:9px!important;letter-spacing:0!important}
+ body.pl-nav-collapsed:not(.mobile) .side button.nav{width:48px!important;height:42px!important;min-height:42px!important;margin:0 auto!important;padding:0!important;justify-content:center!important;font-size:0!important;white-space:nowrap!important}
+ body.pl-nav-collapsed:not(.mobile) .side button.nav:before{flex:0 0 22px;width:22px;height:22px;font-size:13px;line-height:22px}
+ body.pl-nav-collapsed:not(.mobile) .side button.nav:hover{transform:none!important}
+}
+@media(max-width:1100px) and (min-width:681px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .two{grid-template-columns:minmax(0,1fr)!important}
+ .trend-panel{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:680px){
+ .content{padding:18px 13px 88px!important}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .two{grid-template-columns:minmax(0,1fr)!important}
+ #pl-menu-toggle{display:none}
+}
+</style>
+<script id="profitlens-shell-controls-v2">
+(function(){
+ const body=document.body;
+ const key='profitlens-nav-collapsed';
+ try{if(localStorage.getItem(key)==='1')body.classList.add('pl-nav-collapsed')}catch(e){}
+ const top=document.querySelector('.top');
+ const crumb=top&&top.querySelector('.muted');
+ if(top&&crumb&&!document.getElementById('pl-menu-toggle')){
+  const b=document.createElement('button');
+  b.id='pl-menu-toggle';b.type='button';b.setAttribute('aria-label','Collapse navigation');b.setAttribute('aria-expanded',String(!body.classList.contains('pl-nav-collapsed')));
+  b.title='Collapse or expand menu';
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+  b.addEventListener('click',()=>{
+   const collapsed=body.classList.toggle('pl-nav-collapsed');
+   b.setAttribute('aria-expanded',String(!collapsed));
+   b.setAttribute('aria-label',collapsed?'Expand navigation':'Collapse navigation');
+   try{localStorage.setItem(key,collapsed?'1':'0')}catch(e){}
+  });
+  top.insertBefore(b,crumb);
+ }
+ document.querySelectorAll('.side button.nav').forEach(b=>{if(!b.title)b.title=b.textContent.trim()});
+})();
+</script>
+
 </body></html>
