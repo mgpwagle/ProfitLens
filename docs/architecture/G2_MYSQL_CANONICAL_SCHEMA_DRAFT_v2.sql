@@ -1,7 +1,7 @@
 -- ProfitLens G2 canonical consolidated schema draft v3
 -- Ordered: base contract -> extension v2 -> extension v3.
--- MySQL 8.0.16+ / InnoDB. CI validation is required before treating this as executable.
--- No migration or production deployment is authorized until owner/specialist approvals.
+-- Target MySQL 8.0.16+ / InnoDB. CI is configured to parse/execute this file on MySQL 8.
+-- Not a production migration until all CI checks and human/owner release gates pass.
 -- ProfitLens G2 relational schema contract (MySQL 8.0.16+ / InnoDB)
 -- DESIGN DRAFT ONLY: not a migration. Review, reconcile with full ERD and test on MySQL 8 before implementation.
 -- IDs are UUID strings in this draft. Money uses BIGINT minor units; quantities use DECIMAL, never FLOAT/DOUBLE.
