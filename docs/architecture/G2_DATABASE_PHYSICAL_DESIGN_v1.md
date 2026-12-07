@@ -86,3 +86,8 @@ Do not partition the initial schema without measured need. First optimize tenant
 ## 8. Pre-migration checklist
 
 Pilot samples must settle currency, unit, decimal, tax, discounts, landed-cost, opening-stock and branch ownership policies. Generate migrations only after architecture approval; test fresh install, upgrade, rollback, FK integrity, large seed, backup/restore and query plans.
+
+
+## G2 remediation supersession — 7 December 2026
+
+The earlier UNIQUE(workspace_id, sha256) document rule is deprecated. SHA-256 uniqueness belongs to stored_blobs(workspace_id, sha256, byte_size). A business document occurrence is a separate documents row linked through document_blob_links; one blob may support multiple occurrences within the same workspace. Cross-workspace deduplication is prohibited in MVP. This resolves intentional reuse without merging business contexts. See G2_REMEDIATION_AND_DESIGN_ADDENDUM_v2.md §2–3 for the canonical table dictionary, tenant composite FK rules and deletion lifecycle. The prior high-level physical notes remain guidance only where they do not conflict with the addendum.
