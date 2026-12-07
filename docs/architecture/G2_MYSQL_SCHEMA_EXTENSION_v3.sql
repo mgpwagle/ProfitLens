@@ -264,3 +264,20 @@ ALTER TABLE branch_transfer_lines
   ADD COLUMN quantity_damaged DECIMAL(20,6) NOT NULL DEFAULT 0,
   ADD COLUMN dispatched_unit_wac_minor BIGINT NULL,
   ADD CONSTRAINT chk_transfer_line_dispositions CHECK(quantity_received + quantity_lost + quantity_damaged <= quantity_sent);
+
+
+-- Replace the earlier exactly-one-source CHECK with the complete source set.
+ALTER TABLE inventory_movements DROP CHECK chk_movement_exact_source;
+ALTER TABLE inventory_movements
+  ADD CONSTRAINT chk_movement_exact_source CHECK (
+    (movement_type='REVERSAL' AND reverses_movement_id IS NOT NULL AND
+      goods_receipt_line_id IS NULL AND sales_line_id IS NULL AND fulfilment_line_id IS NULL AND
+      sales_return_line_id IS NULL AND inventory_adjustment_line_id IS NULL AND branch_transfer_line_id IS NULL AND
+      supplier_return_line_id IS NULL AND stock_count_line_id IS NULL AND opening_stock_line_id IS NULL)
+    OR
+    (movement_type<>'REVERSAL' AND reverses_movement_id IS NULL AND
+      ((goods_receipt_line_id IS NOT NULL) + (sales_line_id IS NOT NULL) + (fulfilment_line_id IS NOT NULL) +
+       (sales_return_line_id IS NOT NULL) + (inventory_adjustment_line_id IS NOT NULL) +
+       (branch_transfer_line_id IS NOT NULL) + (supplier_return_line_id IS NOT NULL) +
+       (stock_count_line_id IS NOT NULL) + (opening_stock_line_id IS NOT NULL) = 1)
+  );
