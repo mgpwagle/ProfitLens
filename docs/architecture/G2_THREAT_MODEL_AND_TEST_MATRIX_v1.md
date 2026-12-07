@@ -98,3 +98,7 @@ P0: tenant isolation, authorization, private storage, secure sessions, idempoten
 P1: MFA for privileged users, anomaly detection, advanced abuse controls and periodic access certification must be explicitly scheduled with risk acceptance.
 
 This document is not a penetration test, certification or independent human sign-off.
+
+
+## G2 remediation — security and privacy evidence
+Authorization design is now represented in G2_RBAC_PERMISSION_MATRIX_v1.yaml; field-level data classes and retention/provider controls are in G2_PRIVACY_DATA_INVENTORY_v1.md. Both remain proposed. Security closure requires endpoint-by-endpoint policy binding, tenant isolation tests across API/jobs/cache/object storage/export, MFA/session/recovery tests, provider DPA evidence, deletion/restore tests and independent human application-security/privacy review.
