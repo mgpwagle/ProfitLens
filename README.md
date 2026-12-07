@@ -32,7 +32,7 @@ Start with [SETUP.md](./SETUP.md), then review [BRD v1.1](./docs/BRD_v1.1.md), t
 - API: PHP 8.3+ / Laravel
 - Database: MySQL 8
 - API style: REST / JSON
-- Authentication baseline: Laravel Sanctum, subject to security review
+- Authentication: custom opaque bearer sessions in the current API foundation; full web/mobile session lifecycle and independent security review remain pending
 - Background processing: Laravel Queue
 - Local infrastructure: Docker
 
