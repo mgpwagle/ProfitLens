@@ -890,7 +890,7 @@ G2 remains NOT APPROVED; G3 remains BLOCKED.
 | R4-002 / R4-008 branch integrity | Added composite workspace+business+branch keys/FKs in base and extension DDL | Text presence checked; no MySQL FK execution | PATCHED IN DRAFT — VALIDATION PENDING |
 | R4-003 partial fulfilment | Added serialized cumulative-quantity transaction rule | No concurrent transaction test | SPECIFIED — IMPLEMENTATION/TEST PENDING |
 | R4-004 typed movement | Added fulfilment, return, adjustment and transfer source FK columns and exactly-one-source check | Text presence checked; no SQL parser/MySQL test | PATCHED IN DRAFT — VALIDATION PENDING |
-| R4-001 schema consolidation | Added dependency-ordered canonical schema draft | 47 CREATE TABLE names scanned; no duplicates | PARTIAL — 17 domain tables still missing; not executable |
+| R4-001 schema consolidation | Added dependency-ordered canonical schema draft | 45 CREATE TABLE names scanned; no duplicates | PARTIAL — 17 domain tables still missing; not executable |
 | R4-005 projection/transfers | No complete fix in this pass | Not validated | OPEN |
 | R4-006 RBAC | Added 40 exact OpenAPI operationId inventory entries | 40/40 IDs covered; no policy parser; role semantics/wildcard legacy rules remain | PARTIAL — SECURITY REVIEW/TEST PENDING |
 | R4-007 outbox/inbox | Added envelope, lease, heartbeat, failure, DLQ, replay and inbox state columns | Text presence checked; no MySQL/fault tests | PATCHED IN DRAFT — VALIDATION PENDING |
