@@ -38,3 +38,10 @@ Inbox persists consumer_key + event_id unique key, workspace_id, aggregate ident
 Lease protocol: claim and lease mutation in a short transaction with SKIP LOCKED; worker heartbeat extends only its own unexpired lease; expired lease may be reclaimed; publish acknowledgement is idempotent. Every state transition records attempt/failure metadata. DLQ replay reuses event_id and is separately authorized/audited. Financial command events are never silently expired.
 
 The current base SQL table definitions are abbreviated and do not yet persist all fields above. Treat this contract as a required schema change, not evidence that the current DDL implements it. Before G2 closure, update the canonical SQL/ERD and prove duplicate, sequence-gap, lease-expiry, poison-message and replay behaviour with MySQL 8 integration tests.
+
+
+## SQL persistence alignment update
+
+The base schema contract now includes an additive DDL section for the persisted event envelope, producer/correlation metadata, classification, retention, heartbeat, retry/failure, publish and replay audit fields. Inbox rows now support pending/leased/retry/sequence-gap/processed/dead-letter states, leases, retries, failures and consumer effect references. The migration order is: create base outbox/inbox tables, then apply the additive ALTER statements. Do not deploy the ALTER block until the base tables exist and the full schema has been consolidated and tested.
+
+Required runtime transaction remains: consumer effect + inbox PROCESSED marker in one transaction. The processed_at column is nullable until successful processing. Ordered consumers must compare the expected aggregate sequence under a per-aggregate lock; a gap is held, not skipped.
