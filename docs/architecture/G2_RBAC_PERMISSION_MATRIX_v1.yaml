@@ -58,47 +58,47 @@ actions:
     conditions: [active_membership, assigned_business, assigned_branch, state_is_draft, if_match_required]
     audit: true
   - action: records.approve
-    endpoints: ["POST */approve"]
+    endpoints: []
     resource_scope: business_branch_record
     conditions: [active_membership, assigned_business, assigned_branch, state_is_reviewable, actor_not_creator_for_high_risk, threshold_configured]
     audit: true
   - action: records.post
-    endpoints: ["POST */post"]
+    endpoints: []
     resource_scope: business_branch_record
     conditions: [active_membership, assigned_business, assigned_branch, approved_state, idempotency_key_required, if_match_required, server_policy_only]
     audit: true
   - action: records.reverse
-    endpoints: ["POST */reverse"]
+    endpoints: []
     resource_scope: business_branch_record
     conditions: [owner_or_admin, linked_original_posting, reason_required, idempotency_key_required, second_approver_if_threshold_exceeded]
     audit: true
   - action: inventory.adjust_request
-    endpoints: ["POST */inventory-adjustments"]
+    endpoints: []
     resource_scope: business_branch_product
     conditions: [active_membership, assigned_business, assigned_branch, reason_required, evidence_required]
     audit: true
   - action: inventory.adjust
-    endpoints: ["POST */inventory-adjustments/{adjustmentId}/approve", "POST */inventory-adjustments/{adjustmentId}/post"]
+    endpoints: []
     resource_scope: business_branch_product
     conditions: [owner_or_admin_or_authorized_accountant, second_approver_if_variance_threshold_exceeded, idempotency_key_required, no_negative_stock]
     audit: true
   - action: payments.allocate
-    endpoints: ["POST */payments/{paymentId}/allocations"]
+    endpoints: []
     resource_scope: business_financial_record
     conditions: [active_membership, currency_match, allocation_within_payment_and_document_balance, transactional_lock]
     audit: true
   - action: payments.refund_request
-    endpoints: ["POST */payments/{paymentId}/refunds"]
+    endpoints: []
     resource_scope: business_financial_record
     conditions: [active_membership, refund_within_settled_net_amount, reason_required]
     audit: true
   - action: payments.refund_approve
-    endpoints: ["POST */refunds/{refundId}/approve"]
+    endpoints: []
     resource_scope: business_financial_record
     conditions: [owner_or_accountant, actor_not_requester, refund_within_settled_net_amount]
     audit: true
   - action: reports.export
-    endpoints: ["POST */exports"]
+    endpoints: []
     resource_scope: business_branch_report
     conditions: [active_membership, assigned_business, assigned_branch, export_columns_authorized, purpose_logged, export_size_quota]
     audit: true
@@ -144,204 +144,326 @@ unresolved_before_production:
 
 # Exact OpenAPI operation inventory. Generic command grants are deliberately absent:
 # every operation remains denied until its specific role/action policy is approved.
+
+# Executable route policy map: one exact binding per OpenAPI operationId.
 operation_bindings:
   - operation_id: getSanctumCsrfCookie
     method: GET
     path: "/sanctum/csrf-cookie"
-    action: records.read
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.getSanctumCsrfCookie
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: register
     method: POST
     path: "/auth/register"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.register
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: verifyEmail
     method: POST
     path: "/auth/verify-email"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.verifyEmail
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: login
     method: POST
     path: "/auth/login"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.login
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: logout
     method: POST
     path: "/auth/logout"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.logout
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: requestPasswordReset
     method: POST
     path: "/auth/password-reset/request"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.requestPasswordReset
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: completePasswordReset
     method: POST
     path: "/auth/password-reset/complete"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.completePasswordReset
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: refreshMobileSession
     method: POST
     path: "/auth/mobile/refresh"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.refreshMobileSession
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: completeLoginMfaChallenge
     method: POST
     path: "/auth/mfa/challenge"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.completeLoginMfaChallenge
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: beginMfaEnrollment
     method: POST
     path: "/auth/mfa/enrollment"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.beginMfaEnrollment
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: disableMfa
     method: DELETE
     path: "/auth/mfa/enrollment"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.disableMfa
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: confirmMfaEnrollment
     method: POST
     path: "/auth/mfa/enrollment/confirm"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.confirmMfaEnrollment
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: inviteMember
     method: POST
     path: "/workspaces/{workspaceId}/invitations"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: workspace.membership.inviteMember
+    roles: [owner, admin]
+    scope: WORKSPACE
+    conditions: [active_membership_or_authenticated_owner, role_ceiling, audit]
+    default_effect: DENY
   - operation_id: createUploadIntent
     method: POST
     path: "/workspaces/{workspaceId}/uploads"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.createUploadIntent
+    roles: [owner, admin, manager, accountant, inventory_operator]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: completeUpload
     method: POST
     path: "/workspaces/{workspaceId}/uploads/{uploadId}/complete"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.completeUpload
+    roles: [owner, admin, manager, accountant, inventory_operator]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: reviseDocumentReview
     method: PATCH
     path: "/workspaces/{workspaceId}/documents/{documentId}/review"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.reviseDocumentReview
+    roles: [owner, admin, manager, accountant, inventory_operator]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: approveDocumentVersion
     method: POST
     path: "/workspaces/{workspaceId}/documents/{documentId}/approve"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.approveDocumentVersion
+    roles: [owner, admin, accountant]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: postApprovedDocument
     method: POST
     path: "/workspaces/{workspaceId}/documents/{documentId}/post"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.postApprovedDocument
+    roles: [owner, admin, accountant]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: getCommand
     method: GET
     path: "/workspaces/{workspaceId}/commands/{commandId}"
-    action: records.read
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: read.getCommand
+    roles: [owner, admin, manager, accountant, inventory_operator, viewer]
+    scope: WORKSPACE
+    conditions: [active_membership, tenant_scope]
+    default_effect: DENY
   - operation_id: createGoodsReceipt
     method: POST
     path: "/workspaces/{workspaceId}/branches/{branchId}/goods-receipts"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.createGoodsReceipt
+    roles: [owner, admin, manager, accountant, inventory_operator]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: createFulfilment
     method: POST
     path: "/workspaces/{workspaceId}/sales/{saleId}/fulfilments"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: inventory.createFulfilment
+    roles: [owner, admin, manager, inventory_operator]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, branch_allow_list, no_negative_stock, cumulative_fulfilment_lock, idempotency_key, audit]
+    default_effect: DENY
   - operation_id: createPayment
     method: POST
     path: "/workspaces/{workspaceId}/payments"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: finance.createPayment
+    roles: [owner, admin, accountant]
+    scope: BUSINESS_FINANCIAL
+    conditions: [active_membership, currency_match, transactional_balance_check, idempotency_key, audit]
+    default_effect: DENY
   - operation_id: getInsight
     method: GET
     path: "/workspaces/{workspaceId}/insights/{featureKey}"
-    action: records.read
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: insights.read
+    roles: [owner, admin, manager, accountant, viewer]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, feature_entitlement, data_coverage_check]
+    default_effect: DENY
   - operation_id: getUploadStatus
     method: GET
     path: "/workspaces/{workspaceId}/uploads/{uploadId}"
-    action: records.read
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.getUploadStatus
+    roles: [owner, admin, manager, accountant, inventory_operator, viewer]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: abortUpload
     method: DELETE
     path: "/workspaces/{workspaceId}/uploads/{uploadId}"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.abortUpload
+    roles: [owner, admin, manager, accountant, inventory_operator]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: uploadPart
     method: PUT
     path: "/workspaces/{workspaceId}/uploads/{uploadId}/parts/{partNumber}"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.uploadPart
+    roles: [owner, admin, manager, accountant, inventory_operator]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: getGoodsReceipt
     method: GET
     path: "/workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}"
-    action: records.read
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.getGoodsReceipt
+    roles: [owner, admin, manager, accountant, inventory_operator, viewer]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: updateGoodsReceiptDraft
     method: PATCH
     path: "/workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.updateGoodsReceiptDraft
+    roles: [owner, admin, manager, accountant, inventory_operator]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: approveGoodsReceipt
     method: POST
     path: "/workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}/approve"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.approveGoodsReceipt
+    roles: [owner, admin, accountant]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: postGoodsReceipt
     method: POST
     path: "/workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}/post"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.postGoodsReceipt
+    roles: [owner, admin, accountant]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: cancelGoodsReceiptDraft
     method: POST
     path: "/workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}/cancel"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: records.cancelGoodsReceiptDraft
+    roles: [owner, admin, manager, accountant, inventory_operator]
+    scope: BUSINESS_BRANCH
+    conditions: [active_membership, business_and_branch_allow_list, state_and_version_check, idempotency_key_for_commands, audit]
+    default_effect: DENY
   - operation_id: regenerateMfaRecoveryCodes
     method: POST
     path: "/auth/mfa/recovery-codes/regenerate"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.regenerateMfaRecoveryCodes
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: listSessions
     method: GET
     path: "/auth/sessions"
-    action: records.read
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.listSessions
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: revokeOtherSessions
     method: DELETE
     path: "/auth/sessions"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.revokeOtherSessions
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: revokeSession
     method: DELETE
     path: "/auth/sessions/{sessionId}"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.revokeSession
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: requestEmailChange
     method: POST
     path: "/auth/email-change"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.requestEmailChange
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: confirmEmailChange
     method: POST
     path: "/auth/email-change/confirm"
-    action: auth.public
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: auth.confirmEmailChange
+    roles: []
+    scope: PUBLIC
+    conditions: [rate_limit, anti_enumeration_where_applicable]
+    default_effect: DENY
   - operation_id: createWorkspace
     method: POST
     path: "/workspaces"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: workspace.membership.createWorkspace
+    roles: [AUTHENTICATED_USER]
+    scope: WORKSPACE
+    conditions: [active_membership_or_authenticated_owner, role_ceiling, audit]
+    default_effect: DENY
   - operation_id: revokeInvitation
     method: POST
     path: "/workspaces/{workspaceId}/invitations/{invitationId}/revoke"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: workspace.membership.revokeInvitation
+    roles: [owner, admin]
+    scope: WORKSPACE
+    conditions: [active_membership_or_authenticated_owner, role_ceiling, audit]
+    default_effect: DENY
   - operation_id: acceptInvitation
     method: POST
     path: "/workspaces/{workspaceId}/invitations/accept"
-    action: records.command
-    default_effect: DENY_UNTIL_ROLE_GRANT
+    action: workspace.membership.acceptInvitation
+    roles: [owner, admin]
+    scope: WORKSPACE
+    conditions: [active_membership_or_authenticated_owner, role_ceiling, audit]
+    default_effect: DENY
