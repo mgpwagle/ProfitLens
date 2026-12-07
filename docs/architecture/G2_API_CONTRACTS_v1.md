@@ -46,3 +46,7 @@ Products, suppliers and customers: GET/POST/PATCH under /workspaces/{id}. Purcha
 
 ## Required behavior
 Authorization for nested source files, exports and evidence. Same idempotency key/hash returns prior result; same key with altered payload returns conflict. Long jobs return 202 with status resource. Stale version returns 409. Rate limits differ for auth, uploads, exports and general reads. Contract tests cover tenant isolation, idempotency, permission denial, validation and pagination.
+
+
+## G2 remediation — canonical API contract update
+The machine-readable contract is openapi-v1.yaml. It now includes explicit public login security override, auth lifecycle operations, Sanctum CSRF bootstrap, session cookie contract, resumable upload part/status/abort routes, goods-receipt draft/read/approve/post/cancel lifecycle and a CommandAccepted schema for fulfilment. This is a design draft only. Check every operation for request/response/error coverage and run OpenAPI 3.1 parser, linter and generated-client tests before approval.
