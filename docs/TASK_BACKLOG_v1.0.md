@@ -1,0 +1,513 @@
+# ProfitLens — Master Task Backlog
+**Version:** 1.0  
+**Status:** Initial working backlog — proposed, not yet owner-approved  
+**Aligned documents:** `docs/BRD_v1.1.md`, `docs/IMPLEMENTATION_PLAN_v1.1.md`  
+**Repository:** `mgpwagle/ProfitLens`
+
+---
+
+## 1. How to use this backlog
+
+Every feature has a stable ID. Feature tasks use `F1-T001`, `F2-T001` … `F10-T001`. Cross-cutting architecture tasks use `ARCH-Txxx`; platform/foundation tasks use `PLAT-Txxx`; design tasks use `UX-Txxx`; quality/release tasks use `QA-Txxx`.
+
+Do not renumber IDs after work begins. Add new tasks with the next available ID in the relevant group.
+
+### Task status
+- `BACKLOG` — not started.
+- `READY` — dependencies and scope are clear.
+- `IN PROGRESS` — actively being worked on.
+- `BLOCKED` — waiting on a dependency or decision.
+- `REVIEW` — implementation complete, awaiting review.
+- `DONE` — acceptance criteria and evidence verified.
+- `DEFERRED` — deliberately moved out of the current release.
+
+### Priority
+- **P0:** Security, data integrity, architecture or release blocker.
+- **P1:** Required for the first usable release of the relevant phase/feature.
+- **P2:** Valuable enhancement; may follow initial release.
+
+### Definition of done
+A task is complete only when its deliverable exists, acceptance criteria are met, automated/manual tests appropriate to the task pass, documentation is updated, and a commit/PR or review evidence is recorded. A folder or placeholder file alone is not task completion.
+
+---
+
+## 2. Project gates and execution order
+
+| Gate | Scope | Exit condition |
+|---|---|---|
+| G0 — Requirements | BRD, feature definitions, pilot assumptions | Owner approves scope and first pilot business type |
+| G1 — UX prototype | All operational flows, all ten features, plans/locked states, web/mobile | Owner explicitly approves clickable prototype |
+| G2 — Architecture | Architecture pack, ERD, API contracts, security and ledger invariants | Independent architecture/security review accepted |
+| G3 — Platform | Laravel, MySQL, auth, tenancy, audit, Docker and CI | Foundation tests pass; tenant isolation demonstrated |
+| G4 — Ingestion & ledgers | Upload/review and trusted operational records | Validated records post once and reconcile |
+| G5 — Feature releases | F6/F2/F7/F1/F4 then F3/F5/F8 then F9/F10 | Each feature passes its acceptance and evidence tests |
+| G6 — Pilot readiness | Operations, privacy, backup, monitoring, support | Pilot checklist signed off |
+
+**Mandatory sequence:** G1 UX approval precedes production implementation. Architecture design and review can be prepared as a design deliverable, but do not start production application coding before explicit G1 approval. Do not integrate live billing until commercial decisions in BRD §20 are approved.
+
+---
+
+# PART A — PRODUCT, UX AND SHARED FOUNDATION
+
+## 3. Product and decision tasks
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| PROD-T001 | Confirm first pilot vertical and target business profile | P0 | None | Written decision naming initial business type, size and operating workflow | BACKLOG |
+| PROD-T002 | Confirm MVP document formats and sample documents | P1 | PROD-T001 | Approved list of image/PDF/XLSX/CSV and representative sample files | BACKLOG |
+| PROD-T003 | Resolve opening-stock onboarding approach | P0 | PROD-T001 | Documented opening-stock workflow, validation and adjustment audit | BACKLOG |
+| PROD-T004 | Decide tax-inclusive/exclusive display and landed-cost policy | P0 | Architecture cost model | Written calculation policy and examples | BACKLOG |
+| PROD-T005 | Confirm initial languages and localization scope | P2 | PROD-T001 | Language list and formatting rules | BACKLOG |
+| PROD-T006 | Decide staff privacy, consent and role policy | P0 | F5 scope | Approved access/retention rules for staff-level data | BACKLOG |
+| PROD-T007 | Decide complaint channels and retention policy | P1 | F8 scope | Supported sources, retention and access policy | BACKLOG |
+| PROD-T008 | Approve plan names, prices, quotas, grace and cancellation rules | P0 | Commercial review | Signed commercial decision; no prices assumed before approval | BACKLOG |
+| PROD-T009 | Decide payment provider and billing/tax approach | P1 | PROD-T008 | Provider decision and compliance requirements | BACKLOG |
+| PROD-T010 | Maintain product decision log and change control | P1 | None | Every unresolved decision has owner, due date and resolution | BACKLOG |
+
+## 4. UX and clickable prototype tasks (G1)
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| UX-T001 | Review existing desktop/mobile navigation and screen inventory | P0 | Existing P1 prototype | Inventory maps every BRD workflow to a working tab/screen | BACKLOG |
+| UX-T002 | Prototype onboarding and business setup checklist | P1 | UX-T001 | User can complete sample setup flow on web and mobile | BACKLOG |
+| UX-T003 | Prototype upload, batch progress and document detail | P0 | UX-T001 | Image/PDF/spreadsheet sample flows and error states shown | BACKLOG |
+| UX-T004 | Prototype extraction review with source preview and corrections | P0 | UX-T003 | Field confidence, validation errors, correction and approve/reject shown | BACKLOG |
+| UX-T005 | Prototype product, supplier and customer master workflows | P1 | UX-T001 | Add/edit/search and ambiguous matching states represented | BACKLOG |
+| UX-T006 | Prototype purchase, sales, returns and Z-report reconciliation | P0 | UX-T001 | No double count; Z-report is aggregate-only in UX copy and flow | BACKLOG |
+| UX-T007 | Prototype inventory ledger, stock count and adjustments | P0 | UX-T006 | Movement history, reason and audit context shown | BACKLOG |
+| UX-T008 | Prototype expenses, payment, receipt and allocation screens | P0 | UX-T001 | Invoice and payment clearly separated | BACKLOG |
+| UX-T009 | Prototype employee/shift and complaint workflows | P1 | UX-T001 | Privacy-aware staff views and traceable complaint cases shown | BACKLOG |
+| UX-T010 | Prototype all ten intelligence feature workspaces | P0 | UX-T001 | Each feature has overview, filters, evidence drill-down and actions | BACKLOG |
+| UX-T011 | Prototype feature readiness and empty/partial states | P0 | UX-T010 | Available/Partial/Needs setup/Not enough data states are clear | BACKLOG |
+| UX-T012 | Prototype Free Preview/Starter/Growth/Pro/Business access states | P0 | BRD §19 | Included tabs open; locked tabs show feature preview and upgrade path | BACKLOG |
+| UX-T013 | Prototype Plan & Billing page and plan comparison | P1 | UX-T012, PROD-T008 | Sample subscription state switcher; no real payment processing | BACKLOG |
+| UX-T014 | Prototype notifications, approvals, reports, exports and audit | P1 | UX-T001 | Core owner workflows are navigable and understandable | BACKLOG |
+| UX-T015 | Test all navigation and interactive controls on desktop and mobile | P0 | UX-T002–T014 | No dead tabs, console errors or broken primary flows in supported browsers | BACKLOG |
+| UX-T016 | Conduct owner walkthrough and record usability issues | P0 | UX-T015 | Findings prioritized and resolved or accepted | BACKLOG |
+| UX-T017 | Obtain explicit G1 prototype approval | P0 | UX-T016 | Written owner approval recorded before production coding | BACKLOG |
+
+## 5. Shared operational product tasks
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| CORE-T001 | Define business/workspace onboarding and profile fields | P1 | PROD-T001 | Business profile supports selected pilot workflows | BACKLOG |
+| CORE-T002 | Define common data coverage and freshness indicators | P0 | Architecture metrics | Every insight exposes coverage, last update and gaps | BACKLOG |
+| CORE-T003 | Define common source evidence panel and traceability links | P0 | Document model | Metric/alert can navigate to originating source record | BACKLOG |
+| CORE-T004 | Define common alert lifecycle (new/acknowledged/dismissed/resolved) | P1 | UX-T010 | Lifecycle, reason and actor are auditable | BACKLOG |
+| CORE-T005 | Define common export and owner data deletion flows | P0 | Security architecture | Export/deletion works independent of paid feature entitlement | BACKLOG |
+| CORE-T006 | Define common notification preferences and delivery rules | P2 | UX-T014 | User can configure supported notification categories | BACKLOG |
+| CORE-T007 | Define sample/demo data labelling rules | P0 | UX prototype | Sample values never appear as customer-recorded facts | BACKLOG |
+| CORE-T008 | Define tenant-scoped search and filtering conventions | P1 | Architecture | All searches respect workspace authorization | BACKLOG |
+
+---
+
+# PART B — FULL ARCHITECTURE WORK PACKAGE (G2)
+
+Architecture tasks cover the complete system: web, Android, API, data, security, AI/OCR, billing, operations, testing and deployment. Each design deliverable must be reviewed before implementation.
+
+## 6. Architecture governance and system design
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| ARCH-T001 | Create architecture principles and constraints document | P0 | BRD v1.1 | Modular monolith, deterministic ledger, AI boundaries and tenant isolation documented | BACKLOG |
+| ARCH-T002 | Create system context diagram | P0 | ARCH-T001 | Users, web/mobile clients, API, database, object storage, queues and providers shown | BACKLOG |
+| ARCH-T003 | Create container/component architecture diagram | P0 | ARCH-T002 | Laravel modules and external adapters/boundaries documented | BACKLOG |
+| ARCH-T004 | Define module boundaries and dependency rules | P0 | ARCH-T003 | Identity, Documents, Catalogue, Ledgers, Insights, Billing etc. have explicit ownership | BACKLOG |
+| ARCH-T005 | Define end-to-end data flow diagrams | P0 | ARCH-T003 | Upload-to-post and posted-data-to-insight flows documented | BACKLOG |
+| ARCH-T006 | Create architecture decision record (ADR) template and initial ADRs | P1 | ARCH-T001 | Decisions for stack, tenancy, storage, queues and auth recorded | BACKLOG |
+| ARCH-T007 | Define environment topology (local/dev/staging/production) | P1 | ARCH-T003 | Environment separation, secrets and promotion path documented | BACKLOG |
+| ARCH-T008 | Conduct architecture review and close critical findings | P0 | ARCH-T001–T007 | Review report with no unresolved critical design issue | BACKLOG |
+
+## 7. Domain model, ERD and database architecture
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| ARCH-T009 | Define domain glossary and canonical identifiers | P0 | ARCH-T004 | Terms, IDs, currency, quantity and date conventions standardized | BACKLOG |
+| ARCH-T010 | Design conceptual domain model and ERD | P0 | ARCH-T009 | All BRD entities and relationships represented | BACKLOG |
+| ARCH-T011 | Design workspace, user, membership, role and permission schema | P0 | ARCH-T010 | Multi-user membership and workspace isolation supported | BACKLOG |
+| ARCH-T012 | Design document, upload, extraction, review and source-file metadata schema | P0 | ARCH-T010 | Original file, versions, extraction runs and field evidence traceable | BACKLOG |
+| ARCH-T013 | Design product, alias, unit, pack and conversion schema | P0 | ARCH-T010 | Conversion factors require explicit confirmation and audit | BACKLOG |
+| ARCH-T014 | Design supplier, supplier-product and price-history schema | P1 | ARCH-T013 | Supplier comparison retains normalized units and source references | BACKLOG |
+| ARCH-T015 | Design customer and identity-resolution schema | P1 | ARCH-T010 | Stable IDs, aliases and review of ambiguous matches supported | BACKLOG |
+| ARCH-T016 | Design purchase, purchase-line and purchase-return schema | P0 | ARCH-T013, ARCH-T014 | Posted purchase records and reversals are traceable | BACKLOG |
+| ARCH-T017 | Design sale, sale-line and sales-return schema | P0 | ARCH-T013, ARCH-T015 | Item-level sale lines and returns are traceable | BACKLOG |
+| ARCH-T018 | Design inventory movement, stock count and cost-layer/snapshot schema | P0 | ARCH-T016, ARCH-T017 | Immutable movement history and weighted-average cost snapshots supported | BACKLOG |
+| ARCH-T019 | Define ledger invariants and transaction boundaries | P0 | ARCH-T016–T018 | No negative/duplicate posting outside explicit policy; reversals are auditable | BACKLOG |
+| ARCH-T020 | Design expense, category and budget schema | P1 | ARCH-T010 | Expense corrections and duplicate candidates supported | BACKLOG |
+| ARCH-T021 | Design payment, receipt, bank transaction and allocation schema | P0 | ARCH-T010 | Invoice, payment and allocation are distinct entities | BACKLOG |
+| ARCH-T022 | Design employee, shift, task and attribution schema | P1 | ARCH-T010 | Hours, role and attribution provenance explicit | BACKLOG |
+| ARCH-T023 | Design complaint, feedback, tag and resolution schema | P1 | ARCH-T010 | Each classification links to original case | BACKLOG |
+| ARCH-T024 | Design insight, metric snapshot, alert and recommendation schema | P0 | ARCH-T010 | Versioned calculations and source evidence retained | BACKLOG |
+| ARCH-T025 | Design plan, plan-version, feature, entitlement and usage schema | P1 | BRD §19 | Feature access and plan changes are data-driven and auditable | BACKLOG |
+| ARCH-T026 | Design subscription, payment-event, invoice and webhook audit schema | P1 | ARCH-T025, PROD-T008 | Idempotent payment events and subscription lifecycle represented | BACKLOG |
+| ARCH-T027 | Define MySQL indexes, uniqueness, FK and partitioning strategy | P0 | ARCH-T010–T026 | Query patterns and data integrity constraints documented | BACKLOG |
+| ARCH-T028 | Define money, decimal precision, timezone, date and unit conventions | P0 | ARCH-T009 | No float arithmetic for money; currency and timezone policy explicit | BACKLOG |
+| ARCH-T029 | Define migration, seed, rollback and data-versioning strategy | P0 | ARCH-T027 | Repeatable migrations and safe rollback/forward-fix policy documented |
+| ARCH-T030 | Review ERD and schema with independent QA | P0 | ARCH-T010–T029 | Review comments resolved; schema baseline approved | BACKLOG |
+
+## 8. API, client and integration architecture
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| ARCH-T031 | Define REST API conventions and versioning policy | P0 | ARCH-T004 | Naming, pagination, filtering, sorting and versioning documented | BACKLOG |
+| ARCH-T032 | Define standard API response and error envelope | P1 | ARCH-T031 | Validation, auth, conflict, quota and server errors consistent | BACKLOG |
+| ARCH-T033 | Define authentication, token/session and refresh strategy | P0 | ARCH-T011 | Web and Flutter auth lifecycle and revocation documented | BACKLOG |
+| ARCH-T034 | Define authorization policy and server-side entitlement middleware | P0 | ARCH-T011, ARCH-T025 | Workspace role and feature entitlement checked server-side | BACKLOG |
+| ARCH-T035 | Create API endpoint inventory and OpenAPI specification | P0 | ARCH-T031–T034, ERD | Contracts cover all operational and feature modules | BACKLOG |
+| ARCH-T036 | Define upload presign/stream, chunking and file lifecycle API | P0 | ARCH-T012, ARCH-T040 | Large files, retries and secure download supported | BACKLOG |
+| ARCH-T037 | Define asynchronous job status, polling and callback contracts | P1 | ARCH-T041 | Client can display progress, retry and actionable failures | BACKLOG |
+| ARCH-T038 | Define web API client, state and error-handling architecture | P1 | UX approval, ARCH-T035 | Typed client and auth/error patterns documented | BACKLOG |
+| ARCH-T039 | Define Flutter API client, offline/poor-network and local-cache approach | P1 | UX approval, ARCH-T035 | Safe retry and conflict behaviour documented; no client ledger authority | BACKLOG |
+| ARCH-T040 | Design object storage, encryption, signed access and retention | P0 | ARCH-T012 | Private tenant-scoped source file storage and lifecycle defined | BACKLOG |
+| ARCH-T041 | Design queue, worker, retry, idempotency and dead-letter strategy | P0 | ARCH-T012, ARCH-T036 | Jobs safe to retry; failed jobs observable and recoverable | BACKLOG |
+| ARCH-T042 | Define OCR/AI provider adapter interfaces and provider-neutral schemas | P0 | ARCH-T012, ARCH-T041 | Provider can be changed without altering domain logic | BACKLOG |
+| ARCH-T043 | Define payment-provider adapter and verified webhook contract | P1 | ARCH-T026, PROD-T009 | No client redirect alone can grant access | BACKLOG |
+| ARCH-T044 | Define import/export formats and compatibility/version policy | P1 | ARCH-T035 | Templates and exports documented and tenant-safe | BACKLOG |
+| ARCH-T045 | Review API contracts with web, mobile and QA perspectives | P0 | ARCH-T035–T044 | Contract review passed; breaking changes versioned | BACKLOG |
+
+## 9. Security, privacy and compliance architecture
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| ARCH-T046 | Complete threat model and trust-boundary diagram | P0 | ARCH-T002, ARCH-T003 | Threats, abuse cases, mitigations and residual risks recorded | BACKLOG |
+| ARCH-T047 | Define tenant isolation strategy at DB, API, queue, cache and storage layers | P0 | ARCH-T011, ARCH-T040, ARCH-T041 | Cross-tenant access paths explicitly blocked and testable | BACKLOG |
+| ARCH-T048 | Define role-based access matrix for owner, manager, staff and support | P0 | ARCH-T011, PROD-T006 | Sensitive staff/customer data and admin operations least-privileged | BACKLOG |
+| ARCH-T049 | Define encryption, key management and secret rotation | P0 | ARCH-T007, ARCH-T040 | Secrets not committed; key lifecycle and transport encryption documented | BACKLOG |
+| ARCH-T050 | Define audit event taxonomy and tamper-resistance expectations | P0 | ARCH-T019, ARCH-T024 | Corrections, posting, exports, access and plan changes auditable | BACKLOG |
+| ARCH-T051 | Define privacy, consent, retention and deletion policy | P0 | PROD-T006, PROD-T007 | Personal data handling and deletion exceptions documented | BACKLOG |
+| ARCH-T052 | Define secure upload validation and malicious-file handling | P0 | ARCH-T036, ARCH-T040 | MIME/signature, size, parser isolation and malware scanning strategy | BACKLOG |
+| ARCH-T053 | Define AI privacy, prompt-injection and data-exfiltration controls | P0 | ARCH-T042, ARCH-T046 | AI receives minimum authorized context; outputs schema-validated | BACKLOG |
+| ARCH-T054 | Define abuse prevention, rate limits, quotas and usage metering | P1 | ARCH-T025, ARCH-T041 | Per-tenant limits checked before costly work starts | BACKLOG |
+| ARCH-T055 | Conduct independent security/privacy architecture review | P0 | ARCH-T046–T054 | Critical/high findings resolved or formally risk-accepted | BACKLOG |
+
+## 10. Calculation, AI and analytics architecture
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| ARCH-T056 | Define deterministic calculation service boundaries | P0 | ARCH-T004, ARCH-T019 | Money, tax, quantity, COGS and metrics never rely on LLM arithmetic | BACKLOG |
+| ARCH-T057 | Define weighted-average cost and return/reversal calculation policy | P0 | ARCH-T018, ARCH-T028 | Worked examples cover purchases, sales, returns and adjustments | BACKLOG |
+| ARCH-T058 | Define metric registry with formula, version, period and denominator | P0 | ARCH-T024, ARCH-T056 | Each KPI has reproducible formula and testable version | BACKLOG |
+| ARCH-T059 | Define data-readiness/abstention contract for every feature | P0 | ARCH-T058 | Available/Partial/Needs setup/Not enough data rules documented | BACKLOG |
+| ARCH-T060 | Define anomaly/rule engine and evidence generation pattern | P1 | ARCH-T024, ARCH-T056 | Alerts carry rule version, inputs, confidence and source links | BACKLOG |
+| ARCH-T061 | Define AI explanation and grounded retrieval architecture | P1 | ARCH-T042, ARCH-T053, ARCH-T058 | AI explains approved calculations; cannot invent financial values | BACKLOG |
+| ARCH-T062 | Define prompt/version/evaluation and model-provider governance | P1 | ARCH-T061 | Model changes evaluated; logs avoid unnecessary sensitive data | BACKLOG |
+| ARCH-T063 | Define analytics freshness, caching and recomputation strategy | P1 | ARCH-T058, ARCH-T041 | Recalculation is reproducible and stale data visibly labelled | BACKLOG |
+| ARCH-T064 | Define recommendation safety and owner approval boundaries | P0 | ARCH-T060, ARCH-T061 | No purchase/payment/price/staff action occurs autonomously | BACKLOG |
+
+## 11. Reliability, performance and operations architecture
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| ARCH-T065 | Define pilot workload and capacity assumptions | P1 | PROD-T001 | Expected tenants, users, docs/pages, concurrency and growth documented | BACKLOG |
+| ARCH-T066 | Define performance and availability targets | P1 | ARCH-T065 | Measurable API, upload, job and dashboard targets agreed | BACKLOG |
+| ARCH-T067 | Define observability: logs, metrics, traces and alerting | P0 | ARCH-T007, ARCH-T041 | Correlation IDs and tenant-safe diagnostics documented | BACKLOG |
+| ARCH-T068 | Define backup, restore, RPO and RTO strategy | P0 | ARCH-T027, ARCH-T040 | Backup schedule, encryption and restore drill documented | BACKLOG |
+| ARCH-T069 | Define deployment, rollback and database migration release strategy | P0 | ARCH-T007, ARCH-T029 | Safe release and rollback/forward-fix steps documented | BACKLOG |
+| ARCH-T070 | Define disaster recovery and incident response runbooks | P1 | ARCH-T067, ARCH-T068 | Owners, escalation and recovery steps documented | BACKLOG |
+| ARCH-T071 | Define cost budgets and usage telemetry for OCR/AI/storage | P1 | ARCH-T042, ARCH-T054, ARCH-T065 | Cost per tenant/document/feature can be measured and bounded | BACKLOG |
+| ARCH-T072 | Define accessibility, browser and Android device support matrix | P1 | UX approval, ARCH-T065 | Supported clients and accessibility checks documented | BACKLOG |
+| ARCH-T073 | Produce architecture pack and obtain G2 approval | P0 | ARCH-T001–T072 | Diagrams, ERD, API, security, ops and review sign-offs complete | BACKLOG |
+
+---
+
+# PART C — PLATFORM AND SHARED ENGINEERING
+
+## 12. Platform foundation tasks (P3)
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| PLAT-T001 | Initialize Laravel API application in `services/api` | P0 | G1, G2 | PHP 8.3+, Laravel app boots with health endpoint | BACKLOG |
+| PLAT-T002 | Configure MySQL 8 connection and migration workflow | P0 | PLAT-T001, ARCH-T029 | Fresh database migrates cleanly from empty state | BACKLOG |
+| PLAT-T003 | Add Docker Compose local development stack | P1 | ARCH-T007 | API, MySQL and worker start with documented commands | BACKLOG |
+| PLAT-T004 | Initialize React + Vite web app in `apps/web` | P1 | G1, G2 | Web app builds and connects to API health endpoint | BACKLOG |
+| PLAT-T005 | Initialize Flutter app in `apps/mobile` | P1 | G1, G2 | Android debug build runs on supported emulator/device | BACKLOG |
+| PLAT-T006 | Implement authentication and session revocation | P0 | PLAT-T001, ARCH-T033 | Login/logout/token expiry and revocation tests pass | BACKLOG |
+| PLAT-T007 | Implement workspace membership, roles and tenant scoping | P0 | PLAT-T002, ARCH-T047 | Cross-tenant API and query tests pass | BACKLOG |
+| PLAT-T008 | Implement audit event foundation | P0 | PLAT-T002, ARCH-T050 | Critical mutations create attributable audit events | BACKLOG |
+| PLAT-T009 | Implement API conventions, validation and error envelope | P1 | ARCH-T032, PLAT-T001 | Contract tests verify consistent responses | BACKLOG |
+| PLAT-T010 | Implement feature entitlement service with mock plan provider | P1 | ARCH-T025, ARCH-T034 | Entitled/locked access enforced in API; no live billing | BACKLOG |
+| PLAT-T011 | Set up CI for lint, static analysis, tests and builds | P1 | PLAT-T001, PLAT-T004, PLAT-T005 | Pull requests run required quality checks | BACKLOG |
+| PLAT-T012 | Implement secure object storage adapter | P0 | ARCH-T040 | Files private by default and tenant authorization enforced | BACKLOG |
+| PLAT-T013 | Implement queue worker, retry and failed-job monitoring | P0 | ARCH-T041 | Retry is safe and failed jobs visible to operators | BACKLOG |
+| PLAT-T014 | Implement shared web/mobile API clients and auth handling | P1 | PLAT-T004, PLAT-T005, ARCH-T038, ARCH-T039 | Both clients use documented API contracts | BACKLOG |
+
+## 13. Document ingestion and review tasks (P4)
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| ING-T001 | Implement upload API and file metadata lifecycle | P0 | PLAT-T012, PLAT-T007 | Supported files upload with tenant and ownership checks | BACKLOG |
+| ING-T002 | Implement image/PDF/spreadsheet validation and safe parsing | P0 | ING-T001 | Invalid, oversized and malformed files rejected safely | BACKLOG |
+| ING-T003 | Implement duplicate document fingerprinting | P0 | ING-T001 | Re-upload does not create duplicate posted records | BACKLOG |
+| ING-T004 | Implement OCR/extraction provider adapter | P1 | ARCH-T042, PLAT-T013 | Provider output maps to provider-neutral extraction schema | BACKLOG |
+| ING-T005 | Implement field confidence and source-coordinate references | P1 | ING-T004 | Extracted values link to source page/region when available | BACKLOG |
+| ING-T006 | Implement deterministic totals, tax and arithmetic validation | P0 | ING-T004, ARCH-T056 | Mismatched totals are flagged, never silently accepted | BACKLOG |
+| ING-T007 | Implement review/correction queue and approval workflow | P0 | ING-T005, ING-T006 | Owner can correct fields and approve/reject with audit trail | BACKLOG |
+| ING-T008 | Implement idempotent posting orchestration | P0 | ING-T007, ledger schema | Repeated approve/retry cannot post twice | BACKLOG |
+| ING-T009 | Test multi-page, low-quality, duplicate and malformed document cases | P0 | ING-T001–T008 | Test evidence covers supported file classes and failure cases | BACKLOG |
+
+## 14. Trusted operational ledger tasks (P5)
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| LED-T001 | Implement product catalogue, aliases and unit master | P0 | PLAT-T002, ING-T007 | Ambiguous product matches require confirmation | BACKLOG |
+| LED-T002 | Implement confirmed pack/unit conversion service | P0 | LED-T001 | No silent conversion without confirmed factor | BACKLOG |
+| LED-T003 | Implement supplier master and supplier-product mapping | P1 | LED-T001 | Supplier product links are reviewable and auditable | BACKLOG |
+| LED-T004 | Implement customer master and stable identity review | P1 | PLAT-T002 | Ambiguous identities are not auto-merged | BACKLOG |
+| LED-T005 | Implement purchase and purchase-line posting | P0 | LED-T001–T003, ING-T008 | Posted purchase increases stock once with source link | BACKLOG |
+| LED-T006 | Implement purchase returns and reversals | P1 | LED-T005 | Return reverses appropriate quantity/cost with audit trail | BACKLOG |
+| LED-T007 | Implement itemised sales and sales-line posting | P0 | LED-T001, LED-T004, ING-T008 | Posted sale reduces stock once | BACKLOG |
+| LED-T008 | Implement sales returns | P1 | LED-T007 | Return movement and cost treatment are reproducible | BACKLOG |
+| LED-T009 | Implement inventory movement ledger | P0 | LED-T005–T008 | Opening, purchase, sale, return, damage and adjustment movements traceable | BACKLOG |
+| LED-T010 | Implement stock count and controlled adjustments | P1 | LED-T009 | Count variance requires reason and audit event | BACKLOG |
+| LED-T011 | Implement weighted-average cost snapshots | P0 | LED-T009, ARCH-T057 | COGS reproducible from posted movement history | BACKLOG |
+| LED-T012 | Implement expense records, categories and budgets | P1 | ING-T008 | Expense records and corrections auditable | BACKLOG |
+| LED-T013 | Implement daily Z-report aggregate reconciliation | P0 | LED-T007 | Z totals reconcile; never create item-level stock movements | BACKLOG |
+| LED-T014 | Implement explicit receipts, payments and bank/cashbook imports | P0 | ARCH-T021 | Invoice does not create a cash transaction | BACKLOG |
+| LED-T015 | Implement payment allocation and reconciliation review | P0 | LED-T014 | Partial/multiple allocations reconcile without duplicate cash totals | BACKLOG |
+| LED-T016 | Implement employee, shift and task records with access control | P1 | PLAT-T007, ARCH-T022 | Attribution is explicit; role restrictions tested | BACKLOG |
+| LED-T017 | Implement complaint/feedback intake and resolution records | P1 | PLAT-T007, ARCH-T023 | Each case has source, status, owner and audit history | BACKLOG |
+| LED-T018 | Run ledger invariants, reversals, concurrency and reconciliation QA | P0 | LED-T001–T017 | Golden datasets and concurrency tests pass | BACKLOG |
+
+---
+
+# PART D — TEN FEATURE WORK PACKAGES
+
+## 15. F1 — AI Profit Leakage Detector
+
+**Feature key:** `profit_leakage`  
+**Minimum proposed plan:** Growth  
+**Dependencies:** Posted sales, reliable cost, discounts/returns; stock adjustments for stock discrepancy analysis.  
+**Planned phase:** P6
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| F1-T001 | Finalize leakage taxonomy and supported alert types | P1 | ARCH-T058 | Margin erosion, cost increase, discount, returns, wastage and stock variance defined | BACKLOG |
+| F1-T002 | Define eligibility and data coverage rules per alert type | P0 | F1-T001, ARCH-T059 | Unsupported alerts suppressed or explicitly qualified | BACKLOG |
+| F1-T003 | Implement product/category margin deterioration rules | P1 | LED-T011, LED-T007 | Period comparison reconciles to ledger data | BACKLOG |
+| F1-T004 | Implement supplier cost increase and selling-price mismatch rules | P1 | LED-T005, LED-T007 | Alert links affected products and source invoices | BACKLOG |
+| F1-T005 | Implement discount, returns, wastage and adjustment anomaly rules | P1 | LED-T006, LED-T008, LED-T010, LED-T012 | Each alert distinguishes recorded fact from anomaly | BACKLOG |
+| F1-T006 | Rank alerts by impact, urgency and confidence | P1 | F1-T003–T005 | Ranking formula is documented and deterministic | BACKLOG |
+| F1-T007 | Build leakage dashboard, filters and evidence drill-down | P1 | UX-T010, F1-T006 | Owner can inspect calculation and source documents | BACKLOG |
+| F1-T008 | Implement acknowledge, dismiss-with-reason and resolve workflow | P1 | CORE-T004 | Status changes are auditable | BACKLOG |
+| F1-T009 | Test false-positive, missing-cost and incomplete-stock scenarios | P0 | F1-T002–T008 | No anomaly is labelled as proof of theft/fraud or unsupported loss | BACKLOG |
+
+## 16. F2 — Supplier Price Intelligence
+
+**Feature key:** `supplier_intelligence`  
+**Minimum proposed plan:** Starter  
+**Dependencies:** Posted purchase lines, supplier identity, confirmed product and normalized units.  
+**Planned phase:** P6
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| F2-T001 | Define comparable price basis (unit, pack, tax, discount, freight) | P0 | PROD-T004, LED-T002 | Normalization policy and examples approved | BACKLOG |
+| F2-T002 | Build supplier-product purchase price history | P1 | LED-T005 | History includes quantity, date and source invoice | BACKLOG |
+| F2-T003 | Implement normalized supplier price comparison | P0 | F2-T001, F2-T002 | Only confirmed comparable products/units are ranked | BACKLOG |
+| F2-T004 | Detect supplier price changes and outliers | P1 | F2-T002 | Percentage and absolute movement are reproducible | BACKLOG |
+| F2-T005 | Build supplier comparison dashboard and trend views | P1 | F2-T003, F2-T004 | Owner can filter by product, supplier and period | BACKLOG |
+| F2-T006 | Add supplier notes, review and follow-up status | P2 | F2-T005 | Notes and status changes are auditable | BACKLOG |
+| F2-T007 | Test pack-size, tax, discount and product-matching edge cases | P0 | F2-T001–T006 | Non-comparable lines are clearly excluded, not falsely ranked | BACKLOG |
+
+## 17. F3 — Customer Retention Analysis
+
+**Feature key:** `customer_retention`  
+**Minimum proposed plan:** Growth  
+**Dependencies:** Itemised sales, returns and stable customer IDs.  
+**Planned phase:** P7
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| F3-T001 | Define active, new, repeat and lapsed customer metrics | P1 | ARCH-T058 | Metric windows, thresholds and denominators documented | BACKLOG |
+| F3-T002 | Define stable customer identity and anonymous-sale treatment | P0 | LED-T004, LED-T007 | Anonymous bills excluded from customer-level retention | BACKLOG |
+| F3-T003 | Implement recency, frequency and repeat-purchase metrics | P1 | F3-T001, F3-T002 | Metrics reproduce from eligible posted sales | BACKLOG |
+| F3-T004 | Implement cohort and retention trend analysis | P2 | F3-T003 | Cohorts use explicit period and stable identity | BACKLOG |
+| F3-T005 | Build retention dashboard and authorized customer drill-down | P1 | F3-T003, ARCH-T048 | Access is permission-checked and privacy-aware | BACKLOG |
+| F3-T006 | Implement customer inactivity/change alerts | P2 | F3-T003 | Alerts show period, evidence and data coverage | BACKLOG |
+| F3-T007 | Test anonymous bills, duplicate identities, returns and sparse history | P0 | F3-T001–T006 | No identity is inferred from weak name/phone similarity | BACKLOG |
+
+## 18. F4 — Cash-Flow Analysis
+
+**Feature key:** `cash_flow`  
+**Minimum proposed plan:** Growth  
+**Dependencies:** Explicit receipts/payments/bank transactions, allocations and opening balances where needed.  
+**Planned phase:** P6
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| F4-T001 | Define cash/bank account, cash movement and balance rules | P0 | LED-T014, ARCH-T021 | Opening balance and transaction semantics documented | BACKLOG |
+| F4-T002 | Define receivable/payable ageing eligibility and completeness rules | P1 | LED-T015 | Incomplete due-date/payment coverage is disclosed | BACKLOG |
+| F4-T003 | Implement actual inflow/outflow summaries | P0 | LED-T014, LED-T015 | Totals derive only from explicit cash/bank records | BACKLOG |
+| F4-T004 | Implement receivable/payable ageing views | P1 | F4-T002 | Partial allocations and overdue logic tested | BACKLOG |
+| F4-T005 | Implement short-term cash outlook with labelled assumptions | P2 | F4-T003, F4-T004 | Forecast is separate from actuals and assumptions visible | BACKLOG |
+| F4-T006 | Build cash-flow dashboard and reconciliation drill-down | P1 | F4-T003–T005 | Every amount links to transaction/source | BACKLOG |
+| F4-T007 | Test invoice-only, partial payment, duplicate bank line and unmatched cases | P0 | F4-T001–T006 | Invoice-only data never fabricates cash inflow/outflow | BACKLOG |
+
+## 19. F5 — Employee Productivity Analysis
+
+**Feature key:** `employee_productivity`  
+**Minimum proposed plan:** Business  
+**Dependencies:** Explicit staff IDs, roles, shifts/hours, task or attributed sales records and approved access.  
+**Planned phase:** P7
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| F5-T001 | Define approved productivity measures by role and task | P0 | PROD-T006, LED-T016 | Transparent measures and excluded interpretations documented | BACKLOG |
+| F5-T002 | Define consent, access, retention and employee visibility policy | P0 | PROD-T006, ARCH-T051 | Policy approved before individual-level feature release | BACKLOG |
+| F5-T003 | Implement normalized hours, attendance and task metrics | P1 | LED-T016 | Denominator, role and shift context shown | BACKLOG |
+| F5-T004 | Implement attributed sales/service metrics where reliable | P1 | LED-T016, LED-T007 | Anonymous transactions are not assigned to employees | BACKLOG |
+| F5-T005 | Build team/role-first productivity dashboard | P1 | F5-T003, F5-T004 | Team/role views precede individual drill-down | BACKLOG |
+| F5-T006 | Enforce manager/owner permissions and sensitive data masking | P0 | ARCH-T048 | Unauthorized roles cannot access individual-level reports | BACKLOG |
+| F5-T007 | Test missing shifts, unequal hours, role differences and attribution gaps | P0 | F5-T001–T006 | No opaque AI score or unsupported staff ranking is shown | BACKLOG |
+
+## 20. F6 — Product Profitability Analysis
+
+**Feature key:** `product_profitability`  
+**Minimum proposed plan:** Starter  
+**Dependencies:** Itemised posted sales, returns and reliable COGS.  
+**Planned phase:** P6 — first feature release
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| F6-T001 | Define gross sales, net sales, COGS, gross profit and margin formulas | P0 | ARCH-T056–T058 | Formula specification covers discounts, taxes and returns | BACKLOG |
+| F6-T002 | Define minimum cost-coverage threshold and display labels | P0 | ARCH-T059 | Known/estimated/unavailable COGS clearly distinguished | BACKLOG |
+| F6-T003 | Implement product/category profitability calculations | P0 | LED-T007, LED-T008, LED-T011 | Totals reconcile to posted sales and cost snapshots | BACKLOG |
+| F6-T004 | Implement period trends and contribution ranking | P1 | F6-T003 | Filters and rankings use consistent periods/denominators | BACKLOG |
+| F6-T005 | Build profitability dashboard and source drill-down | P1 | F6-T003, F6-T004 | Product, category and transaction evidence accessible | BACKLOG |
+| F6-T006 | Implement cost coverage and missing-data warnings | P0 | F6-T002, F6-T005 | Inadequate cost coverage suppresses misleading profit output | BACKLOG |
+| F6-T007 | Test returns, discounts, tax policy, zero/negative margin and cost changes | P0 | F6-T001–T006 | Gross profit is never mislabeled as net profit | BACKLOG |
+
+## 21. F7 — Expense Leak Detector
+
+**Feature key:** `expense_leak`  
+**Minimum proposed plan:** Starter basic; Growth advanced  
+**Dependencies:** Posted expenses with vendor, category, date and amount.  
+**Planned phase:** P6
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| F7-T001 | Define expense categories and owner correction workflow | P1 | LED-T012 | Category mapping can be reviewed and corrected | BACKLOG |
+| F7-T002 | Implement possible duplicate expense detection | P0 | LED-T012, ING-T003 | Candidate duplicates require owner review; no auto-deletion | BACKLOG |
+| F7-T003 | Implement vendor/category spend-spike rules | P1 | LED-T012, ARCH-T060 | Comparable periods and minimum data volume enforced | BACKLOG |
+| F7-T004 | Implement recurring expense change detection | P2 | F7-T001, F7-T003 | Frequency/amount change shown with evidence | BACKLOG |
+| F7-T005 | Build expense insights dashboard and evidence drill-down | P1 | F7-T002–T004 | Owner can inspect source records and acknowledge alerts | BACKLOG |
+| F7-T006 | Implement Starter basic vs Growth advanced entitlement behaviour | P1 | PLAT-T010, BRD §19 | API and UI enforce agreed feature depth, not just tab visibility | BACKLOG |
+| F7-T007 | Test false duplicate, seasonal spend, category correction and missing history | P0 | F7-T001–T006 | Flags are advisory and never assert fraud | BACKLOG |
+
+## 22. F8 — Customer Complaint Analysis
+
+**Feature key:** `complaint_analysis`  
+**Minimum proposed plan:** Business  
+**Dependencies:** Entered/imported complaint or feedback records with source and status.  
+**Planned phase:** P7
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| F8-T001 | Define complaint channels, categories, severity and resolution states | P1 | PROD-T007, LED-T017 | Taxonomy and lifecycle approved | BACKLOG |
+| F8-T002 | Implement complaint classification adapter and confidence thresholds | P1 | ARCH-T042, LED-T017 | Low-confidence classification goes to human review | BACKLOG |
+| F8-T003 | Implement recurring theme and trend analysis | P1 | F8-T001, F8-T002 | Themes trace to original cases and time window | BACKLOG |
+| F8-T004 | Implement resolution-time and status metrics | P1 | LED-T017 | Metrics use recorded timestamps and disclosed denominator | BACKLOG |
+| F8-T005 | Build complaint dashboard, case drill-down and resolution workflow | P1 | F8-T003, F8-T004 | Owner can inspect, correct and resolve cases | BACKLOG |
+| F8-T006 | Implement sensitive-text access and retention controls | P0 | ARCH-T048, ARCH-T051 | Authorized roles only; retention policy enforced | BACKLOG |
+| F8-T007 | Test duplicates, sarcasm/ambiguity, missing source and low-confidence cases | P0 | F8-T001–T006 | No unsupported sentiment or root-cause claim | BACKLOG |
+
+## 23. F9 — Smart Purchasing Assistant
+
+**Feature key:** `smart_purchasing`  
+**Minimum proposed plan:** Growth  
+**Dependencies:** Reliable stock ledger, itemised sales velocity, inbound quantities, lead time, MOQ/pack constraints and safety stock.  
+**Planned phase:** P8
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| F9-T001 | Define reorder inputs and business-configurable parameters | P0 | LED-T009, PROD-T001 | Lead time, review period, safety stock and MOQ rules specified | BACKLOG |
+| F9-T002 | Implement item-level demand/velocity calculation | P0 | LED-T007, LED-T009 | Aggregate Z reports are not used for item-level velocity | BACKLOG |
+| F9-T003 | Implement available stock and inbound quantity calculation | P0 | LED-T005, LED-T009 | Reserved/ordered/in-transit semantics documented and tested | BACKLOG |
+| F9-T004 | Implement reorder point and suggested quantity rules | P1 | F9-T001–T003 | Formula is deterministic and assumptions visible | BACKLOG |
+| F9-T005 | Incorporate supplier lead time, MOQ and confirmed pack constraints | P1 | LED-T002, LED-T003, F2 | Suggestions respect confirmed order constraints | BACKLOG |
+| F9-T006 | Build purchase recommendation list with evidence and confidence | P1 | F9-T004, F9-T005 | Each suggestion shows calculation and data freshness | BACKLOG |
+| F9-T007 | Implement approve/edit/defer/dismiss owner workflow | P1 | F9-T006 | No purchase order or external order is sent automatically | BACKLOG |
+| F9-T008 | Test stockouts, sparse sales, stale stock count, seasonality and missing lead time | P0 | F9-T001–T007 | Assistant abstains or qualifies recommendation when inputs are weak | BACKLOG |
+
+## 24. F10 — AI Business Decision Assistant
+
+**Feature key:** `decision_assistant`  
+**Minimum proposed plan:** Growth limited; Pro full  
+**Dependencies:** Authorized, current and evidence-linked outputs from F1–F9 and source records.  
+**Planned phase:** P8
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| F10-T001 | Define supported business questions and explicit out-of-scope actions | P0 | ARCH-T061, ARCH-T064 | Assistant scope and prohibited actions documented | BACKLOG |
+| F10-T002 | Implement permission-aware retrieval over approved business data | P0 | ARCH-T047, ARCH-T053, ARCH-T061 | Retrieval cannot cross workspace or role boundary | BACKLOG |
+| F10-T003 | Implement grounded answer format with source citations/evidence | P0 | F10-T002, CORE-T003 | Material claims link to source metrics/records | BACKLOG |
+| F10-T004 | Implement missing-data detection and abstention responses | P0 | ARCH-T059, F10-T003 | No answer invented when evidence is insufficient | BACKLOG |
+| F10-T005 | Implement action suggestions with owner confirmation only | P0 | ARCH-T064 | No autonomous purchases, payments, price or staff changes | BACKLOG |
+| F10-T006 | Build assistant UI, conversation history and evidence panel | P1 | UX-T010, F10-T003 | Owner can inspect evidence and report a bad answer | BACKLOG |
+| F10-T007 | Enforce Growth limited vs Pro full entitlement and usage limits | P1 | PLAT-T010, BRD §19 | Feature access and quotas enforced server-side | BACKLOG |
+| F10-T008 | Test prompt injection, stale data, conflicting signals and data exfiltration | P0 | F10-T001–T007 | Unauthorized data is never exposed; unsafe questions are declined | BACKLOG |
+
+---
+
+# PART E — SUBSCRIPTIONS, QUALITY AND RELEASE
+
+## 25. Subscription and billing tasks
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| BILL-T001 | Finalize feature-to-plan entitlement matrix | P0 | PROD-T008 | All ten feature keys and tier levels approved | BACKLOG |
+| BILL-T002 | Implement plan catalogue and versioned entitlement configuration | P1 | ARCH-T025, PLAT-T010 | Plan changes do not require code edits across features | BACKLOG |
+| BILL-T003 | Implement subscription lifecycle state machine | P1 | ARCH-T026 | Trial/active/past_due/grace/cancelled/expired/suspended tested | BACKLOG |
+| BILL-T004 | Implement usage event metering and quota checks | P1 | ARCH-T054 | Quota checked before OCR/AI processing | BACKLOG |
+| BILL-T005 | Implement Plan & Billing account UI | P1 | UX-T013, BILL-T002 | Current plan, usage and feature access visible | BACKLOG |
+| BILL-T006 | Integrate selected payment provider behind adapter | P1 | PROD-T009, BILL-T003 | Only verified provider events update subscription | BACKLOG |
+| BILL-T007 | Implement webhook signature verification and idempotency | P0 | BILL-T006 | Replayed/invalid events cannot duplicate or grant access | BACKLOG |
+| BILL-T008 | Implement downgrade, expiry, grace and data-preservation rules | P0 | PROD-T008, BILL-T003 | Historical records retained; locked features follow approved policy | BACKLOG |
+| BILL-T009 | Implement audited support overrides | P1 | ARCH-T050 | Override has actor, reason, scope and expiry | BACKLOG |
+| BILL-T010 | Test plan upgrades, failed payment, cancellation, expiry and export | P0 | BILL-T001–T009 | Entitlements correct; customer export remains available | BACKLOG |
+
+## 26. Cross-feature QA and engineering quality
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| QA-T001 | Create test strategy and traceability matrix from BRD to tasks | P0 | BRD v1.1, backlog | Every requirement maps to test coverage | BACKLOG |
+| QA-T002 | Create deterministic financial and inventory golden datasets | P0 | ARCH-T056, ARCH-T057 | Expected results independently calculated and reviewed | BACKLOG |
+| QA-T003 | Create tenant isolation and authorization test suite | P0 | PLAT-T007 | Cross-tenant and role-bypass tests pass | BACKLOG |
+| QA-T004 | Create upload security, duplicate and parser test suite | P0 | ING-T001–T009 | Malformed and hostile file cases safely handled | BACKLOG |
+| QA-T005 | Create API contract and backward-compatibility tests | P1 | ARCH-T035, PLAT-T009 | Clients and API remain contract-compatible | BACKLOG |
+| QA-T006 | Create web responsive, accessibility and browser test suite | P1 | PLAT-T004 | Supported browser and viewport matrix passes | BACKLOG |
+| QA-T007 | Create Flutter device, permissions and network test suite | P1 | PLAT-T005 | Supported Android devices and poor-network flows pass | BACKLOG |
+| QA-T008 | Create feature data-readiness and abstention test suite | P0 | F1–F10 | Every feature handles missing/partial inputs correctly | BACKLOG |
+| QA-T009 | Create AI evaluation and prompt-injection regression suite | P0 | ARCH-T061, F8, F10 | Grounding, privacy and refusal tests pass | BACKLOG |
+| QA-T010 | Create load, queue retry and concurrency test suite | P1 | ARCH-T065–T067 | Agreed pilot targets met without duplicate posting | BACKLOG |
+| QA-T011 | Conduct backup restore and disaster recovery drill | P0 | ARCH-T068, ARCH-T070 | Recovery evidence meets approved RPO/RTO | BACKLOG |
+| QA-T012 | Conduct independent security test before pilot | P0 | ARCH-T055, PLAT-T001–T014 | Critical/high issues resolved or formally accepted | BACKLOG |
+| QA-T013 | Create release checklist, rollback plan and support runbook | P1 | ARCH-T069, ARCH-T070 | Release owner can execute and recover deployment | BACKLOG |
+| QA-T014 | Complete pilot readiness review | P0 | QA-T001–T013 | G6 checklist signed; no open critical blocker | BACKLOG |
+
+## 27. Initial recommended delivery order
+
+1. **Complete G1 UX:** UX-T001 through UX-T017. Continue refining the clickable prototype; obtain explicit approval.
+2. **Complete G2 architecture:** ARCH-T001 through ARCH-T073. Prioritize system context, ERD, ledger invariants, API contracts, tenancy/security and independent review.
+3. **Platform foundation:** PLAT-T001 through PLAT-T014.
+4. **Ingestion:** ING-T001 through ING-T009.
+5. **Operational records/ledgers:** LED-T001 through LED-T018.
+6. **First intelligence release:** F6 → F2 → F7 → F1 → F4.
+7. **Second intelligence release:** F3 → F5 → F8.
+8. **Recommendation release:** F9 → F10.
+9. **Subscriptions:** prototype entitlements early; live billing only after commercial approval and platform readiness.
+10. **Hardening and pilot:** QA-T001 through QA-T014.
+
+## 28. Rules for updating task status
+
+- Update the task row in this file when work starts, is blocked, enters review or is completed.
+- For completed engineering tasks, add a commit/PR link or test evidence in a follow-up **Evidence** column.
+- Do not mark a task DONE merely because code was generated; run the acceptance checks.
+- Record blockers and decisions in the decision log under `docs/decisions/`.
+- Keep this file as the single master backlog; feature-specific task files may be added later only if this master file links to them.
+- Re-estimate priorities after the pilot vertical and commercial decisions are confirmed.
+
+---
+
+## 29. Current baseline status
+
+All tasks in this initial backlog start as **BACKLOG**. Existing BRD, implementation plan, folder scaffold and P1 prototype are reference assets; they do not automatically complete the tasks above. The project is currently in design/prototype review. No production application, live billing or production database is claimed by this task list.
