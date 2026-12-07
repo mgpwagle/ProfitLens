@@ -31,3 +31,7 @@ Invoice != payment; aggregate Z reports do not create item-level stock movements
 
 ## Review evidence
 See [100-persona prototype review](../reviews/PROTOTYPE_100_AGENT_REVIEW_v1.md). The panel is synthetic scenario simulation, not real customer research. Browser/device testing and product-owner approval are still pending.
+
+
+## G1 workflow iteration
+The prototype now includes local demo interactions for guided setup, file selection, invoice-field review, spreadsheet column mapping, inventory movement preview, table filtering and evidence details. These controls do not connect to a backend or post records. See [G1 execution status](../G1_EXECUTION_STATUS.md) for limitations and remaining gate criteria.
