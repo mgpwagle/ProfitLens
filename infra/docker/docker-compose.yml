@@ -27,9 +27,10 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "php", "artisan", "migrate:status", "--no-interaction"]
-      interval: 30s
+      start_period: 45s
+      interval: 10s
       timeout: 10s
-      retries: 3
+      retries: 6
     restart: unless-stopped
 
   worker:
