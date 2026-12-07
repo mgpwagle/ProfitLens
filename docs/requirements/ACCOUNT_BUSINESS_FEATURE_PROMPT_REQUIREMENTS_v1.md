@@ -62,3 +62,7 @@ Addresses support registered, office, store, warehouse, billing and shipping. Co
 
 ## 8. Delivery and migration notes
 The accompanying `G2_ACCOUNT_BUSINESS_FEATURE_PROMPT_EXTENSION_v4.sql` is an additive schema design draft that follows the current CHAR(36) ID convention. It assumes the existing canonical base tables are present. Before use, reconcile its FK targets with the exact canonical schema, test on MySQL 8.0.16+, create staged encryption backfill for existing email, seed F1–F10/shared features and plans, and implement Laravel authorization/runtime services. It is not a production migration and does not claim auth, billing, email, notifications, or prompt execution are implemented.
+
+
+### Business-level plan mapping clarification
+`business_plan_assignments` is included in schema extension v4. Plan resolution is: active business-specific assignment → active workspace default assignment → no entitlement (deny). Feature grants are then evaluated for each user + business using role, business override and data-readiness. This makes the plan-to-business relationship explicit while retaining a convenient workspace default.
