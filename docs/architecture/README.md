@@ -1,3 +1,5 @@
+> **Current status — 7 December 2026:** G2 approved by the product owner; G3 authorized. The design baseline is accepted for controlled implementation. Remaining technical validation and independent human architecture/security/accounting reviews are carried forward as tracked risks and remain release gates. The canonical SQL draft is not a deployable migration.
+
 # ProfitLens Architecture Pack
 
 G2 status: DESIGN PACK PREPARED — CONDITIONAL REVIEW. Owner approval and independent human specialist reviews remain outstanding. No production code or migrations are authorized.
