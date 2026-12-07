@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuthSession;
+use App\Models\User;
+use App\Services\AuditLogger;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class AuthController extends Controller
+{
+    public function register(Request $request, AuditLogger $audit)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email:rfc', 'max:254'],
+            'display_name' => ['required', 'string', 'max:120'],
+            'password' => ['required', 'string', 'min:12', 'max:200'],
+        ]);
+        $email = mb_strtolower(trim($data['email']));
+
+        if (User::query()->where('email_normalized', $email)->exists()) {
+            throw ValidationException::withMessages(['email' => ['Unable to create account with these details.']]);
+        }
+
+        $user = DB::transaction(function () use ($data, $email, $audit) {
+            $user = User::query()->create([
+                'id' => (string) Str::uuid(),
+                'email_normalized' => $email,
+                'display_name' => trim($data['display_name']),
+                'password_hash' => Hash::make($data['password']),
+                'status' => 'ACTIVE',
+            ]);
+            $audit->record('IDENTITY_REGISTERED', null, $user->id);
+            return $user;
+        });
+
+        return response()->json(['data' => ['user' => ['id' => $user->id, 'email' => $user->email_normalized, 'display_name' => $user->display_name]]], 201);
+    }
+
+    public function login(Request $request, AuditLogger $audit)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email:rfc', 'max:254'],
+            'password' => ['required', 'string', 'max:200'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+        $user = User::query()->where('email_normalized', mb_strtolower(trim($data['email'])))->first();
+
+        if (! $user || $user->status !== 'ACTIVE' || ! Hash::check($data['password'], $user->password_hash)) {
+            throw ValidationException::withMessages(['credentials' => ['The supplied credentials are invalid.']]);
+        }
+
+        $plain = Str::random(64);
+        $session = DB::transaction(function () use ($user, $plain, $data, $request, $audit) {
+            $session = AuthSession::query()->create([
+                'id' => (string) Str::uuid(),
+                'user_id' => $user->id,
+                'token_hash' => hash('sha256', $plain),
+                'device_name' => $data['device_name'] ?? 'unknown',
+                'ip_hash' => hash_hmac('sha256', (string) $request->ip(), (string) config('app.key')),
+                'expires_at' => now()->addDays(30),
+                'created_at' => now(),
+                'last_used_at' => now(),
+            ]);
+            $audit->record('IDENTITY_LOGIN', null, $user->id, ['session_id' => $session->id]);
+            return $session;
+        });
+
+        return response()->json([
+            'data' => [
+                'token' => $plain,
+                'token_type' => 'Bearer',
+                'expires_at' => $session->expires_at,
+                'user' => ['id' => $user->id, 'email' => $user->email_normalized, 'display_name' => $user->display_name],
+            ],
+        ]);
+    }
+
+    public function logout(Request $request, AuditLogger $audit)
+    {
+        $session = $request->attributes->get('auth_session');
+        DB::transaction(function () use ($session, $request, $audit) {
+            AuthSession::query()->whereKey($session->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+            $audit->record('IDENTITY_LOGOUT', null, $request->user()->id, ['session_id' => $session->id]);
+        });
+        return response()->json(['data' => ['revoked' => true]]);
+    }
+
+    public function sessions(Request $request)
+    {
+        $sessions = AuthSession::query()->where('user_id', $request->user()->id)
+            ->whereNull('revoked_at')->where('expires_at', '>', now())
+            ->orderByDesc('created_at')->get(['id', 'device_name', 'created_at', 'last_used_at', 'expires_at']);
+        return response()->json(['data' => $sessions]);
+    }
+
+    public function revokeSession(Request $request, string $sessionId, AuditLogger $audit)
+    {
+        $affected = AuthSession::query()->whereKey($sessionId)->where('user_id', $request->user()->id)
+            ->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        if ($affected) {
+            $audit->record('IDENTITY_SESSION_REVOKED', null, $request->user()->id, ['session_id' => $sessionId]);
+        }
+        return response()->json(['data' => ['revoked' => (bool) $affected]]);
+    }
+
+    public function me(Request $request)
+    {
+        $user = $request->user();
+        return response()->json(['data' => ['id' => $user->id, 'email' => $user->email_normalized, 'display_name' => $user->display_name]]);
+    }
+
+    public function workspaces(Request $request)
+    {
+        $items = $request->user()->memberships()->where('status', 'ACTIVE')->whereNull('revoked_at')
+            ->get(['workspace_id', 'role_key', 'status']);
+        return response()->json(['data' => $items]);
+    }
+}
