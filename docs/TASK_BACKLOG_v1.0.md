@@ -216,8 +216,8 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| PLAT-T001 | Initialize Laravel API application in `services/api` | P0 | G1, G2 | PHP 8.3+, Laravel app boots with health endpoint | READY |
-| PLAT-T002 | Configure MySQL 8 connection and migration workflow | P0 | PLAT-T001, ARCH-T029 | Fresh database migrates cleanly from empty state | BLOCKED |
+| PLAT-T001 | Initialize Laravel API application in `services/api` | P0 | G1, G2 | PHP 8.3+, Laravel app boots with health endpoint | IN PROGRESS — PR #1 |
+| PLAT-T002 | Configure MySQL 8 connection and migration workflow | P0 | PLAT-T001, ARCH-T029 | Fresh database migrates cleanly from empty state | IN PROGRESS — PR #1; CI pending |
 | PLAT-T003 | Add Docker Compose local development stack | P1 | ARCH-T007 | API, MySQL and worker start with documented commands | READY |
 | PLAT-T004 | Initialize React + Vite web app in `apps/web` | P1 | G1, G2 | Web app builds and connects to API health endpoint | BACKLOG |
 | PLAT-T005 | Initialize Flutter app in `apps/mobile` | P1 | G1, G2 | Android debug build runs on supported emulator/device | BACKLOG |
@@ -226,7 +226,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 | PLAT-T008 | Implement audit event foundation | P0 | PLAT-T002, ARCH-T050 | Critical mutations create attributable audit events | BACKLOG |
 | PLAT-T009 | Implement API conventions, validation and error envelope | P1 | ARCH-T032, PLAT-T001 | Contract tests verify consistent responses | BACKLOG |
 | PLAT-T010 | Implement feature entitlement service with mock plan provider | P1 | ARCH-T025, ARCH-T034 | Entitled/locked access enforced in API; no live billing | BACKLOG |
-| PLAT-T011 | Set up CI for lint, static analysis, tests and builds | P1 | PLAT-T001, PLAT-T004, PLAT-T005 | Pull requests run required quality checks | READY |
+| PLAT-T011 | Set up CI for lint, static analysis, tests and builds | P1 | PLAT-T001, PLAT-T004, PLAT-T005 | Pull requests run required quality checks | IN PROGRESS — API CI added; pending validation |
 | PLAT-T012 | Implement secure object storage adapter | P0 | ARCH-T040 | Files private by default and tenant authorization enforced | BACKLOG |
 | PLAT-T013 | Implement queue worker, retry and failed-job monitoring | P0 | ARCH-T041 | Retry is safe and failed jobs visible to operators | BACKLOG |
 | PLAT-T014 | Implement shared web/mobile API clients and auth handling | P1 | PLAT-T004, PLAT-T005, ARCH-T038, ARCH-T039 | Both clients use documented API contracts | BACKLOG |
@@ -970,3 +970,12 @@ Schema draft: `docs/architecture/G2_ACCOUNT_BUSINESS_FEATURE_PROMPT_EXTENSION_v4
 | AI-PROMPT-T002 | Map prompt versions to feature/task keys and record safe execution telemetry | P0 | Exact mapping, prompt selection, safety and provenance tests | BACKLOG |
 
 **Important:** These are requirements and DDL design artifacts only. No production authentication, billing, notification delivery, activity telemetry, error monitoring or prompt runtime is claimed implemented. Reconcile and execute the extension against the canonical MySQL schema in CI before considering it validated.
+
+
+## G3 execution update — 7 December 2026
+
+- PR #1: https://github.com/mgpwagle/ProfitLens/pull/1 (draft; branch `g3/p0-platform-foundation`).
+- Implemented Laravel 12 / PHP 8.3 project skeleton, API liveness/readiness routes, MySQL 8 configuration, first identity/tenant-root migration (workspaces, users, memberships, businesses, branches), PHPUnit feature tests and G3 API CI workflow.
+- PLAT-T001 and PLAT-T002 are IN PROGRESS, not DONE. CI is being corrected and must pass before acceptance.
+- Authentication/session revocation (PLAT-T006), tenant authorization/membership enforcement (PLAT-T007), audit implementation (PLAT-T008), private object storage (PLAT-T012) and queue/retry (PLAT-T013) have not yet been implemented.
+- The first migration is a limited foundation baseline; it is not the full 69-table design and has not passed upgrade/rollback or full constraint parity testing.
