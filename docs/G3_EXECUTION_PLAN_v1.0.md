@@ -107,3 +107,12 @@ Task IDs remain stable in `docs/TASK_BACKLOG_v1.0.md`. A task is DONE only with 
 ## 6. Open decisions carried forward
 
 Pilot vertical and sample documents; opening stock and costing/tax/discount/freight policy; currency/precision/language; hosting provider/region and budget; privacy/retention/deletion/legal basis; OCR/AI provider terms; SLO/RPO/RTO; independent architecture/security/accounting reviews. These decisions must be resolved before the corresponding feature or pilot gate, not guessed in code.
+
+
+## Actual implementation start — PR #1
+
+Draft PR: https://github.com/mgpwagle/ProfitLens/pull/1  
+Branch: `g3/p0-platform-foundation`  
+Current status: code scaffold and first migration authored; automated CI validation pending.
+
+The first implementation slice includes Laravel 12, PHP 8.3 target, liveness and database-readiness endpoints, MySQL 8 connection settings, a first workspace/user/membership/business/branch migration, health endpoint feature tests and a GitHub Actions workflow. This is not yet production-ready authentication, authorization or a full deployable schema. PLAT-T001/002 remain IN PROGRESS until CI and migration evidence pass.
