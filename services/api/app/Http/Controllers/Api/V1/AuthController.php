@@ -7,6 +7,7 @@ use App\Models\AuthSession;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -14,6 +15,11 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    private function emailLookupHash(string $email): string
+    {
+        return hash_hmac('sha256', $email, (string) config('app.key'));
+    }
+
     public function register(Request $request, AuditLogger $audit)
     {
         $data = $request->validate([
@@ -22,24 +28,28 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:12', 'max:200'],
         ]);
         $email = mb_strtolower(trim($data['email']));
+        $lookupHash = $this->emailLookupHash($email);
 
-        if (User::query()->where('email_normalized', $email)->exists()) {
+        try {
+            $user = DB::transaction(function () use ($data, $email, $lookupHash, $audit) {
+                $user = User::query()->create([
+                    'id' => (string) Str::uuid(),
+                    'email_ciphertext' => Crypt::encryptString($email),
+                    'email_lookup_hash' => $lookupHash,
+                    'display_name' => trim($data['display_name']),
+                    'password_hash' => Hash::make($data['password']),
+                    'status' => 'ACTIVE',
+                ]);
+                $audit->record('IDENTITY_REGISTERED', null, $user->id);
+                return $user;
+            });
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['email' => ['Unable to create account with these details.']]);
         }
 
-        $user = DB::transaction(function () use ($data, $email, $audit) {
-            $user = User::query()->create([
-                'id' => (string) Str::uuid(),
-                'email_normalized' => $email,
-                'display_name' => trim($data['display_name']),
-                'password_hash' => Hash::make($data['password']),
-                'status' => 'ACTIVE',
-            ]);
-            $audit->record('IDENTITY_REGISTERED', null, $user->id);
-            return $user;
-        });
-
-        return response()->json(['data' => ['user' => ['id' => $user->id, 'email' => $user->email_normalized, 'display_name' => $user->display_name]]], 201);
+        return response()->json(['data' => ['user' => [
+            'id' => $user->id, 'email' => $user->emailAddress(), 'display_name' => $user->display_name,
+        ]]], 201);
     }
 
     public function login(Request $request, AuditLogger $audit)
@@ -49,7 +59,8 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'max:200'],
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
-        $user = User::query()->where('email_normalized', mb_strtolower(trim($data['email'])))->first();
+        $email = mb_strtolower(trim($data['email']));
+        $user = User::query()->where('email_lookup_hash', $this->emailLookupHash($email))->first();
 
         if (! $user || $user->status !== 'ACTIVE' || ! Hash::check($data['password'], $user->password_hash)) {
             throw ValidationException::withMessages(['credentials' => ['The supplied credentials are invalid.']]);
@@ -71,14 +82,12 @@ class AuthController extends Controller
             return $session;
         });
 
-        return response()->json([
-            'data' => [
-                'token' => $plain,
-                'token_type' => 'Bearer',
-                'expires_at' => $session->expires_at,
-                'user' => ['id' => $user->id, 'email' => $user->email_normalized, 'display_name' => $user->display_name],
-            ],
-        ]);
+        return response()->json(['data' => [
+            'token' => $plain,
+            'token_type' => 'Bearer',
+            'expires_at' => $session->expires_at,
+            'user' => ['id' => $user->id, 'email' => $user->emailAddress(), 'display_name' => $user->display_name],
+        ]]);
     }
 
     public function logout(Request $request, AuditLogger $audit)
@@ -112,7 +121,9 @@ class AuthController extends Controller
     public function me(Request $request)
     {
         $user = $request->user();
-        return response()->json(['data' => ['id' => $user->id, 'email' => $user->email_normalized, 'display_name' => $user->display_name]]);
+        return response()->json(['data' => [
+            'id' => $user->id, 'email' => $user->emailAddress(), 'display_name' => $user->display_name,
+        ]]);
     }
 
     public function workspaces(Request $request)
