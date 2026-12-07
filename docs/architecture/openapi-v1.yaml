@@ -1,0 +1,510 @@
+openapi: 3.1.0
+info:
+  title: ProfitLens API
+  version: 1.0.0-draft
+  description: >
+    G2 draft contract. Workspace IDs are selectors only. Authorization is
+    resolved server-side. Posting and valuation policies are never client-set.
+servers:
+  - url: https://api.example.invalid/api/v1
+security:
+  - WebSession: []
+  - MobileBearer: []
+paths:
+  /auth/register:
+    post:
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, display_name]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 12, writeOnly: true }
+                display_name: { type: string, minLength: 1, maxLength: 120 }
+                locale: { type: string, maxLength: 20, default: en-IN }
+      responses:
+        '202': { description: Generic verification instruction; prevents account enumeration }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/verify-email:
+    post:
+      operationId: verifyEmail
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 32, maxLength: 512 }
+      responses:
+        '204': { description: Email verified }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/login:
+    post:
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, writeOnly: true }
+                device_label: { type: string, maxLength: 100 }
+      responses:
+        '200': { description: Web receives secure session cookie; mobile receives token response }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/logout:
+    post:
+      operationId: logout
+      responses:
+        '204': { description: Current session or token family revoked }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /workspaces:
+    post:
+      operationId: createWorkspace
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 160 }
+      responses:
+        '201': { description: Workspace created }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/invitations:
+    post:
+      operationId: inviteMember
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role_key]
+              properties:
+                email: { type: string, format: email }
+                role_key:
+                  type: string
+                  enum: [admin, manager, accountant, inventory_operator, viewer]
+                branch_ids:
+                  type: array
+                  items: { type: string, format: uuid }
+                expires_in_days: { type: integer, minimum: 1, maximum: 14, default: 7 }
+      responses:
+        '201': { description: Invitation created }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /workspaces/{workspaceId}/uploads:
+    post:
+      operationId: createUploadIntent
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [file_name, declared_bytes, declared_mime, document_type]
+              properties:
+                file_name: { type: string, maxLength: 255 }
+                declared_bytes: { type: integer, minimum: 1, maximum: 52428800 }
+                declared_mime:
+                  type: string
+                  enum: [application/pdf, image/jpeg, image/png, image/webp, text/csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet]
+                document_type:
+                  type: string
+                  enum: [purchase_invoice, sales_bill, daily_z_report, bank_statement, expense_receipt, other]
+                business_id: { type: string, format: uuid }
+                branch_id: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Private, short-lived quarantine upload intent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [upload_id, upload_url, expires_at, max_bytes]
+                properties:
+                  upload_id: { type: string, format: uuid }
+                  upload_url: { type: string, format: uri }
+                  expires_at: { type: string, format: date-time }
+                  max_bytes: { type: integer }
+        '413': { $ref: '#/components/responses/FileTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMedia' }
+  /workspaces/{workspaceId}/uploads/{uploadId}/complete:
+    post:
+      operationId: completeUpload
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: uploadId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                client_sha256: { type: string, pattern: '^[a-fA-F0-9]{64}$' }
+      responses:
+        '202':
+          description: Server verification command accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommandAccepted' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/documents/{documentId}/review:
+    patch:
+      operationId: reviseDocumentReview
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [document_version_id, corrections, reason]
+              properties:
+                document_version_id: { type: string, format: uuid }
+                corrections:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [field_key, value]
+                    properties:
+                      field_key: { type: string, maxLength: 100 }
+                      value: {}
+                      source_locator: { type: object, additionalProperties: true }
+                reason: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '200': { description: New immutable review revision created }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /workspaces/{workspaceId}/documents/{documentId}/approve:
+    post:
+      operationId: approveDocumentVersion
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [document_version_id, review_revision_id, version_hash]
+              properties:
+                document_version_id: { type: string, format: uuid }
+                review_revision_id: { type: string, format: uuid }
+                version_hash: { type: string, pattern: '^[a-fA-F0-9]{64}$' }
+      responses:
+        '201': { description: Approval pinned to exact extraction and review versions }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/documents/{documentId}/post:
+    post:
+      operationId: postApprovedDocument
+      description: Server applies configured posting policy. Client cannot supply posting_policy or valuation method.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [approval_id]
+              properties:
+                approval_id: { type: string, format: uuid }
+                expected_version: { type: integer, minimum: 1 }
+      responses:
+        '201': { description: Posting committed synchronously }
+        '202':
+          description: Durable command accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommandAccepted' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/commands/{commandId}:
+    get:
+      operationId: getCommand
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: commandId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Command status and applied server policy metadata
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommandStatus' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /workspaces/{workspaceId}/branches/{branchId}/goods-receipts:
+    post:
+      operationId: createGoodsReceipt
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: branchId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [business_id, lines]
+              properties:
+                business_id: { type: string, format: uuid }
+                purchase_document_id: { type: string, format: uuid }
+                received_at: { type: string, format: date-time }
+                lines:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [product_id, quantity, unit_id]
+                    properties:
+                      product_id: { type: string, format: uuid }
+                      purchase_line_id: { type: string, format: uuid }
+                      quantity: { type: string, pattern: '^[0-9]+(\\.[0-9]{1,6})?$' }
+                      unit_id: { type: string, format: uuid }
+      responses:
+        '201': { description: Goods receipt draft created }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /workspaces/{workspaceId}/sales/{saleId}/fulfilments:
+    post:
+      operationId: createFulfilment
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: saleId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branch_id, confirmed_at, lines]
+              properties:
+                branch_id: { type: string, format: uuid }
+                confirmed_at: { type: string, format: date-time }
+                lines:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [sales_line_id, quantity, unit_id]
+                    properties:
+                      sales_line_id: { type: string, format: uuid }
+                      quantity: { type: string, pattern: '^[0-9]+(\\.[0-9]{1,6})?$' }
+                      unit_id: { type: string, format: uuid }
+      responses:
+        '202': { description: Fulfilment posting command accepted }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/payments:
+    post:
+      operationId: createPayment
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [business_id, direction, occurred_at, amount_minor, currency, method]
+              properties:
+                business_id: { type: string, format: uuid }
+                direction: { type: string, enum: [receipt, disbursement] }
+                occurred_at: { type: string, format: date-time }
+                amount_minor: { type: integer, minimum: 1 }
+                currency: { type: string, pattern: '^[A-Z]{3}$' }
+                method: { type: string, enum: [cash, bank_transfer, card, cheque, other] }
+                external_reference: { type: string, maxLength: 160 }
+      responses:
+        '201': { description: Payment event recorded }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /workspaces/{workspaceId}/insights/{featureKey}:
+    get:
+      operationId: getInsight
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: featureKey
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-z][a-z0-9_]{1,63}$' }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+        - name: branch_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: cursor
+          in: query
+          schema: { type: string, maxLength: 512 }
+      responses:
+        '200':
+          description: Versioned insight values with coverage, quality and evidence
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, metric_version, values, coverage]
+                properties:
+                  status: { type: string, enum: [AVAILABLE, PARTIAL, NEEDS_SETUP, NOT_ENOUGH_DATA] }
+                  metric_version: { type: string, maxLength: 80 }
+                  period: { type: object, additionalProperties: true }
+                  coverage: { type: object, additionalProperties: true }
+                  values: { type: array, items: { type: object, additionalProperties: true } }
+                  evidence: { type: array, items: { type: object, additionalProperties: true } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  securitySchemes:
+    WebSession:
+      type: apiKey
+      in: cookie
+      name: profitlens_session
+    MobileBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+  parameters:
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      description: Selector only; membership and scope are checked by server.
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      schema: { type: string, maxLength: 128 }
+  schemas:
+    CommandAccepted:
+      type: object
+      required: [command_id, state, status_url, request_id]
+      properties:
+        command_id: { type: string, format: uuid }
+        state: { type: string, enum: [ACCEPTED, RUNNING] }
+        status_url: { type: string, format: uri-reference }
+        request_id: { type: string }
+    CommandStatus:
+      type: object
+      required: [command_id, state, created_at, updated_at]
+      properties:
+        command_id: { type: string, format: uuid }
+        state: { type: string, enum: [ACCEPTED, RUNNING, SUCCEEDED, FAILED_RETRYABLE, FAILED_FINAL, CANCELLED] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        result: { type: object, additionalProperties: true }
+        applied_policy_id: { type: string }
+        applied_policy_version: { type: string }
+        error_code: { type: string }
+        request_id: { type: string }
+    Error:
+      type: object
+      required: [error, request_id]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: array, items: { type: object, additionalProperties: true } }
+        request_id: { type: string }
+  responses:
+    ValidationError:
+      description: Validation or business rule failure
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Stale version, invalid state or idempotency mismatch
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthenticated:
+      description: Missing, expired or revoked authentication
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Authenticated but action or scope is not permitted
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Missing or concealed cross-tenant resource
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Rate limit reached
+      headers:
+        Retry-After:
+          schema: { type: integer }
+    FileTooLarge:
+      description: Upload exceeds configured size limit
+    UnsupportedMedia:
+      description: Detected media type is not allowed
