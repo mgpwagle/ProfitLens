@@ -768,8 +768,8 @@ Review report: docs/reviews/G2_REMEDIATION_REREVIEW_ROUND2_v1.md. Result FAIL (0
 
 | Task ID | Required work | Priority | Status |
 |---|---|---|---|
-| G2R2-001 | Fix OpenAPI global security inheritance on login/public auth endpoints; validate OpenAPI 3.1 | P0 | OPEN |
-| G2R2-002 | Complete auth lifecycle: reset, refresh rotation/reuse, MFA, device/session revoke, invite accept, recovery | P0 | OPEN |
+| G2R2-001 | Fix OpenAPI global security inheritance on login/public auth endpoints; validate OpenAPI 3.1 | P0 | PATCHED — VALIDATION PENDING |
+| G2R2-002 | Complete auth lifecycle: reset, refresh rotation/reuse, MFA, device/session revoke, invite accept, recovery | P0 | API DESIGN DRAFTED — SECURITY REVIEW/IMPLEMENTATION PENDING |
 | G2R2-003 | Complete API contracts, response/error catalogue, upload protocol, receipt/fulfilment command lifecycle | P0 | OPEN |
 | G2R2-004 | Produce complete ERD + per-table columns/PK/FK/nullability/index/unique/check/cardinality and executable MySQL DDL | P0 | OPEN |
 | G2R2-005 | Define WAC edge cases: negative stock, opening stock, branch transfers, backdating, returns, rounding and unit precision; accountant approval | P0 | OPEN |
