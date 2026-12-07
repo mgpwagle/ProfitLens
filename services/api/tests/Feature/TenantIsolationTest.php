@@ -53,6 +53,55 @@ class TenantIsolationTest extends TestCase
             ->getJson('/api/v1/workspace/context')->assertForbidden();
     }
 
+    public function test_business_queries_are_scoped_to_the_selected_workspace(): void
+    {
+        $this->postJson('/api/v1/auth/register', [
+            'email' => 'tenant-a@example.com', 'display_name' => 'Tenant A',
+            'password' => 'a-very-long-secret-password',
+        ])->assertCreated();
+        $tokenA = $this->postJson('/api/v1/auth/login', [
+            'email' => 'tenant-a@example.com', 'password' => 'a-very-long-secret-password',
+        ])->assertOk()->json('data.token');
+        $workspaceA = $this->withToken($tokenA)->postJson('/api/v1/workspaces', [
+            'name' => 'Tenant A Workspace', 'base_currency' => 'INR',
+        ])->assertCreated()->json('data.workspace_id');
+
+        $this->postJson('/api/v1/auth/register', [
+            'email' => 'tenant-b@example.com', 'display_name' => 'Tenant B',
+            'password' => 'a-very-long-secret-password',
+        ])->assertCreated();
+        $tokenB = $this->postJson('/api/v1/auth/login', [
+            'email' => 'tenant-b@example.com', 'password' => 'a-very-long-secret-password',
+        ])->assertOk()->json('data.token');
+        $workspaceB = $this->withToken($tokenB)->postJson('/api/v1/workspaces', [
+            'name' => 'Tenant B Workspace', 'base_currency' => 'USD',
+        ])->assertCreated()->json('data.workspace_id');
+
+        $businessA = (string) Str::uuid();
+        $businessB = (string) Str::uuid();
+        DB::table('businesses')->insert([
+            ['id' => $businessA, 'workspace_id' => $workspaceA, 'business_code' => 'A-01',
+                'legal_name' => 'Tenant A Store', 'timezone_name' => 'Asia/Kolkata',
+                'status' => 'ACTIVE', 'created_at' => now()],
+            ['id' => $businessB, 'workspace_id' => $workspaceB, 'business_code' => 'B-01',
+                'legal_name' => 'Tenant B Store', 'timezone_name' => 'America/New_York',
+                'status' => 'ACTIVE', 'created_at' => now()],
+        ]);
+
+        $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceA)
+            ->getJson('/api/v1/workspace/businesses')
+            ->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $businessA);
+
+        $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceB)
+            ->getJson('/api/v1/workspace/businesses')->assertForbidden();
+
+        $this->withToken($tokenB)->withHeader('X-Workspace-ID', $workspaceB)
+            ->getJson('/api/v1/workspace/businesses')
+            ->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $businessB);
+    }
+
     public function test_revoked_membership_loses_workspace_access(): void
     {
         $this->postJson('/api/v1/auth/register', [
