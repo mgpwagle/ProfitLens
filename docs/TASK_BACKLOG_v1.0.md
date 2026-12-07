@@ -576,10 +576,10 @@ All tasks in this initial backlog start as **BACKLOG**. Existing BRD, implementa
 | QA-T017 | Create payment, bank reconciliation, partial allocation and invoice-vs-cash tests | P0 | ARCH-T079, F4-T006 | No double count; unmatched items remain visible; invoice-only data cannot create cash balance | BACKLOG |
 | QA-T018 | Create supplier normalization and reorder constraint tests | P1 | ARCH-T080, F2-T006, F9-T006 | Equivalent-unit calculations reproduce; unknown MOQ/lead time cannot be fabricated | BACKLOG |
 | QA-T019 | Create customer identity, complaint privacy and employee attribution tests | P0 | ARCH-T081–T083 | No silent identity merge, inferred staff metrics or unauthorized sensitive-data access | BACKLOG |
-| QA-T020 | Run desktop/mobile browser, Android device, keyboard, screen-reader, zoom and low-bandwidth validation | P1 | UX-T029, UX-T030, QA-T006, QA-T007 | Evidence captured for agreed test matrix; defects triaged and retested | BACKLOG |
-| QA-T021 | Run second structured review loop against all 100 synthetic persona scenarios after implementation | P1 | QA-T015, UX-T018–UX-T032 | Each scenario marked PASS/FAIL/DEFER with evidence; no unresolved P0/P1 blocker for architect review | BACKLOG |
+| QA-T020 | Run desktop/mobile browser, Android device, keyboard, screen-reader, zoom and low-bandwidth validation | P1 | UX-T029, UX-T030, QA-T006, QA-T007 | Evidence captured for agreed test matrix; defects triaged and retested | IN PROGRESS |
+| QA-T021 | Run second structured review loop against all 100 synthetic persona scenarios after implementation | P1 | QA-T015, UX-T018–UX-T032 | Each scenario marked PASS/FAIL/DEFER with evidence; no unresolved P0/P1 blocker for architect review | IN PROGRESS |
 | QA-T022 | Conduct moderated validation with actual small-business owners and record consented findings | P1 | QA-T021, G1 prototype | Findings distinguish real participant feedback from synthetic scenarios; critical usability findings triaged | BACKLOG |
-| QA-T023 | Conduct independent architect review of traceability closure and unresolved risks | P0 | QA-T015–QA-T022 | Architect records pass/conditional/fail with evidence; no self-certified closure | BACKLOG |
+| QA-T023 | Conduct independent architect review of traceability closure and unresolved risks | P0 | QA-T015–QA-T022 | Architect records pass/conditional/fail with evidence; no self-certified closure | IN PROGRESS |
 
 ### 30.5 Rules for closing reviewer findings
 
@@ -590,3 +590,22 @@ All tasks in this initial backlog start as **BACKLOG**. Existing BRD, implementa
 5. Re-run the same 100 scenarios after each material remediation round. Record regression results; do not change the scenario silently to make a failure pass.
 6. Keep real-customer research separate from synthetic persona results.
 7. G1 remains pending product-owner approval. Production coding remains prohibited until the owner approves the clickable prototype.
+
+
+## 31. G1 revalidation and durability remediation (7 December 2026)
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| UX-T033 | Design resumable onboarding, upload and review states including interrupted, failed, retry and restored sessions | P0 | UX-T002, UX-T010, ING-T001 | User can understand how to resume safely; prototype demonstrates each state without implying persistence is already implemented | BACKLOG |
+| UX-T034 | Complete stock movement UX with source, before/after balance, correction/reversal and audit-history views | P0 | UX-T011, LED-T001 | Purchase, sale, returns, damage and count adjustment show validated effects and traceability | BACKLOG |
+| UX-T035 | Complete payment allocation and bank-reconciliation UX for partial, multiple, unmatched and reversed entries | P0 | UX-T012, F4-T006 | Invoice, receipt/payment and bank statement are visibly distinct; no double-counting path | BACKLOG |
+| UX-T036 | Add feature-specific empty, loading, error, retry, insufficient-data and evidence drill-down states across F1–F10 | P1 | UX-T018–UX-T032 | Every intelligence feature has coherent normal and edge states; no generic placeholder presented as a finished workflow | BACKLOG |
+| UX-T037 | Add workspace/branch context, role-aware navigation and approval states to the prototype | P1 | UX-T029, ARCH-T001, ARCH-T040 | Role and location context are visible; restricted actions explain why access is unavailable | BACKLOG |
+| ARCH-T086 | Define durable upload/review workflow contract: content hashing, duplicate detection, idempotency, resumability, retries, quarantine and immutable audit events | P0 | ARCH-T010, ARCH-T030, ARCH-T061 | Architecture specifies state transitions, retry semantics, duplicate rules, recovery and auditability | BACKLOG |
+| ARCH-T087 | Define durable ledger posting, correction/reversal and concurrency contract | P0 | ARCH-T035, ARCH-T036, LED-T001 | Atomic/idempotent posting, immutable movements, correction references and concurrent update handling are specified | BACKLOG |
+| QA-T024 | Execute prototype durability matrix: refresh, reopen, retry, duplicate, interruption, back/forward and plan/data switching | P0 | UX-T033, UX-T034, UX-T035 | Reproducible steps, expected/actual results and evidence captured; no unsupported persistence claim | BACKLOG |
+| QA-T025 | Run accessibility validation on desktop and Android Chrome: keyboard, screen reader, 200% zoom/reflow, contrast and touch targets | P1 | UX-T029, UX-T030, UX-T036 | Device/browser versions and evidence recorded; defects tracked and retested | BACKLOG |
+| QA-T026 | Complete U001–U100 traceability and rerun unchanged scenarios after remediation | P0 | QA-T015, UX-T033–UX-T037 | Every scenario maps to requirement, screen, task and reproducible result; PASS requires evidence | BACKLOG |
+| QA-T027 | Obtain independent human architect review and moderated small-business owner walkthrough | P1 | QA-T021–QA-T026 | Named reviewer/participant roles, consent, findings and signed decision recorded; synthetic simulation is not substituted | BACKLOG |
+
+**Revalidation note:** The 7 December 2026 source-level revalidation is recorded in `docs/reviews/G1_REVALIDATION_ARCHITECT_100_PERSONA_v1.md`. It reported 23 PASS* (static concept only), 40 PARTIAL and 37 FAIL; no real browser/device or external human review was performed. This is a finding log, not a closure claim.
