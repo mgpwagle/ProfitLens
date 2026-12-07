@@ -191,4 +191,65 @@ function goWithTrend(id){
 window.go=goWithTrend;
 window.go('home');
 </script>
+
+<style id="profitlens-plan-review-v1">
+.plan-switch{display:flex;align-items:center;gap:6px;font-size:10px;color:#64766f}.plan-switch select{border:1px solid #dce7df;border-radius:8px;background:#fff;padding:7px;color:#24463a;font:600 10px 'DM Sans',sans-serif;max-width:105px}
+.plan-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:16px 0}.plan-card{background:#fff;border:1px solid #e2ebe4;border-radius:13px;padding:13px;box-shadow:0 3px 12px #183b3009}.plan-card.featured{border:2px solid #398b76}.plan-card h3{font:800 15px Manrope;margin:8px 0 5px;color:#23443a}.plan-card p,.plan-card li{font-size:10px;line-height:1.6;color:#63776d}.plan-card ul{padding-left:15px}.plan-state{display:inline-block;padding:4px 7px;border-radius:20px;font-size:9px;font-weight:800;background:#e9f4ed;color:#247a62}.gate-card{margin:12px 0;padding:16px;border:1px solid #eadfc8;border-left:4px solid #d59a43;border-radius:12px;background:linear-gradient(120deg,#fff9ed,#fff)}.gate-card h3{font:800 15px Manrope;margin:0 0 7px;color:#72501e}.gate-card p{font-size:11px;line-height:1.6;color:#75664d;margin:5px 0}.gate-card button{border:1px solid #e8d9bb;background:#fff;border-radius:8px;padding:8px 11px;font-size:10px;font-weight:700;color:#785b2e;margin:6px 6px 0 0}
+@media(max-width:1050px){.plan-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:680px){.plan-grid{grid-template-columns:1fr 1fr}.plan-switch select{max-width:82px;padding:6px 3px}}
+</style>
+<script id="profitlens-plan-review-script">
+(function(){
+ const order=['Free Preview','Starter','Growth','Pro','Business'];
+ const features={
+ f1:['Growth','AI Profit Leakage Detector','Posted itemised sales, validated purchase costs and inventory movements.'],
+ f2:['Starter','Supplier Price Intelligence','Matched supplier invoice lines with normalized units, pack sizes, tax and discounts.'],
+ f3:['Growth','Customer Retention Analysis','Stable customer IDs and attributable itemised sales.'],
+ f4:['Growth','Cash-Flow Analysis','Recorded receipts, payments and allocation evidence; invoices alone are not cash flow.'],
+ f5:['Business','Employee Productivity Analysis','Explicit staff, role, shift and task records with role-based access.'],
+ f6:['Starter','Product Profitability Analysis','Itemised sales and reliable product cost coverage.'],
+ f7:['Starter','Expense Leak Detector','Categorized expenses; advanced anomaly comparisons require Growth.'],
+ f8:['Business','Customer Complaint Analysis','Recorded complaint/feedback cases with review status.'],
+ f9:['Growth','Smart Purchasing Assistant','Itemised sales, posted stock, confirmed lead times and owner approval.'],
+ f10:['Growth','AI Business Decision Assistant','Authorized, source-linked records; Growth preview, full assistant in Pro+.']
+ };
+ const access={'Free Preview':[],'Starter':['f2','f6','f7'],'Growth':['f1','f2','f3','f4','f6','f7','f9','f10'],'Pro':['f1','f2','f3','f4','f6','f7','f9','f10'],'Business':['f1','f2','f3','f4','f5','f6','f7','f8','f9','f10']};
+ const baseGo=window.go;let plan='Growth',page='home';
+ function selector(){
+  if(document.getElementById('pl-plan-select'))return;
+  const right=document.querySelector('.top')?.lastElementChild;if(!right)return;
+  const l=document.createElement('label');l.className='plan-switch';l.innerHTML='Demo plan <select id="pl-plan-select" aria-label="Demo subscription plan">'+order.map(x=>'<option>'+x+'</option>').join('')+'</select>';
+  right.insertBefore(l,right.lastElementChild);l.querySelector('select').value=plan;
+  l.querySelector('select').onchange=e=>{plan=e.target.value;window.go(page);toast('Demo plan: '+plan+' · no billing connected');};
+ }
+ function plansPage(){
+  const plans=[
+   ['Free Preview','Explore the workspace',['Sample dashboard','All 10 feature previews','Core records and uploads']],
+   ['Starter','Essential product and supplier insight',['Supplier Price Intelligence','Product Profitability','Basic Expense Leak']],
+   ['Growth','Understand performance and cash',['Profit Leakage','Customer Retention','Cash Flow','Smart Purchasing','Limited Decision Assistant']],
+   ['Pro','Evidence-backed decisions',['All Growth features','Full Decision Assistant','Advanced analysis']],
+   ['Business','Team and customer context',['All Pro features','Employee Productivity','Complaint Analysis']]
+  ];
+  document.getElementById('view').innerHTML='<div class="label">WORKSPACE CONTROL</div><div class="head"><div><h1>Plan & feature access</h1><div class="desc">Compare proposed access levels and test subscription states.</div></div></div><div class="notice">Proposed plans only. Pricing, quotas and commercial terms are not approved. No payment gateway or live subscription exists.</div><div class="plan-grid">'+plans.map(p=>'<div class="plan-card '+(p[0]==='Growth'?'featured':'')+'"><span class="plan-state">'+(p[0]===plan?'Current demo plan':'Preview')+'</span><h3>'+p[0]+'</h3><p>'+p[1]+'</p><ul>'+p[2].map(v=>'<li>'+v+'</li>').join('')+'</ul><button class="filter" onclick="window.plSetPlan(\''+p[0]+'\')">'+(p[0]===plan?'Selected':'Try this plan')+'</button></div>').join('')+'</div><div class="panel"><div class="panel-title">Fair access rules</div><div class="list"><div>Core records, uploads, corrections, posting, export and deletion <small>Remain available on every plan.</small></div><div>Included feature but data missing <small>Show Needs setup / Not enough data, never an upgrade paywall.</small></div><div>Locked feature <small>Show purpose, preview, required data, minimum plan and upgrade action.</small></div><div>Downgrade or expiry <small>Preserve customer records and exports.</small></div></div></div><div class="foot">DEMO ONLY · local plan switch; no real subscription or payment.</div>';
+ }
+ window.plSetPlan=p=>{if(order.includes(p)){plan=p;const s=document.getElementById('pl-plan-select');if(s)s.value=p;window.go(page);toast('Demo plan: '+p);}};
+ window.go=function(id){
+  page=id;
+  if(id==='plans'){plansPage();document.getElementById('crumb').textContent='Plan & feature access';document.querySelectorAll('[data-id]').forEach(x=>x.classList.toggle('active',x.dataset.id==='plans'));selector();return;}
+  baseGo(id);
+  if(features[id]){
+   const [minimum,label,data]=features[id],included=access[plan].includes(id);
+   const limited=(id==='f7'&&plan==='Starter')||(id==='f10'&&plan==='Growth');
+   const b=document.createElement('div');b.className='gate-card';
+   b.innerHTML='<h3>'+(included?(limited?'Included with limits':'Included in '+plan):'Preview · '+label)+'</h3><p>'+(included?(limited?(id==='f7'?'Starter includes basic expense checks; advanced anomaly comparisons start in Growth.':'Growth includes limited assistant previews; full evidence-backed assistance starts in Pro.'):'This feature is available on your current demo plan.'):'This feature is not included in '+plan+'. Explore the preview and see what data is needed.')+'</p><p><b>Required data:</b> '+data+'</p><p><b>Minimum plan:</b> '+minimum+(id==='f10'?' (full assistant in Pro+)':'')+'</p><button onclick="window.go(\'plans\')">Compare plans</button><button onclick="toast(\'Prototype only — no upgrade/payment is processed.\')">Upgrade options</button>';
+   const h=document.querySelector('#view .head');if(h)h.insertAdjacentElement('afterend',b);
+   if(!included){['.grid','.trend-panel','.two'].forEach(sel=>{const el=document.querySelector('#view '+sel);if(el)el.style.display='none';});}
+  }
+  selector();
+ };
+ const c=groups.find(g=>g[0]==='CONTROL');if(c&&!c[1].some(x=>x[0]==='plans'))c[1].push(['plans','Plan & feature access']);
+ D.plans=['Plan & feature access','Compare proposed plans and feature availability.',['5','Proposed plans','Pricing not approved'],['10','Intelligence features','All previews visible'],['0','Live payments','Prototype only'],['100%','Core data access','Never paywalled'],'Plan comparison','Entitlement rules','Prototype controls'];
+ drawNav();selector();window.go('home');
+})();
+</script>
+
 </body></html>
