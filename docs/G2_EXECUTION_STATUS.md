@@ -143,3 +143,21 @@ Top blockers:
 - R3-005..R3-012 P1: payment invariants, field-level privacy, workload evidence, outbox DDL parity, full metric traceability, OCR benchmark, Flutter offline recovery and workspace lifecycle persistence remain incomplete.
 
 No OpenAPI validator, MySQL execution, migrations, implementation, human specialist review, security test, OCR benchmark, load/restore or device test was performed. G3 remains blocked.
+
+
+## G2 remediation closure pack v4 — Round 3 findings (7 December 2026)
+
+Created `docs/architecture/G2_REMEDIATION_CLOSURE_PACK_v4.md` covering R3-001–R3-012 and cross-artifact consistency. Updated:
+- Ledger invariants to one canonical proposed rule: posted sales documents do not reduce stock; confirmed fulfilment does. MVP prohibits negative stock with no override.
+- RBAC matrix to version 2 structured role grants, action/endpoint bindings, resource scopes, policy conditions, field restrictions, threshold requirements and fail-closed outcomes.
+- Outbox/inbox contract to specify persisted event envelope, lease heartbeat, failure/DLQ, sequence-gap and replay fields.
+
+API inspection of the current OpenAPI file confirms `DELETE /workspaces/{workspaceId}/uploads/{uploadId}` and `PATCH /workspaces/{workspaceId}/branches/{branchId}/goods-receipts/{receiptId}` are present. This closes the missing-path text issue only; no formal OpenAPI parser/linter or generated-client test has run.
+
+Round 3 findings status:
+- R3-001: route text present; formal validation PENDING.
+- R3-003: design wording reconciled; owner/accountant approval PENDING.
+- R3-004: RBAC v2 drafted; parser, operationId coverage, policy tests and security approval PENDING.
+- R3-002, R3-005–R3-012: design closure criteria specified; physical schema alignment, implementation and evidence remain PENDING.
+
+No MySQL DDL execution, migrations, Laravel implementation, integration/concurrency/fault tests, Flutter device tests, OCR benchmark, privacy/legal review, cost model, load/soak/failover/restore test or independent human sign-off was performed in this round. The 100,000 registered-user target remains unproven. G2 remains IN PROGRESS / NOT APPROVED. G3 remains BLOCKED.
