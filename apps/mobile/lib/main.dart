@@ -1,12 +1,6 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
-const apiBaseUrl = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue: 'http://10.0.2.2:8000/api/v1',
-);
+import 'api/profitlens_api_client.dart';
 
 void main() {
   runApp(const ProfitLensApp());
@@ -43,6 +37,7 @@ class FoundationHomePage extends StatefulWidget {
 }
 
 class _FoundationHomePageState extends State<FoundationHomePage> {
+  final ProfitLensApiClient _api = ProfitLensApiClient();
   late Future<String> _apiStatus;
 
   @override
@@ -53,18 +48,19 @@ class _FoundationHomePageState extends State<FoundationHomePage> {
 
   Future<String> _checkApi() async {
     try {
-      final response = await http
-          .get(Uri.parse('$apiBaseUrl/health/live'),
-              headers: const {'Accept': 'application/json'})
-          .timeout(const Duration(seconds: 8));
-      if (response.statusCode != 200) {
-        return 'API responded with status ${response.statusCode}.';
-      }
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
-      return 'Connected to ${body['service'] ?? 'ProfitLens API'}.';
+      final response = await _api.health();
+      return 'Connected to ${response['service'] ?? 'ProfitLens API'}.';
+    } on ProfitLensApiException catch (error) {
+      return error.message;
     } catch (_) {
       return 'API is not reachable. Start the local API and retry.';
     }
+  }
+
+  @override
+  void dispose() {
+    _api.close();
+    super.dispose();
   }
 
   @override
