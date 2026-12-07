@@ -161,3 +161,8 @@ Round 3 findings status:
 - R3-002, R3-005–R3-012: design closure criteria specified; physical schema alignment, implementation and evidence remain PENDING.
 
 No MySQL DDL execution, migrations, Laravel implementation, integration/concurrency/fault tests, Flutter device tests, OCR benchmark, privacy/legal review, cost model, load/soak/failover/restore test or independent human sign-off was performed in this round. The 100,000 registered-user target remains unproven. G2 remains IN PROGRESS / NOT APPROVED. G3 remains BLOCKED.
+
+
+### Additional schema design artifact — G2 MySQL extension v2
+
+Created `G2_MYSQL_SCHEMA_EXTENSION_v2.sql` with draft DDL for fulfilments, fulfilment lines, inventory balance projection, branch transfers/in-transit lines, stock counts, inventory adjustments, suppliers/product aliases, extraction runs and workspace invitations. It explicitly records remaining SQL extensions for typed movement source FKs and outbox/inbox metadata, plus outstanding expenses, supplier returns, payment/credit allocation, authentication/session/MFA, subscription/entitlement and document review tables. This is a partial design extension only: it has not been merged into the base schema, parsed, executed on MySQL, migration-tested or FK/concurrency-tested. R3-002 remains OPEN.
