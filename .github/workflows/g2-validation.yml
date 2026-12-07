@@ -1,0 +1,63 @@
+name: G2 Architecture Validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/architecture/**"
+      - "tests/g2/**"
+      - ".github/workflows/g2-validation.yml"
+  pull_request:
+    paths:
+      - "docs/architecture/**"
+      - "tests/g2/**"
+      - ".github/workflows/g2-validation.yml"
+  workflow_dispatch:
+
+jobs:
+  mysql-schema:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: g2_test_root
+          MYSQL_DATABASE: profitlens_g2_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pg2_test_root"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 1 60); do
+            mysqladmin ping -h127.0.0.1 -uroot -pg2_test_root --silent && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Execute canonical MySQL 8 schema
+        run: mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb4 profitlens_g2_test < docs/architecture/G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql
+      - name: Run schema and tenant-isolation smoke tests
+        run: |
+          mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb4 profitlens_g2_test < tests/g2/schema_smoke.sql
+          if mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb4 profitlens_g2_test -e "INSERT INTO documents (id,workspace_id,business_id,branch_id,document_type,document_state,created_by,created_at) VALUES ('doc-cross-tenant-0000000000000001','ws-g2-000000000000000000000000000001','biz-g2-000000000000000000000000000001','br-g2-000000000000000000000000000002','PURCHASE_INVOICE','UPLOADED','usr-g2-000000000000000000000000000001',NOW(6));"; then
+            echo "Cross-business branch reference unexpectedly succeeded"
+            exit 1
+          else
+            echo "Cross-business branch reference correctly rejected"
+          fi
+  contract-and-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install validators
+        run: pip install pyyaml openapi-spec-validator
+      - name: Validate OpenAPI and executable RBAC route coverage
+        run: python tests/g2/validate_contracts.py
