@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\BusinessController;
 use App\Http\Controllers\Api\V1\WorkspaceController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
+use App\Services\FeatureEntitlementService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -47,7 +48,7 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
     });
 
     Route::middleware(ResolveWorkspace::class)->get('/workspace/features/{featureKey}', function (string $featureKey) {
-        $enabled = app(\App\Services\FeatureEntitlementService::class)->allows(
+        $enabled = app(FeatureEntitlementService::class)->allows(
             request()->attributes->get('workspace_id'),
             $featureKey,
         );
