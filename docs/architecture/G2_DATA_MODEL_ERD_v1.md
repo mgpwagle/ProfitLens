@@ -58,3 +58,7 @@ Confirm workspace/business cardinality, multi-currency MVP, branch stock policy,
 
 ## G2 remediation — physical schema companion
 G2_MYSQL_SCHEMA_CONTRACT_v1.sql is the companion relational contract for the core identity, workspace/business/branch, document/blob, purchase/sales, goods receipt, inventory movement, receivable/payable, payment allocation, idempotency, outbox/inbox and audit entities. It replaces unsafe polymorphic allocation and stock-source references with typed foreign keys and workspace composite constraints. The SQL is not executable evidence until run on MySQL 8 and reconciled with every logical entity, relationship, deletion policy and index.
+
+
+## G2 schema v3 additions
+The consolidated MySQL draft now includes customers and aliases, expenses/categories, supplier returns/lines, subscriptions/items, entitlements, usage events, user sessions, refresh-token families, MFA secrets/recovery codes, password reset/email change requests, document review revisions/extraction fields, credit-note allocations, chargebacks, opening stock lines, inventory projection state, in-transit inventory and transfer disposition rows. These tables are design DDL in the canonical file; the MySQL CI workflow is the execution gate. Service-level aggregate invariants still require Laravel integration/concurrency tests.
