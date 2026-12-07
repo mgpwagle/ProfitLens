@@ -218,7 +218,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 |---|---|---:|---|---|---|
 | PLAT-T001 | Initialize Laravel API application in `services/api` | P0 | G1, G2 | PHP 8.3+, Laravel app boots with health endpoint | DONE — Laravel 12/PHP 8.3 health endpoints; CI run 47876562886 passed |
 | PLAT-T002 | Configure MySQL 8 connection and migration workflow | P0 | PLAT-T001, ARCH-T029 | Fresh database migrates cleanly from empty state | DONE — MySQL 8 fresh, rollback (2 migrations) and forward migration passed in CI run 47876562886 |
-| PLAT-T003 | Add Docker Compose local development stack | P1 | ARCH-T007 | API, MySQL and worker start with documented commands | IN PROGRESS — Compose, Dockerfile, queue tables and setup guide added; runtime/CI evidence pending |
+| PLAT-T003 | Add Docker Compose local development stack | P1 | ARCH-T007 | API, MySQL and worker start with documented commands | IN PROGRESS — Compose stack and image build work; CI exposed missing Laravel public entrypoint, now added. Full stack/readiness/CORS smoke test pending in API workflow run 112. |
 | PLAT-T004 | Initialize React + Vite web app in `apps/web` | P1 | G1, G2 | Web app builds and connects to API health endpoint | IN PROGRESS — React/Vite strict TypeScript production build passes in client workflow run 18; API readiness/CORS preflight verification pending in API workflow run 112. |
 | PLAT-T005 | Initialize Flutter app in `apps/mobile` | P1 | G1, G2 | Android debug build runs on supported emulator/device | IN PROGRESS — Flutter analysis and widget tests pass; debug APK and Android emulator launch smoke test running in client workflow run 18. |
 | PLAT-T006 | Implement authentication and session revocation | P0 | PLAT-T001, ARCH-T033 | Login/logout/token expiry and revocation tests pass | DONE — encrypted email, password hashes, token sessions, expiry/logout/per-session revocation; CI run 47876562886 passed |
@@ -229,7 +229,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 | PLAT-T011 | Set up CI for lint, static analysis, tests and builds | P1 | PLAT-T001, PLAT-T004, PLAT-T005 | Main-branch pushes run required quality checks | IN PROGRESS — PHPStan targeted analysis, PHP syntax/Pint/PHPUnit/MySQL gates, React production build, Flutter analysis/widget tests added; full Docker/CORS and Android emulator run evidence pending. |
 | PLAT-T012 | Implement secure object storage adapter | P0 | ARCH-T040 | Files private by default and tenant authorization enforced | BACKLOG |
 | PLAT-T013 | Implement queue worker, retry and failed-job monitoring | P0 | ARCH-T041 | Retry is safe and failed jobs visible to operators | BACKLOG |
-| PLAT-T014 | Implement shared web/mobile API clients and auth handling | P1 | PLAT-T004, PLAT-T005, ARCH-T038, ARCH-T039 | Both clients use documented API contracts | IN PROGRESS — typed web GET client and Flutter health connectivity added; bearer auth, refresh/revocation and shared contract models pending |
+| PLAT-T014 | Implement shared web/mobile API clients and auth handling | P1 | PLAT-T004, PLAT-T005, ARCH-T038, ARCH-T039 | Both clients use documented API contracts | IN PROGRESS — web/mobile clients now cover register/login/logout, bearer auth, current user, workspace selection/businesses, feature status and session list/revocation. Web token is memory-only; Android token uses secure storage. Web build passes; Android build/emulator evidence pending. No refresh token exists in the API. |
 
 ## 13. Document ingestion and review tasks (P4)
 
