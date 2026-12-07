@@ -1,6 +1,6 @@
 # ProfitLens — Developer Setup
 
-**Status:** G3 platform foundation started. These instructions describe the current target setup; application packages and services are being implemented in controlled slices.
+**Status:** G3 P0 API foundation is being implemented directly on `main`. The Laravel API, MySQL migrations, identity/session endpoints and basic workspace membership boundary are present; the web/mobile clients and full production controls remain pending.
 
 ## 1. Prerequisites
 
@@ -62,16 +62,11 @@ ProfitLens/
 └── SETUP.md
 ```
 
-## 4. Planned local development sequence
+## 4. Current API setup and next implementation sequence
 
-The scaffold intentionally does not contain generated application packages yet. Once the P1 prototype and product requirements are approved, implementation should proceed in this order:
+The Laravel API is in `services/api`. Follow `services/api/README.md` for local environment setup, the separate `EMAIL_LOOKUP_KEY`, health routes and identity endpoints. Install dependencies with `composer install` after cloning; the CI pipeline commits the validated Composer lockfile after its first successful run.
 
-1. **API:** Create the Laravel application in `services/api`; configure environment variables, Sanctum, queues and health checks.
-2. **Database:** Configure MySQL 8; add versioned Laravel migrations and deterministic seed data.
-3. **Web:** Create the React + Vite application in `apps/web`; connect it to the REST API through a typed API client.
-4. **Mobile:** Create the Flutter application in `apps/mobile`; use the same REST API and authentication model.
-5. **Infrastructure:** Add Docker Compose, health checks, persistent local database storage and documented service ports under `infra/docker`.
-6. **Quality:** Add API contract, integration and end-to-end tests before connecting real customer data.
+The remaining sequence is: Docker Compose and operational services; complete role-permission matrix and email verification/OTP; private tenant-scoped storage and queue/outbox reliability; React web client; Flutter Android client; then end-to-end and device validation.
 
 Do not copy production credentials into the repository. Keep local secrets in ignored `.env` files and provide only safe placeholders in any future `.env.example` files.
 
@@ -106,4 +101,4 @@ All values in the prototype are illustrative. No backend, persistence, authentic
 
 ## 8. Current implementation boundary
 
-This commit creates folders and project documentation only. It does **not** claim that React, Flutter, Laravel, MySQL, Docker services, migrations, CI pipelines or production APIs are already running.
+The API foundation and initial migrations are implemented, but this is not a production-ready service. React and Flutter clients, Docker Compose, full RBAC, verification/reset flows, private storage, queue reliability, full tenant isolation across every data path, backup/restore and independent security review remain open. Do not connect production customer data.
