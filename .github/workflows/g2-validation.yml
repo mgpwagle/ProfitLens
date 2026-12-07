@@ -67,7 +67,7 @@ jobs:
           test "$TABLE_COUNT" -ge 69
           FK_COUNT=$(mysql -N -h127.0.0.1 -uroot -pg2_test_root profitlens_g2_test -e "SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE() AND constraint_name='fk_documents_branch_business_pair';")
           test "$FK_COUNT" -eq 1
-          if OUTPUT=$(mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb8 profitlens_g2_test -e "INSERT INTO documents (id,workspace_id,business_id,branch_id,document_type,document_state,created_by,created_at) VALUES ('00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000006','PURCHASE_INVOICE','UPLOADED','00000000-0000-4000-8000-000000000002',NOW(6));" 2>&1); then
+          if OUTPUT=$(mysql -h127.0.0.1 -uroot -pg2_test_root --default-character-set=utf8mb4 profitlens_g2_test -e "INSERT INTO documents (id,workspace_id,business_id,branch_id,document_type,document_state,created_by,created_at) VALUES ('00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000006','PURCHASE_INVOICE','UPLOADED','00000000-0000-4000-8000-000000000002',NOW(6));" 2>&1); then
             echo "Cross-business branch reference unexpectedly succeeded"
             exit 1
           else
