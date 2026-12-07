@@ -830,3 +830,26 @@ Review: docs/reviews/G2_REMEDIATION_REREVIEW_ROUND3_v1.md. Ten simulated AI spec
 | G2R3-012 | Owner decisions and persisted workspace/business/subscription/owner-transfer/closure lifecycle | P1 | OPEN |
 
 **Gate:** G2 FAIL / REMEDIATION REQUIRED. G3 BLOCKED. Do not mark any R3 item complete until acceptance evidence exists. Independent human architecture, application-security/privacy and accounting reviews remain required.
+
+
+---
+
+## 37. G2 Round 3 remediation closure — 7 December 2026
+
+| Task ID | Task | Priority | Acceptance / evidence required | Status |
+|---|---|---:|---|---|
+| G2R3-T001 | Validate OpenAPI 3.1 lifecycle contracts incl. upload abort and receipt draft edit | P0 | Parser/linter, endpoint audit, generated-client and contract tests | BLOCKED — tool/test evidence pending |
+| G2R3-T002 | Complete physical ERD/SQL for fulfilments, balances, transfers, counts, adjustments, supplier returns, expenses, parties, extraction versions, auth, subscription and entitlement entities | P0 | ERD/DDL parity; MySQL 8 execution, migration/rollback/FK/CHECK tests | BLOCKED |
+| G2R3-T003 | Approve and align fulfilment/no-negative-stock/WAC policy | P0 | Owner + qualified accountant approval and golden calculation fixtures | BLOCKED — approval pending |
+| G2R3-T004 | Implement executable RBAC endpoint/action/resource/field policy | P0 | YAML validation, every operationId mapped, fail-closed and branch/threshold/dual-control tests; security sign-off | BLOCKED |
+| G2R3-T005 | Enforce payment, allocation, credit-note, refund, chargeback and bank-match invariants | P1 | MySQL concurrency tests; no over-allocation/refund/match; reversal evidence | BLOCKED |
+| G2R3-T006 | Complete field-level privacy/vendor/legal register | P1 | Counsel/DPO review, provider DPA/region/retention evidence, deletion/restore tests | BLOCKED |
+| G2R3-T007 | Approve workload, SLO, DR and monthly cost envelope | P1 | Owner approval; measured load/soak/spike/failover/PITR/restore reports | BLOCKED |
+| G2R3-T008 | Align outbox/inbox SQL to envelope, lease, heartbeat, DLQ and sequence contract | P1 | DDL parity and duplicate/out-of-order/lease-expiry/replay fault tests | BLOCKED |
+| G2R3-T009 | Complete BRD/API/metric/entitlement/test traceability and golden fixtures | P1 | Every requirement/operation mapped; deterministic expected outputs executed | BLOCKED |
+| G2R3-T010 | Run permissioned OCR benchmark and calibration | P1 | Approved corpus, double-label/adjudication, locked test metrics and abstention thresholds | BLOCKED |
+| G2R3-T011 | Implement Flutter secure resumable upload/offline lifecycle | P1 | Android device tests for interruption, retry, network switch, logout and reinstall | BLOCKED |
+| G2R3-T012 | Approve workspace/business/legal-entity/subscription cardinality and lifecycle | P1 | Written owner decisions and lifecycle migration/closure tests | BLOCKED |
+| G2R3-T013 | Obtain independent human architecture, security/privacy and accounting reviews | P0 | Named reviewer reports and disposition of all critical findings | BLOCKED |
+
+**Design artifacts updated:** `G2_REMEDIATION_CLOSURE_PACK_v4.md`, ledger invariants, RBAC matrix v2 and outbox/inbox contract. These are design updates, not implementation completion. G2 remains NOT APPROVED; G3 remains blocked.
