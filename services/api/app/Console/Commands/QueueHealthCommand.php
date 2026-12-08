@@ -62,6 +62,13 @@ class QueueHealthCommand extends Command
             return self::FAILURE;
         }
 
+        $outboxPending = DB::table('outbox_events')->where('status', 'PENDING')->count();
+        $outboxLeased = DB::table('outbox_events')->where('status', 'LEASED')->count();
+        $outboxExpiredLeases = DB::table('outbox_events')->where('status', 'LEASED')->where('lease_until', '<', now())->count();
+        $outboxDeadLetter = DB::table('outbox_events')->where('status', 'DEAD_LETTER')->count();
+        $inboxSequenceGaps = DB::table('inbox_events')->where('processing_state', 'SEQUENCE_GAP')->count();
+        $inboxRetry = DB::table('inbox_events')->where('processing_state', 'RETRY')->count();
+
         $summary = [
             'queue_connection' => $connectionName,
             'queue_driver' => $driver,
@@ -73,6 +80,12 @@ class QueueHealthCommand extends Command
                 ? null
                 : ($failedConfig['table'] ?? 'failed_jobs'),
             'failed_jobs' => $failed,
+            'outbox_pending' => $outboxPending,
+            'outbox_leased' => $outboxLeased,
+            'outbox_expired_leases' => $outboxExpiredLeases,
+            'outbox_dead_letter' => $outboxDeadLetter,
+            'inbox_sequence_gaps' => $inboxSequenceGaps,
+            'inbox_retry' => $inboxRetry,
             'monitor_supported' => true,
             'checked_at' => now()->toISOString(),
         ];
@@ -82,6 +95,9 @@ class QueueHealthCommand extends Command
             $pending > (int) $this->option('max-pending')
             || $oldestAgeSeconds > (int) $this->option('max-age')
             || $failed > 0
+            || $outboxExpiredLeases > 0
+            || $outboxDeadLetter > 0
+            || $inboxSequenceGaps > 0
         ) {
             return self::FAILURE;
         }

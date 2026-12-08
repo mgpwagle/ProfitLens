@@ -29,6 +29,11 @@ class WorkspaceRoutePolicyCoverageTest extends TestCase
                 $hasExplicitPolicy,
                 'Workspace route '.$route->uri().' must declare an explicit authorization middleware.',
             );
+
+            if (str_contains($route->uri(), '{branchId}') || str_contains($route->uri(), '/branches/')) {
+                $hasBranchScope = array_filter($middleware, static fn ($entry): bool => is_string($entry) && str_starts_with($entry, 'business.branch.scope'));
+                $this->assertNotEmpty($hasBranchScope, 'Branch route '.$route->uri().' must enforce explicit branch allow-list scope.');
+            }
         }
     }
 }

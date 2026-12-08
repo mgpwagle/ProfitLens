@@ -8,3 +8,4 @@ Artisan::command('profitlens:about', static function () {
 })->purpose('Display ProfitLens API foundation information');
 
 Schedule::command('profitlens:files-purge')->dailyAt('02:30')->withoutOverlapping();
+Schedule::command('profitlens:outbox-publish --limit=50 --lease-seconds=60')->everyMinute()->withoutOverlapping();
