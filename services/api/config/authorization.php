@@ -5,7 +5,7 @@ return [
     'default_effect' => 'DENY',
     'roles' => [
         'OWNER' => ['*'],
-        'ADMIN' => ['workspace.read', 'business.read', 'records.read', 'records.create'],
+        'ADMIN' => ['workspace.read', 'business.read', 'business.manage', 'branch.manage', 'records.read', 'records.create'],
         'MANAGER' => ['workspace.read', 'business.read', 'records.read', 'records.create'],
         'ACCOUNTANT' => ['workspace.read', 'business.read', 'records.read', 'records.create'],
         'INVENTORY_OPERATOR' => ['workspace.read', 'records.read', 'records.create'],

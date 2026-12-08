@@ -257,6 +257,66 @@ class WorkspaceFileAuthorizationTest extends TestCase
         app(\App\Services\FileStorageGuard::class)->assertReady('s3');
     }
 
+
+    public function test_owner_can_grant_and_revoke_business_and_branch_allow_lists(): void
+    {
+        [$ownerToken, $workspace] = $this->createWorkspace('scope-owner@example.com');
+        $memberEmail = 'scope-manager@example.com';
+        $this->postJson('/api/v1/auth/register', [
+            'email' => $memberEmail, 'display_name' => 'Scoped Manager',
+            'password' => 'a-very-long-secret-password',
+        ])->assertCreated();
+        $memberToken = $this->postJson('/api/v1/auth/login', [
+            'email' => $memberEmail, 'password' => 'a-very-long-secret-password',
+        ])->assertOk()->json('data.token');
+        $memberId = DB::table('auth_sessions')->where('token_hash', hash('sha256', $memberToken))->value('user_id');
+        DB::table('workspace_memberships')->insert([
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspace, 'user_id' => $memberId,
+            'role_key' => 'MANAGER', 'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+
+        $businessId = (string) Str::uuid();
+        $branchId = (string) Str::uuid();
+        DB::table('businesses')->insert([
+            'id' => $businessId, 'workspace_id' => $workspace, 'business_code' => 'GRANT-1',
+            'legal_name' => 'Grant Store', 'timezone_name' => 'Asia/Kolkata',
+            'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+        DB::table('branches')->insert([
+            'id' => $branchId, 'workspace_id' => $workspace, 'business_id' => $businessId,
+            'branch_code' => 'G1', 'name' => 'Grant Branch', 'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+
+        $this->withToken($ownerToken)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/members/'.$memberId.'/branch-access', [
+                'business_id' => $businessId, 'branch_id' => $branchId,
+            ])->assertCreated();
+
+        $this->withToken($memberToken)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson('/api/v1/workspace/businesses')->assertOk()->assertJsonCount(1, 'data');
+
+        $scope = app(\App\Services\WorkspaceBusinessAccess::class);
+        $this->assertTrue($scope->allowsBranch($workspace, $memberId, 'MANAGER', $businessId, $branchId));
+
+        $this->withToken($ownerToken)->withHeader('X-Workspace-ID', $workspace)
+            ->deleteJson('/api/v1/workspace/members/'.$memberId.'/branch-access', [
+                'business_id' => $businessId, 'branch_id' => $branchId,
+            ])->assertNoContent();
+        $this->assertFalse($scope->allowsBranch($workspace, $memberId, 'MANAGER', $businessId, $branchId));
+
+        $this->withToken($ownerToken)->withHeader('X-Workspace-ID', $workspace)
+            ->deleteJson('/api/v1/workspace/members/'.$memberId.'/business-access', [
+                'business_id' => $businessId,
+            ])->assertNoContent();
+        $this->withToken($memberToken)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson('/api/v1/workspace/businesses')->assertOk()->assertJsonCount(0, 'data');
+
+        $this->withToken($memberToken)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/members/'.$memberId.'/business-access', [
+                'business_id' => $businessId,
+            ])->assertForbidden();
+    }
+
     /** @return array{string, string} */
     private function createWorkspace(string $email): array
     {

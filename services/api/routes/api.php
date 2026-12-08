@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BusinessController;
 use App\Http\Controllers\Api\V1\WorkspaceController;
 use App\Http\Controllers\Api\V1\WorkspaceFileController;
+use App\Http\Controllers\Api\V1\WorkspaceScopeController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
 use App\Services\FeatureEntitlementService;
@@ -42,6 +43,10 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::post('/workspace/files', [WorkspaceFileController::class, 'store'])->middleware('workspace.permission:records.create');
         Route::get('/workspace/files/{fileId}', [WorkspaceFileController::class, 'download'])->middleware('workspace.permission:records.read');
         Route::delete('/workspace/files/{fileId}', [WorkspaceFileController::class, 'destroy'])->middleware('workspace.permission:records.delete');
+        Route::post('/workspace/members/{userId}/business-access', [WorkspaceScopeController::class, 'grantBusinessAccess'])->middleware('workspace.permission:business.manage');
+        Route::delete('/workspace/members/{userId}/business-access', [WorkspaceScopeController::class, 'revokeBusinessAccess'])->middleware('workspace.permission:business.manage');
+        Route::post('/workspace/members/{userId}/branch-access', [WorkspaceScopeController::class, 'grantBranchAccess'])->middleware('workspace.permission:branch.manage');
+        Route::delete('/workspace/members/{userId}/branch-access', [WorkspaceScopeController::class, 'revokeBranchAccess'])->middleware('workspace.permission:branch.manage');
 
         Route::get('/workspace/context', function () {
             $membership = request()->attributes->get('workspace_membership');
