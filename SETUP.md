@@ -1,109 +1,120 @@
-# ProfitLens — Developer Setup
+# ProfitLens — Local Docker Setup
 
-**Status:** G3 P0 identity/tenant/audit foundation is implemented. G3 P1 API, Docker, React and Flutter foundations are in progress and require CI/runtime evidence. This repository is not production-ready.
+**Scope:** Start the React web app, Laravel API, MySQL 8 database, queue worker and scheduler with one Docker Compose command. This is a local development/test environment, not a production deployment.
 
-## 1. Prerequisites
+## 1. Requirements
 
 - Git
-- Docker Desktop with Docker Compose v2
-- Node.js 22+ and npm
-- PHP 8.3+ and Composer 2 (for API development outside Docker)
-- Flutter stable SDK and Android Studio (for Android development)
+- Docker Desktop (or Docker Engine) with Docker Compose v2
+- No local PHP, Composer, Node.js or MySQL installation is required for the Docker workflow.
 
-## 2. Clone the repository
+## 2. Clone and prepare environment files
+
+Run from the repository root:
 
 ```bash
 git clone https://github.com/mgpwagle/ProfitLens.git
 cd ProfitLens
-```
 
-## 3. Repository structure
-
-```text
-ProfitLens/
-├── apps/web/                 # React + Vite client foundation
-├── apps/mobile/              # Flutter Android client foundation
-├── services/api/             # Laravel REST API
-├── infra/docker/             # Local API, MySQL and worker stack
-├── database/                 # Schema documentation and seeds
-├── docs/                     # BRD, architecture, API and task plans
-├── tests/                    # Contract, integration and E2E plans
-├── README.md
-└── SETUP.md
-```
-
-## 4. Start the local API, MySQL and worker
-
-Create local-only environment files:
-
-```bash
 cp infra/docker/.env.example infra/docker/.env
 cp services/api/.env.example services/api/.env
 ```
 
-Edit `infra/docker/.env` and set distinct strong values for `DB_PASSWORD` and `DB_ROOT_PASSWORD`. In `services/api/.env`, set a unique Laravel `APP_KEY` and a separate random `EMAIL_LOOKUP_KEY` of at least 32 characters. Never commit either file or reuse the application key as the email lookup key.
+Edit `infra/docker/.env` and replace both database passwords with different strong local passwords. Then edit `services/api/.env`:
 
-With PHP/Composer installed locally, install API dependencies and generate the application key:
+- Set `APP_KEY` to a generated Laravel key.
+- Set `EMAIL_LOOKUP_KEY` to a different random secret (at least 32 characters).
+- Set `DB_PASSWORD` to exactly the same value as `DB_PASSWORD` in `infra/docker/.env`.
+
+Generate values without installing PHP locally (run each command and copy its output):
 
 ```bash
-cd services/api
-composer install
-php artisan key:generate
-cd ../..
+docker run --rm php:8.3-cli-alpine php -r "echo 'base64:'.base64_encode(random_bytes(32)), PHP_EOL;"
+docker run --rm php:8.3-cli-alpine php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
 ```
 
-The Docker Compose stack also runs the API migrations at startup. Start it from the repository root:
+Use the first output for `APP_KEY` and the second for `EMAIL_LOOKUP_KEY`. Do not reuse either secret as a database password. These local `.env` files are ignored by Git; never commit them.
+
+## 3. Build and start the complete stack
+
+From the repository root:
 
 ```bash
 docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml up --build -d
 ```
 
-Local endpoints:
-- API: `http://localhost:8000/api/v1`
-- Liveness: `http://localhost:8000/api/v1/health/live`
-- Readiness: `http://localhost:8000/api/v1/health/ready`
-- MySQL host port: `127.0.0.1:3307`
+Compose starts MySQL and waits for its health check, builds and starts the API, runs Laravel migrations automatically, then starts the web client, queue worker and scheduler.
 
-The named volume `profitlens_mysql_data` persists local database data. Follow logs:
+Check service status:
 
 ```bash
-docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml logs -f api worker mysql
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml ps
 ```
 
-Stop the stack without deleting data:
+Follow logs:
+
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml logs -f mysql api web worker scheduler
+```
+
+## 4. Open ProfitLens and verify the API
+
+- Web app: http://localhost:5173
+- API base: http://localhost:8000/api/v1
+- API liveness: http://localhost:8000/api/v1/health/live
+- API readiness (includes MySQL check): http://localhost:8000/api/v1/health/ready
+- MySQL from a desktop DB client: host `127.0.0.1`, port `3307`, database `profitlens`, username `profitlens`, password = `DB_PASSWORD` from `infra/docker/.env`.
+
+Inside Docker, Laravel connects to host `mysql` on port `3306`. Do not use `localhost` or host port `3307` in the API container. The web browser uses `http://localhost:8000/api/v1`; this is intentionally different from the API-to-MySQL Docker network address.
+
+## 5. Useful commands
+
+Restart after changing application code or Docker build configuration:
+
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml up --build -d
+```
+
+Stop containers but keep database data:
 
 ```bash
 docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml down
 ```
 
-To intentionally delete the local database volume, add `-v` to `down`. The worker is a local database-queue process; production retry/backoff, outbox recovery and failed-job operations are not complete.
+Stop and permanently delete the local database volume (destructive — all local DB data will be lost):
 
-## 5. Run the web client
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml down -v
+```
+
+Open a Laravel shell:
+
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml exec api php artisan
+```
+
+Run migrations manually if needed:
+
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml exec api php artisan migrate:status
+```
+
+Connect to MySQL CLI inside the database container:
+
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml exec mysql mysql -u profitlens -p profitlens
+```
+
+## 6. Run web/API checks
 
 ```bash
 cd apps/web
 npm install
-npm run dev
+npm test
+npm run build
 ```
 
-Open `http://localhost:5173`. The default API base URL is `http://localhost:8000/api/v1`; override it with `VITE_API_BASE_URL` in a local `.env` file if needed. This is only a platform status screen, not the complete ProfitLens dashboard.
-
-## 6. Run the Android client
-
-Install Flutter stable and Android Studio. Generate the Android platform scaffolding once:
-
-```bash
-cd apps/mobile
-flutter create --platforms=android --project-name=profitlens_mobile .
-flutter pub get
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
-```
-
-Android emulator uses `10.0.2.2` to reach the host machine. For a physical device, provide an API URL reachable from that device. The Flutter app currently verifies API liveness only; login, workspace selection and business workflows are not yet connected.
-
-## 7. Quality checks
-
-API:
+For API checks outside the stack, use PHP 8.3+ and Composer 2, then run:
 
 ```bash
 cd services/api
@@ -112,40 +123,20 @@ vendor/bin/pint --test
 vendor/bin/phpunit
 ```
 
-Web:
+The Compose runtime health checks verify API database readiness and web HTTP readiness. CI remains the source of truth for automated code quality and integration checks; local startup does not constitute production approval.
 
-```bash
-cd apps/web
-npm install
-npm run build
-```
+## 7. Android emulator
 
-Android:
+The Flutter client can reach the API on the host using:
 
 ```bash
 cd apps/mobile
 flutter pub get
-flutter analyze
-flutter test
-flutter build apk --debug
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
 ```
 
-GitHub Actions workflows are defined under `.github/workflows`. Do not mark a task complete until its workflow and required runtime/device checks have passed.
+For a physical Android device, use the computer's LAN IP address for port `8000` and ensure the firewall permits access. The current Flutter foundation verifies API liveness; full business workflows are not yet connected.
 
-## 8. Product and security guardrails
+## 8. Current implementation boundary
 
-- MySQL 8 is the selected database.
-- Laravel is the source of truth for business, inventory, payment and subscription records.
-- React and Flutter must not calculate authoritative financial balances independently.
-- AI/OCR extraction is untrusted input; deterministic validation and required owner review precede posting.
-- An invoice is not proof of payment.
-- Aggregate daily Z reports reconcile totals; they do not create item-level stock movements.
-- Use tenant-scoped authorization for every business record, job, cache key and file.
-- Never commit API keys, passwords, access tokens, signing secrets or real customer documents.
-- Keep local secrets in ignored `.env` files; use secret management and TLS in deployed environments.
-
-## 9. Current implementation boundary
-
-G3 P1 work is in progress, not complete. Full RBAC, email verification/OTP/password reset, private tenant-scoped object storage, durable retry/outbox/failure monitoring, complete business/branch authorization, authenticated web/mobile flows, backups/restore, load testing, privacy/legal approvals and independent specialist security review remain open.
-
-Do not connect production customer data or expose a public production API until the relevant gates are closed.
+MySQL 8 is the local source database and Laravel is the API. This stack is for development/testing only. Full authentication recovery/session lifecycle, future feature-level tenant scopes, production cloud storage/KMS/IAM, external queue delivery guarantees, backup/restore/DR, load/soak tests, privacy/legal approvals and independent specialist security review remain release gates. Do not use production customer data or expose this stack publicly.
