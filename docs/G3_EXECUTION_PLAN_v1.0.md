@@ -200,3 +200,12 @@ No production readiness or G3 completion is implied by these task updates. Conti
 - Earlier API run #112: `47887355561`; Compose startup, API/MySQL/worker readiness, CORS, migrations and cleanup passed.
 
 **Acceptance boundary:** PLAT-T005, PLAT-T011 and PLAT-T014 remain IN PROGRESS until client run #29 Android emulator smoke and API run #114 both pass. G3 P1 is NOT yet complete. Owner's later manual app/device walkthrough remains a separate validation and must not be represented as completed by CI.
+
+
+## 10. G3 P1 verification update — 8 December 2026 (latest)
+
+- **API CI run #116 — PASS:** `47988864967`. Full PHPStan analysis of all API `app` and `routes`, PHP syntax, Pint, PHPUnit feature suite, MySQL fresh/rollback/forward migrations, API Docker image build, Compose API + MySQL + worker startup, readiness/CORS checks and cleanup all succeeded.
+- **Client run #29 — PARTIAL:** `47988538196`. Web API contract tests and strict TypeScript/Vite build passed. Android Flutter static analysis, all Flutter tests (including new API-client tests), and debug APK build passed. Docker/KVM check passed. Android emulator setup did not start: `android-actions/setup-android@v3` failed with HTTP 404 while trying to obtain command-line tools; emulator/ADB/integration steps were skipped.
+- **Correction:** commit `7dd7497e5a9218f7eea937b14221e8ec2c62859d` removes the failing SDK setup action and explicitly adds the runner's preinstalled Android SDK `platform-tools` directory to PATH, then verifies `adb version`. Client run #30 (`47989336293`) is validating this change and the emulator smoke test.
+- **PLAT-T014:** client contract tests and real Laravel feature tests are now green; this establishes request/response contract behavior and backend route behavior separately. Do not describe this as a full live-device-to-running-API end-to-end test. Owner's manual app testing remains separate.
+- **Current acceptance:** PLAT-T003, T004, T009, T010 are DONE. PLAT-T005, T011, T014 remain IN PROGRESS until client run #30 completes successfully, including emulator boot/ADB/integration smoke. G3 P1 remains open until then.
