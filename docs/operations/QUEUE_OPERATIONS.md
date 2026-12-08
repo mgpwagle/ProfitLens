@@ -1,0 +1,32 @@
+# Queue worker and failure operations
+
+## Runtime policy
+
+- Queue connection: database; jobs are dispatched after the surrounding database transaction commits.
+- Worker timeout: 90 seconds. Database reservation/retry window: 120 seconds (must remain greater than worker timeout).
+- Worker attempts: 3; retry delay: 10 seconds. Individual jobs may define bounded `$tries`, `$backoff` arrays and `$timeout`.
+- Exhausted jobs are persisted in Laravel's `failed_jobs` table using UUID identifiers.
+- The Compose worker restarts automatically and is bounded to 256 MiB worker memory and one-hour worker lifetime.
+
+## Operator commands (run inside the API container)
+
+- Inspect failed jobs: `php artisan queue:failed`.
+- Retry one reviewed job: `php artisan queue:retry <uuid>`.
+- Retry all only after reviewing the failure cause: `php artisan queue:retry all`.
+- Remove one resolved failure record: `php artisan queue:forget <uuid>`.
+- Restart workers after deployment: `php artisan queue:restart`.
+
+Never paste full failed-job payloads or exception traces into public tickets; they may contain serialized business context. Review only with authorized operator access and redact identifiers and document data.
+
+## Job authoring rules
+
+1. Every job must be safe to retry. Use a stable idempotency key and a unique constraint or transactional state transition before external side effects.
+2. Include the workspace identifier explicitly and scope every query by it; never trust a tenant identifier supplied only inside an unvalidated payload.
+3. Re-check that the workspace is active when the job executes. Authorization at dispatch time is not sufficient.
+4. Use database transactions for state transitions; external calls need an outbox/inbox or provider idempotency key.
+5. Do not serialize bearer tokens, raw uploaded documents, credentials or unnecessary PII into job payloads.
+6. Define bounded retries/backoff and a terminal failure path. A retry must not duplicate ledger postings, payments, notifications or exports.
+
+## Remaining production gates
+
+The database queue and failed-job persistence are implemented foundations, not a complete outbox/dead-letter/alerting platform. Production still needs a monitored worker supervisor, queue-depth/age/failure alerts, outbox/inbox implementation, operator RBAC, restore evidence and load/soak validation. The local Compose worker is not production hosting.

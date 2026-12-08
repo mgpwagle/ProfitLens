@@ -1,13 +1,14 @@
 <?php
 
 return [
-    'default' => env('FILESYSTEM_DISK', 'local'),
+    'default' => env('FILESYSTEM_DISK', 'private'),
     'disks' => [
-        'local' => [
+        'private' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
-            'throw' => false,
+            'visibility' => 'private',
+            'throw' => true,
+            'serve' => false,
         ],
     ],
 ];

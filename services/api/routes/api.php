@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BusinessController;
 use App\Http\Controllers\Api\V1\WorkspaceController;
+use App\Http\Controllers\Api\V1\WorkspaceFileController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
 use App\Services\FeatureEntitlementService;
@@ -36,26 +37,30 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
     Route::get('/workspaces', [AuthController::class, 'workspaces']);
     Route::post('/workspaces', [WorkspaceController::class, 'store']);
 
-    Route::middleware(ResolveWorkspace::class)->get('/workspace/businesses', [BusinessController::class, 'index']);
+    Route::middleware(ResolveWorkspace::class)->group(function (): void {
+        Route::get('/workspace/businesses', [BusinessController::class, 'index']);
+        Route::post('/workspace/files', [WorkspaceFileController::class, 'store']);
+        Route::get('/workspace/files/{fileId}', [WorkspaceFileController::class, 'download']);
 
-    Route::middleware(ResolveWorkspace::class)->get('/workspace/context', function () {
-        $membership = request()->attributes->get('workspace_membership');
+        Route::get('/workspace/context', function () {
+            $membership = request()->attributes->get('workspace_membership');
 
-        return response()->json(['data' => [
-            'workspace_id' => request()->attributes->get('workspace_id'),
-            'role' => $membership->role_key,
-        ]]);
-    });
+            return response()->json(['data' => [
+                'workspace_id' => request()->attributes->get('workspace_id'),
+                'role' => $membership->role_key,
+            ]]);
+        });
 
-    Route::middleware(ResolveWorkspace::class)->get('/workspace/features/{featureKey}', function (string $featureKey) {
-        $enabled = app(FeatureEntitlementService::class)->allows(
-            request()->attributes->get('workspace_id'),
-            $featureKey,
-        );
+        Route::get('/workspace/features/{featureKey}', function (string $featureKey) {
+            $enabled = app(FeatureEntitlementService::class)->allows(
+                request()->attributes->get('workspace_id'),
+                $featureKey,
+            );
 
-        return response()->json(['data' => [
-            'feature_key' => $featureKey,
-            'enabled' => $enabled,
-        ]]);
+            return response()->json(['data' => [
+                'feature_key' => $featureKey,
+                'enabled' => $enabled,
+            ]]);
+        });
     });
 });
