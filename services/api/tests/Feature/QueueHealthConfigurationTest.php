@@ -51,11 +51,11 @@ class QueueHealthConfigurationTest extends TestCase
         config([
             'queue.default' => 'database',
             'queue.connections.database.driver' => 'database',
-            'queue.connections.database.connection' => 'sqlite',
+            'queue.connections.database.connection' => DB::getDefaultConnection(),
             'queue.connections.database.table' => 'tenant_queue_jobs',
             'queue.connections.database.queue' => 'reports',
             'queue.failed.driver' => 'database-uuids',
-            'queue.failed.database' => 'sqlite',
+            'queue.failed.database' => DB::getDefaultConnection(),
             'queue.failed.table' => 'tenant_failed_queue',
         ]);
 
