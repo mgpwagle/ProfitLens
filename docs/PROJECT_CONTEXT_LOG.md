@@ -406,3 +406,12 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 
 
 - CI finding and correction: first full AUTH-01 CI run `48082648260` reached PHPStan and syntax checks successfully but failed one feature test with HTTP 429 because the shared test client IP retained throttle counters across the test suite. Updated the AUTH-01 feature-test setup to bypass the framework throttle middleware while testing recovery behavior; endpoint throttle middleware remains enabled in the application. Fix commit: `f5dd0139e08f58958c4aedbe124ee3398f283515`. Follow-up CI run `48083069891` is queued; AUTH-01 remains IN PROGRESS.
+
+
+## 8 December 2026 — AUTH-01 CI pass; AUTH-02 session hardening started
+
+- AUTH-01 follow-up API workflow #201 (`48083069891`) completed SUCCESS. The complete API pipeline passed: PHPStan, PHP syntax, Pint, feature tests, MySQL migration smoke, MySQL feature/transactional integration tests, API Docker image build and Docker Compose API readiness. The earlier test-only 429 issue is resolved; production route throttling remains enabled.
+- AUTH-01's automated CI gate is green. Owner-local Mailpit/browser email-flow verification remains deferred until the owner's system is available, so the broader task is not represented as fully owner-accepted.
+- Began AUTH-02 directly on main: configured a 7-day idle-session timeout in addition to the existing 30-day absolute expiry; middleware revokes idle sessions and updates last-used timestamps no more than once per five minutes; added a revoke-other-sessions endpoint which preserves the current session and audits the action; added tests for idle expiry and revocation behavior.
+- AUTH-02 changes are committed on main through `61500f03a76acb1dd3bd682ff27c6de4c63523a1`. API workflow runs #204 (`48084339251`) and #205 (`48084348034`) were queued/pending at log time. Do not call AUTH-02 CI-verified until they finish.
+- P1 owner-local Docker/web/MySQL smoke testing remains deferred. No production-readiness claim is made.
