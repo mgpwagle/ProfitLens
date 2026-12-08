@@ -97,4 +97,13 @@ describe('ProfitLens web API client', () => {
     expect(calls).toBe(3);
     expect(requestHeaders[2].has('Authorization')).toBe(false);
   });
+  it('clears an expired in-memory token before making a protected request', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ data: { status: 'ok' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const api = await import('./client');
+    api.setAccessToken('expired-token', '2000-01-01T00:00:00Z');
+    await expect(api.apiRequest('/me')).rejects.toMatchObject({ status: 401, code: 'SESSION_EXPIRED' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
 });
