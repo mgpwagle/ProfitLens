@@ -7,6 +7,7 @@ use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\RequireFeatureEntitlement;
 use App\Http\Middleware\ResolveWorkspace;
 use App\Http\Middleware\RequireWorkspacePermission;
+use App\Http\Middleware\RequireBusinessBranchScope;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.token' => AuthenticateApiToken::class,
             'workspace' => ResolveWorkspace::class,
             'workspace.permission' => RequireWorkspacePermission::class,
+            'business.branch.scope' => RequireBusinessBranchScope::class,
             'feature' => RequireFeatureEntitlement::class,
         ]);
     })

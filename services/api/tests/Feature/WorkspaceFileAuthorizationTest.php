@@ -210,6 +210,39 @@ class WorkspaceFileAuthorizationTest extends TestCase
         $this->assertSame('PURGED', DB::table('workspace_files')->where('id', $fileId)->value('status'));
     }
 
+
+    public function test_branch_scope_is_deny_by_default_and_requires_an_explicit_assignment(): void
+    {
+        [$token, $workspace] = $this->createWorkspace('branch-scope@example.com');
+        $userId = DB::table('auth_sessions')->where('token_hash', hash('sha256', $token))->value('user_id');
+        DB::table('workspace_memberships')->where('workspace_id', $workspace)
+            ->where('user_id', $userId)->update(['role_key' => 'MANAGER']);
+        $businessId = (string) Str::uuid();
+        $branchId = (string) Str::uuid();
+        DB::table('businesses')->insert([
+            'id' => $businessId, 'workspace_id' => $workspace, 'business_code' => 'BRANCH-1',
+            'legal_name' => 'Branch Scope Store', 'timezone_name' => 'Asia/Kolkata',
+            'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+        DB::table('branches')->insert([
+            'id' => $branchId, 'workspace_id' => $workspace, 'business_id' => $businessId,
+            'branch_code' => 'B1', 'name' => 'Main Branch', 'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+        DB::table('workspace_business_access')->insert([
+            'workspace_id' => $workspace, 'user_id' => $userId, 'business_id' => $businessId, 'created_at' => now(),
+        ]);
+
+        $scope = app(\App\Services\WorkspaceBusinessAccess::class);
+        $this->assertFalse($scope->allowsBranch($workspace, $userId, 'MANAGER', $businessId, $branchId));
+
+        DB::table('workspace_branch_access')->insert([
+            'workspace_id' => $workspace, 'user_id' => $userId, 'business_id' => $businessId,
+            'branch_id' => $branchId, 'created_at' => now(),
+        ]);
+        $this->assertTrue($scope->allowsBranch($workspace, $userId, 'MANAGER', $businessId, $branchId));
+        $this->assertFalse($scope->allowsBranch($workspace, $userId, 'MANAGER', $businessId, (string) Str::uuid()));
+    }
+
     /** @return array{string, string} */
     private function createWorkspace(string $email): array
     {
