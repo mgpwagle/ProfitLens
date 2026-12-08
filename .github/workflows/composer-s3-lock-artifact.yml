@@ -1,0 +1,37 @@
+name: One-time Composer S3 Adapter Lock Update
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/composer-s3-lock-artifact.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, mbstring, simplexml, xml
+          coverage: none
+      - name: Resolve and lock S3 filesystem adapter
+        run: |
+          composer require league/flysystem-aws-s3-v3:^3.0 --no-update --no-interaction
+          composer update league/flysystem-aws-s3-v3 --with-dependencies --no-install --no-scripts --no-interaction --prefer-dist --no-progress
+      - name: Commit only the reviewed Composer manifests
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add services/api/composer.json services/api/composer.lock
+          git diff --cached --check
+          git commit -m "Add locked AWS S3 filesystem adapter"
+          git push origin HEAD:main
