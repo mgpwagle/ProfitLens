@@ -2,6 +2,7 @@ name: profitlens
 
 services:
   api:
+    image: profitlens-api:local
     build:
       context: ../../services/api
       dockerfile: Dockerfile
@@ -37,9 +38,7 @@ services:
     restart: unless-stopped
 
   worker:
-    build:
-      context: ../../services/api
-      dockerfile: Dockerfile
+    image: profitlens-api:local
     env_file:
       - ../../services/api/.env
     environment:
@@ -62,9 +61,7 @@ services:
     restart: unless-stopped
 
   scheduler:
-    build:
-      context: ../../services/api
-      dockerfile: Dockerfile
+    image: profitlens-api:local
     env_file:
       - ../../services/api/.env
     environment:
