@@ -998,3 +998,21 @@ Schema draft: `docs/architecture/G2_ACCOUNT_BUSINESS_FEATURE_PROMPT_EXTENSION_v4
 | D7 FILE-02 | APPLICATION FOUNDATION IMPLEMENTED; CI VERIFIED | Locked Flysystem S3 adapter, private S3/KMS configuration guard, ClamAV INSTREAM fail-closed scanning, quarantine, owner deletion request and scheduled retention purge. | Real bucket/KMS key policy/IAM/public-access/TLS/lifecycle deployment, live cloud integration test and deployed ClamAV service/signature monitoring remain. |
 
 Evidence: API workflow run #48060351454 passed PHPStan, syntax, Pint, feature tests, MySQL migration smoke and feature tests, API image build and Docker Compose readiness. API #132 verifies D1/D2; API #133 verifies D3. No production cloud deployment, independent penetration test or owner manual app walkthrough is claimed.
+
+
+---
+
+## 18. G3 P2 — platform hardening tasks (opened 8 December 2026)
+
+These tasks are separate from the P1 local owner smoke test. P1 remains IN PROGRESS until the owner can run the Docker stack and complete the browser/database checks.
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| AUTH-01 | Email verification and password recovery challenges | P0 | Existing identity/session foundation | Hashed, short-lived, single-use challenges; enumeration-resistant responses; attempt limits/throttling; session revocation after reset; audit events; provider-neutral mail adapter; feature and MySQL tests | IN PROGRESS |
+| AUTH-02 | Harden session lifecycle and client expiry handling | P1 | AUTH-01, approved session design | Explicit revocation/rotation policy; replay/concurrency tests; web and Android behavior documented; no refresh token without rotation design | BACKLOG |
+| TENANT-02 | Extend authorization coverage to new resources and async paths | P0 | Existing D5 scope middleware | Deny-by-default coverage for resource APIs, jobs, cache, exports and analytics; automated route and cross-scope negative tests | BACKLOG |
+| OPS-01 | Backup/restore runbook and isolated restore drill | P0 | Environment and key-management decisions | Encrypted backup procedure, isolated restore evidence, integrity checks, RPO/RTO assumptions | BACKLOG |
+| OPS-02 | Operational observability and alert routing | P1 | Queue/file health foundations | Redacted structured logs, correlation IDs, queue/file/health alert signals, actionable runbooks | BACKLOG |
+| SEC-01 | Production security configuration and independent review | P0 | AUTH-01, TENANT-02, OPS-02, cloud deployment choices | Security headers/CORS/CSRF/rate-limit review, key rotation and storage controls, independent human review with findings disposition | BACKLOG |
+
+**Current execution:** AUTH-01 is the first P2 implementation target. No task is accepted without implementation, regression tests, successful CI and an evidence entry in the project context log.
