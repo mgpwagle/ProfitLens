@@ -32,8 +32,7 @@ jobs:
         run: npm run build
 
   android:
-    # Android emulator boot is not reliable on the current ubuntu-26.04 hosted image.
-    # Pin to the supported LTS runner until the emulator action validates 26.04.
+    # Dockerized Android Emulator requires Linux KVM; keep this on the supported LTS runner.
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -54,10 +53,67 @@ jobs:
         run: flutter test
       - name: Build Android debug APK
         run: flutter build apk --debug --dart-define=API_BASE_URL=https://example.invalid/api/v1
-      - name: Launch smoke test on Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          profile: pixel_6
-          script: cd apps/mobile && flutter test integration_test/app_smoke_test.dart
+      - name: Verify Docker and KVM availability
+        run: |
+          docker version
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::/dev/kvm is unavailable; the Docker Android Emulator requires host KVM."
+            exit 1
+          fi
+      - name: Prepare shared ADB authentication key
+        run: |
+          mkdir -p "$HOME/.android"
+          adb keygen "$HOME/.android/adbkey" <<'EOF'
+
+          EOF
+          chmod 600 "$HOME/.android/adbkey"
+          adb start-server
+      - name: Start Android emulator in Docker
+        env:
+          EMULATOR_IMAGE: us-docker.pkg.dev/android-emulator-268719/images/30-google-x64-no-metrics:30.1.2
+        run: |
+          docker pull "$EMULATOR_IMAGE"
+          docker run -d \
+            --name profitlens-android-emulator \
+            --device /dev/kvm \
+            --mount type=tmpfs,destination=/data \
+            --publish 5555:5555/tcp \
+            --publish 8554:8554/tcp \
+            --env "ADBKEY=$(cat "$HOME/.android/adbkey")" \
+            "$EMULATOR_IMAGE"
+      - name: Wait for Docker Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          booted=false
+          for attempt in $(seq 1 180); do
+            adb connect 127.0.0.1:5555 >/dev/null 2>&1 || true
+            state="$(adb -s localhost:5555 get-state 2>/dev/null || true)"
+            if [ "$state" = "device" ]; then
+              completed="$(adb -s localhost:5555 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$completed" = "1" ]; then
+                booted=true
+                break
+              fi
+            fi
+            echo "Waiting for containerized Android emulator (${attempt}/180)..."
+            sleep 2
+          done
+          if [ "$booted" != "true" ]; then
+            docker logs profitlens-android-emulator || true
+            adb devices -l || true
+            echo "::error::Docker Android emulator did not finish booting."
+            exit 1
+          fi
+          adb -s localhost:5555 shell getprop ro.build.version.release
+          adb -s localhost:5555 shell getprop ro.build.version.sdk
+      - name: Launch ProfitLens smoke test on Docker Android emulator
+        run: flutter test integration_test/app_smoke_test.dart -d localhost:5555
+      - name: Stop Docker Android emulator
+        if: always()
+        working-directory: .
+        run: |
+          if [ "${{ job.status }}" != "success" ]; then
+            docker logs profitlens-android-emulator || true
+          fi
+          docker rm -f profitlens-android-emulator || true
