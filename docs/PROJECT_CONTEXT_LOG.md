@@ -5,8 +5,8 @@
 - Repository: `mgpwagle/ProfitLens`
 - Default branch: `main`
 - Context baseline reviewed: **8 December 2026**
-- Reviewed HEAD: `bb291df116d54132846ce2ba5235252ffa48e40e`
-- Repository tree SHA: `bb291df116d54132846ce2ba5235252ffa48e40e`
+- Initial inventory HEAD: `bb291df116d54132846ce2ba5235252ffa48e40e`
+- Latest verified repository HEAD before this log update: `fa4be5db467858722963bd3923eb728f40aa719d`
 - Working rule: **commit directly to main; do not create pull requests** (solo owner).
 - Accuracy rule: this is a navigation/state index, not proof that a task or test passed. Verify current HEAD, files and CI before acting.
 
@@ -94,7 +94,7 @@ ProfitLens is an AI-assisted business intelligence SaaS for independent small bu
 - `tests/contract`, `tests/integration`, `tests/e2e`: reserved test suites (currently placeholders).
 - `scripts/`: reserved scripts location (currently placeholder).
 
-The complete recursive tree was inventoried on the baseline commit. Core product, planning, execution, architecture and current runtime files were read for this context pass. Large historical review reports and SQL artefacts are indexed above; inspect the specific full artefact before modifying its domain. Do not infer that every historical review line has been revalidated.
+The complete recursive tree was inventoried on the baseline commit. Core product, planning, execution, architecture and current runtime files were read for the initial context pass. On 8 Dec, the five SQL design files were additionally inspected for table inventory and execution dependencies, the G2 validation workflow/fixtures were read, and the architecture README was reconciled. Historical review reports are not blanket-approved; inspect the relevant full report before changing its domain. Do not infer that every historical review finding has been revalidated.
 
 ## 5. Milestone snapshot at baseline
 
@@ -104,7 +104,7 @@ The complete recursive tree was inventoried on the baseline commit. Core product
 | G1 | **INCOMPLETE** | Account/workspace screen direction approved; full prototype/browser/device/accessibility/owner walkthrough exit not passed |
 | G2 | **OWNER-APPROVED** (7 Dec 2026) | Design approval only; specialist, legal, security, accounting and operational gaps remain |
 | G3 P0 | Implemented; CI evidence recorded | Identity, sessions, workspace membership, tenant boundary foundation and audit |
-| G3 P1 | **IN PROGRESS — NOT COMPLETE** | API conventions and entitlement service marked done in backlog; Docker/client CI evidence and runtime acceptance still pending |
+| G3 P1 | **IN PROGRESS — NOT COMPLETE** | API CI run #112 passed; web build, Flutter analysis/widget tests and APK build passed in client run #18, but its emulator boot smoke test failed. Android job is now pinned to Ubuntu 24.04; rerun evidence pending. Docker runtime and remaining P1 acceptance still require verification |
 | G4+ | Not started | Ingestion, trusted ledgers and feature implementation follow platform gates |
 
 **P0 evidence recorded in G3 plan:** GitHub Actions run #76, 12 PHPUnit tests / 78 assertions, PHP syntax/Pint and MySQL 8 fresh/rollback/forward migration checks. Recorded commit: `909fb6634aefa7788a4770a999790f9c3d4756d7`. Recheck live workflow before relying on it.
@@ -116,7 +116,7 @@ The complete recursive tree was inventoried on the baseline commit. Core product
 - ARCH-T048 full role-based permission implementation/design closure remains BACKLOG.
 - Additional open gates: verification/OTP/password reset, full business/branch authorization, session refresh, outbox/inbox, upload quarantine/malware scanning, backup/restore, load/soak/DR, privacy/vendor/legal approvals, key management and independent human specialist reviews.
 
-**CI caution:** G3 plan records API run 112 and client run 18 as pending final Docker/CORS and Android emulator evidence. A lookup for push runs attached to baseline HEAD returned no runs. Re-fetch current workflows/runs; do not treat narrative status as live CI proof.
+**CI caution:** API run #112 passed. Client run #18 failed only at Android emulator boot (`emulator-5554` never appeared); web build, Flutter analysis, widget tests and debug APK build passed. The failure occurred on the Ubuntu 26.04 hosted image. Android CI was changed to Ubuntu 24.04; the resulting workflow must pass before emulator validation is accepted. The API run's Docker/CORS checks passed as part of run #112. Always re-fetch current workflows/runs; do not treat narrative status as live CI proof.
 
 ## 6. Current implementation notes
 
@@ -170,6 +170,15 @@ At the beginning of every ProfitLens task:
 For a multi-commit change batch, list all commit SHAs. If a check fails, log the failure and the fix; do not erase the failed attempt from history.
 
 ## 8. Change log
+
+### 2026-12-08 — Repository issue audit and CI/documentation fixes
+- **Commits:** `ddb634a173ece611e3d535a19f898d051189e609` (Android runner fix); `fa4be5db467858722963bd3923eb728f40aa719d` (architecture documentation correction); context log update is in the commit that follows.
+- **Scope:** inspected latest G3 client workflow run #18 job logs; checked current G3 API run #112; inspected all five SQL artefacts' table inventories and the G2 MySQL workflow/fixtures; reconciled architecture README and SQL execution sequence.
+- **Findings fixed:** (1) Android emulator job used Ubuntu 26.04 hosted image and emulator runner never created `emulator-5554`; pinned Android job to Ubuntu 24.04. (2) Architecture README contradicted itself about G2 approval, canonical schema table count (47 vs 69), and whether the schema had been executed; corrected the authoritative status and validation boundary. (3) SQL artefact order was ambiguous; documented canonical 69-table v2 + additive v4 as current CI order, with overlapping contract/v2/v3 files explicitly historical and not to be applied after canonical.
+- **Task IDs:** PLAT-T005 / PLAT-T011 CI remediation; architecture documentation maintenance. No task marked DONE.
+- **Evidence:** client run #18 web job passed; Flutter analyze, widget tests and debug APK build passed; emulator boot step failed on Ubuntu 26.04. API run #112 passed. New Ubuntu 24.04 workflow and G2 SQL validation runs are pending after these commits.
+- **Result:** concrete known CI/configuration and documentation defects fixed directly on `main`; G3 P1 remains IN PROGRESS until reruns and remaining acceptance checks pass.
+- **Next action:** inspect new Actions runs for client + G2 validation; if emulator still fails, diagnose the new runner logs rather than waive the test.
 
 ### 2026-12-08 — Initial repository context baseline
 - **Commit:** `fb6d96e96c264b1b9e1173e1b6f160c1a956408a` (context log created); documentation index linked in `1d7935e63c9de8210139050588f33ced4a2e9dbb`.
