@@ -233,6 +233,14 @@ class WorkspaceFileAuthorizationTest extends TestCase
         ]);
 
         $scope = app(\App\Services\WorkspaceBusinessAccess::class);
+        \Illuminate\Support\Facades\Route::middleware([
+            \App\Http\Middleware\AuthenticateApiToken::class,
+            \App\Http\Middleware\ResolveWorkspace::class,
+            'business.branch.scope',
+        ])->get('/api/v1/workspace/businesses/{businessId}/branches/{branchId}/scope-probe', static fn () => response()->json(['allowed' => true]));
+
+        $branchUrl = '/api/v1/workspace/businesses/'.$businessId.'/branches/'.$branchId.'/scope-probe';
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->getJson($branchUrl)->assertNotFound();
         $this->assertFalse($scope->allowsBranch($workspace, $userId, 'MANAGER', $businessId, $branchId));
 
         DB::table('workspace_branch_access')->insert([
@@ -240,6 +248,7 @@ class WorkspaceFileAuthorizationTest extends TestCase
             'branch_id' => $branchId, 'created_at' => now(),
         ]);
         $this->assertTrue($scope->allowsBranch($workspace, $userId, 'MANAGER', $businessId, $branchId));
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->getJson($branchUrl)->assertOk()->assertJsonPath('allowed', true);
         $this->assertFalse($scope->allowsBranch($workspace, $userId, 'MANAGER', $businessId, (string) Str::uuid()));
     }
 
