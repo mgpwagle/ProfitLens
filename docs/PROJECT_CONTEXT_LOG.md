@@ -288,3 +288,12 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - No manual app/device test was performed as part of this remediation.
 
 - **CI failure/fix detail:** API run #129 (`48054150699`) failed during Composer autoload because generated PHP namespace declarations contained doubled backslashes. Corrected namespace escaping in both the command and new regression test; removed the unused import. Commits `a004c14c23bbb41d56206791ef0e63822772b0d3` and `ea0dcfd4d0b83159fbf517ed9299cbabf6756a01`. API run #130 (`48054198396`) covers the D1 test correction; run #131 (`48054323551`) covers the namespace correction and is pending. Keep D1/D2 VERIFYING until #131 passes.
+
+
+## 8 December 2026 — D3 CI permission hardening (CI pending)
+
+- Finding CI-01: the API GitHub Actions workflow granted repository-wide `contents: write` and contained a post-validation step that rebased, staged application/source files and pushed workflow-generated changes to `main`.
+- Updated `.github/workflows/g3-api-ci.yml` to grant only `contents: read` and removed the entire post-validation commit/push step. The workflow now validates the checked-out source without mutating repository files or writing to the repository. The client and G2 workflows already use `contents: read`.
+- Commit: `ba60d655efa0d34c8e75646057a7683d0fa60291`.
+- Verification pending: the API workflow must execute successfully with read-only token permissions. D3 remains VERIFYING until that run completes. Existing D1/D2 API workflow runs are also being rechecked after the PHP namespace correction and workflow changes.
+- No manual app/device testing was performed as part of this change.
