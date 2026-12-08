@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Services\AuditLogger;
+use RuntimeException;
+
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
