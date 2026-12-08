@@ -116,4 +116,4 @@ jobs:
       - name: Stop Docker Compose stack
         if: always()
         working-directory: .
-        run: docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml down -v
+        run: docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml down -v --timeout 5 || docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml kill || true
