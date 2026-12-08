@@ -400,3 +400,6 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Added Mailpit to the local Docker stack and documented its inbox at http://localhost:8025. Local SMTP delivery/browser verification is deferred until the owner's system is available.
 - Commits are on main. Latest implementation commit at the time of this entry: `25f5173a13607a9099a97ed35e4c1ded89f711b7`.
 - GitHub Actions run 48082463349 was queued at the time of this entry; no CI pass is claimed. AUTH-01 remains IN PROGRESS pending workflow results, fixes if any, and later owner-local verification.
+
+
+- Follow-up hardening: pinned the local Mailpit development image to v1.34.1 after checking the vendor's current stable release information. Latest AUTH-01 infrastructure commit: `5ba1acf8602c3e76bb6589ad995644583a77a95b`.
