@@ -34,6 +34,18 @@ class PublishOutboxCommand extends Command
                             $expired->where('status', 'LEASED')->where('lease_until', '<', now());
                         });
                     })
+                    // Preserve per-aggregate ordering even when multiple scheduler/worker
+                    // instances claim rows concurrently. A dead-letter predecessor
+                    // intentionally blocks later events until an operator replays it.
+                    ->whereNotExists(function ($prior): void {
+                        $prior->selectRaw('1')
+                            ->from('outbox_events as prior')
+                            ->whereColumn('prior.workspace_id', 'outbox_events.workspace_id')
+                            ->whereColumn('prior.aggregate_type', 'outbox_events.aggregate_type')
+                            ->whereColumn('prior.aggregate_id', 'outbox_events.aggregate_id')
+                            ->whereColumn('prior.sequence_no', '<', 'outbox_events.sequence_no')
+                            ->where('prior.status', '!=', 'PUBLISHED');
+                    })
                     ->orderBy('created_at')
                     ->lock('for update skip locked')
                     ->first();
