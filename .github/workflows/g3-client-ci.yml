@@ -28,6 +28,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Web API client contract tests
+        run: npm test
       - name: Type check and production build
         run: npm run build
 
