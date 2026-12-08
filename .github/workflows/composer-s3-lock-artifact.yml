@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/composer-s3-lock-artifact.yml'
 
+ # One-time dependency resolution artifact; this workflow never writes to the repository.
 permissions:
   contents: read
 
