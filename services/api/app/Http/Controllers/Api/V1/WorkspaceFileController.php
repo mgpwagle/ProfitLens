@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
+use App\Services\FileSafetyScanner;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ use Throwable;
 
 class WorkspaceFileController extends Controller
 {
-    public function store(Request $request, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess)
+    public function store(Request $request, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess, FileSafetyScanner $scanner)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $data = $request->validate([
@@ -33,9 +34,23 @@ class WorkspaceFileController extends Controller
         }
 
         $file = $data['file'];
+        try {
+            $scanResult = $scanner->scan($file->getRealPath());
+        } catch (Throwable $scanException) {
+            Log::warning('Workspace upload blocked because malware scanning was unavailable.', [
+                'workspace_id' => $workspaceId,
+                'scan_exception' => $scanException::class,
+            ]);
+
+            return response()->json(['error' => [
+                'code' => 'FILE_SCAN_UNAVAILABLE',
+                'message' => 'The file could not be safely processed. Please retry later.',
+            ]], 503);
+        }
+        $infected = $scanResult === FileSafetyScanner::INFECTED;
         $extension = strtolower((string) $file->guessExtension());
         $fileId = (string) Str::uuid();
-        $directory = 'workspaces/'.$workspaceId.'/files';
+        $directory = ($infected ? 'quarantine/workspaces/' : 'workspaces/').$workspaceId.($infected ? '/files' : '/files');
         $storagePath = $directory.'/'.$fileId.'.'.$extension;
         $stored = Storage::disk('private')->putFileAs(
             $directory,
@@ -80,12 +95,12 @@ class WorkspaceFileController extends Controller
                     'mime_type' => $mimeType,
                     'file_size_bytes' => $size,
                     'sha256' => $sha256,
-                    'status' => 'AVAILABLE',
+                    'status' => $infected ? 'QUARANTINED' : 'AVAILABLE',
                     'created_at' => now(),
                 ]);
 
                 // The audit record and file metadata must commit or roll back together.
-                $audit->record('WORKSPACE_FILE_UPLOADED', $workspaceId, $request->user()->id, [
+                $audit->record($infected ? 'WORKSPACE_FILE_QUARANTINED' : 'WORKSPACE_FILE_UPLOADED', $workspaceId, $request->user()->id, [
                     'file_id' => $fileId,
                     'file_size_bytes' => $size,
                     'mime_type' => $mimeType,
@@ -106,6 +121,13 @@ class WorkspaceFileController extends Controller
             throw $exception;
         }
 
+        if ($infected) {
+            return response()->json(['error' => [
+                'code' => 'FILE_QUARANTINED',
+                'message' => 'The file was rejected by security scanning.',
+            ]], 422);
+        }
+
         return response()->json(['data' => [
             'id' => $fileId,
             'business_id' => $data['business_id'] ?? null,
@@ -115,6 +137,32 @@ class WorkspaceFileController extends Controller
             'sha256' => $sha256,
             'created_at' => now()->toISOString(),
         ]], 201);
+    }
+
+
+    public function destroy(Request $request, string $fileId, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $membership = $request->attributes->get('workspace_membership');
+        $record = DB::table('workspace_files')->where('workspace_id', $workspaceId)
+            ->where('id', $fileId)->whereNull('deleted_at')->first();
+
+        if (! $record || ! $businessAccess->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $record->business_id)) {
+            return response()->json(['error' => ['code' => 'FILE_NOT_FOUND', 'message' => 'The requested file was not found.']], 404);
+        }
+
+        DB::transaction(function () use ($record, $workspaceId, $request, $audit): void {
+            DB::table('workspace_files')->where('id', $record->id)->where('workspace_id', $workspaceId)
+                ->whereNull('deleted_at')->update([
+                    'status' => 'DELETION_PENDING',
+                    'deleted_at' => now(),
+                ]);
+            $audit->record('WORKSPACE_FILE_DELETION_REQUESTED', $workspaceId, $request->user()->id, [
+                'file_id' => $record->id,
+            ]);
+        });
+
+        return response()->json(['data' => ['id' => $fileId, 'status' => 'DELETION_PENDING']], 202);
     }
 
     public function download(Request $request, string $fileId, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess)
