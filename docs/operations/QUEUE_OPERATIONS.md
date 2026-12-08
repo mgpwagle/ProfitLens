@@ -10,6 +10,8 @@
 
 ## Operator commands (run inside the API container)
 
+- Health/monitor summary: `php artisan profitlens:queue-health --max-pending=100 --max-age=300`. It prints only aggregate queue depth, oldest pending age and failed-job count; exits non-zero if thresholds are exceeded or any failed job remains. Connect this exit code to the host monitoring/alerting system.
+
 - Inspect failed jobs: `php artisan queue:failed`.
 - Retry one reviewed job: `php artisan queue:retry <uuid>`.
 - Retry all only after reviewing the failure cause: `php artisan queue:retry all`.
