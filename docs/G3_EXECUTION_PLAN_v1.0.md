@@ -70,8 +70,8 @@ This does not claim that G2 technical work is fully closed. The MySQL 8 clean-sc
 |---:|---|---|---|---|
 | 1 | PLAT-T001 | Laravel API bootstrap and health endpoint | P0 | DONE — CI run 47876562886 |
 | 2 | PLAT-T002 | MySQL 8 connection and versioned migration workflow | P0 | DONE — fresh/rollback/forward migration passed |
-| 3 | PLAT-T003 | Docker Compose API/MySQL/worker stack | P1 | READY |
-| 4 | PLAT-T011 | CI lint/static analysis/test/build gates | P1 | IN PROGRESS — API CI green; web/mobile and static analysis remain |
+| 3 | PLAT-T003 | Docker Compose API/MySQL/worker stack | P1 | DONE — API CI run 47887355561: Compose validation, image build, stack startup, readiness/CORS and cleanup passed |
+| 4 | PLAT-T011 | CI lint/static analysis/test/build gates | P1 | IN PROGRESS — PHP/API, web, Flutter analyze/widget/APK gates passed; client workflow overall awaits Docker emulator rerun |
 | 5 | PLAT-T006 | Authentication and session revocation | P0 | DONE — auth/session feature tests passed |
 | 6 | PLAT-T007 | Workspace membership and tenant scoping | P0 | DONE — cross-workspace API/query tests passed; full RBAC tracked in ARCH-T048 |
 | 7 | PLAT-T008 | Audit event foundation | P0 | DONE — identity/session/workspace events and redaction tests passed |
@@ -169,3 +169,14 @@ P1 implementation is substantially advanced, but the phase is **not yet accepted
 3. Recheck main-branch CI and remaining acceptance criteria; update PLAT-T003/004/005/011/014 to DONE only when the corresponding checks are green.
 
 No production deployment or customer data is authorized by this P1 work. P0 blockers remain separate: complete RBAC, verification/reset, private tenant-scoped object storage, production-grade queue retry/outbox/monitoring, full business/branch policies, privacy/key-management, disaster recovery/load evidence and independent specialist security review.
+
+
+## 8. G3 P1 evidence update — 8 December 2026
+
+- **PLAT-T003 DONE:** API workflow run #112 (`47887355561`) passed Compose configuration validation, PHP static analysis/syntax/formatting/tests, MySQL migration smoke test, API image build, Compose API+MySQL+worker startup, readiness/CORS checks and cleanup.
+- **PLAT-T004 DONE:** Web job in client workflow run #20 (`47985307789`) passed dependency installation and strict TypeScript/Vite production build. API liveness/readiness/CORS evidence is in API run #112.
+- **PLAT-T005 IN PROGRESS:** Client run #20 passed Flutter static analysis, widget tests and Android debug APK build. Docker/KVM availability passed. Emulator was not launched: the ADB key step failed with `adb: command not found`; subsequent emulator steps were skipped. Fixed workflow by installing Android SDK platform-tools via `android-actions/setup-android@v3` before key generation. Commit `09d26cc0d6627348d98f813030bdf63e1df2fd25`; rerun must prove emulator boot, ADB connection and integration test.
+- **PLAT-T011 IN PROGRESS:** PHPStan, PHP syntax, Pint, PHPUnit, MySQL migration, Docker/Compose, web build, Flutter analyze/widget/APK checks are green. Keep open until corrected complete client workflow is green.
+- **PLAT-T014 IN PROGRESS:** Both client API adapters expose the documented initial registration/login/logout, current-user/workspace/business/feature and session operations. Compilation/static checks pass; authenticated API end-to-end behavior, session expiry/revocation and workspace/business flows still need executable integration coverage on web and Android. Web bearer token remains memory-only; Android uses secure storage; no refresh token is implemented.
+
+No production readiness or G3 completion is implied by these task updates. Continue with the corrected Android workflow and add end-to-end client/API checks before accepting PLAT-T014.
