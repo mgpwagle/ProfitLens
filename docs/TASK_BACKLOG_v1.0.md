@@ -1,6 +1,6 @@
 # ProfitLens — Master Task Backlog
 **Version:** 1.0  
-**Status:** Working backlog — G2 owner-approved; G3 foundation PLAT-T001–T014 DONE for defined scope; D1–D4 verified/fixed; D5–D7 code foundations implemented and CI-verified with external production gates retained (8 December 2026)  
+**Status:** Working backlog — G2 owner-approved; G3 P1 hosted CI verified with owner-local smoke test deferred; AUTH-01 CI verified; AUTH-02 implementation in progress (8 December 2026)  
 **Aligned documents:** `docs/BRD_v1.1.md`, `docs/IMPLEMENTATION_PLAN_v1.1.md`  
 **Repository:** `mgpwagle/ProfitLens`
 
@@ -1018,3 +1018,10 @@ These tasks are separate from the P1 local owner smoke test. P1 remains IN PROGR
 **Current execution:** AUTH-01 is the first P2 implementation target. No task is accepted without implementation, regression tests, successful CI and an evidence entry in the project context log.
 
 **AUTH-01 implementation note (8 December 2026):** Challenge migration, recovery service, queued/encrypted security mailable, API endpoints, rate limits, Mailpit local SMTP, setup notes and feature tests are committed on main. CI is pending; task acceptance is not claimed.
+
+### AUTH-01 CI verification and AUTH-02 start — 8 December 2026
+
+- **AUTH-01 automated CI: PASS.** API workflow run #201 (`48083069891`) completed successfully after isolating the recovery feature tests from shared IP throttle counters. PHPStan, PHP syntax, Pint, feature tests, MySQL migration/integration tests, API image build and Docker Compose API readiness all passed.
+- AUTH-01 remains **IN PROGRESS for full owner acceptance** because local Mailpit email-delivery and browser verification are deferred until the owner's system is available. No live email provider/deliverability claim is made.
+- **AUTH-02 — Session lifecycle hardening: IN PROGRESS.** Added a 7-day idle timeout alongside the existing 30-day absolute expiry, periodic last-used timestamp updates (5-minute write interval), automatic revocation of idle sessions, and a revoke-other-sessions endpoint that preserves the current session. Added feature tests for idle expiry and multi-session revocation.
+- AUTH-02 CI is running on main: API runs #204 (`48084339251`) and #205 (`48084348034`); no pass is claimed until the workflow completes. No refresh-token endpoint has been added.
