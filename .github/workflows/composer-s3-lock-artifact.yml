@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/composer-s3-lock-artifact.yml'
 
+ # Temporary dependency-only workflow; it stages only composer.json and composer.lock.
 permissions:
   contents: write
 
