@@ -6,7 +6,7 @@
 **Repository:** `mgpwagle/ProfitLens`  
 **Architecture:** React web + Flutter Android; PHP 8.3+ Laravel REST API; MySQL 8; modular monolith; private object storage; durable queues.
 
-**Current status — 8 December 2026:** PLAT-T001–T014 are DONE for their defined G3 platform-foundation scope, supported by API workflow #125 and client workflow #39. D1 (file orphan cleanup) and D2 (configurable queue health) passed API CI run #132. D3 (read-only CI permissions) is implemented and its workflow verification is pending. D4 documentation reconciliation is committed. These targeted remediations do not reopen the foundation task IDs. G3 overall remains OPEN; production/pilot gates listed below are not passed.
+**Current status — 8 December 2026:** PLAT-T001–T014 are DONE for their defined foundation scope (API #125; client #39). D1/D2 passed API #132; D3 passed API #133; D4 docs are reconciled. D5 current API RBAC/business/branch allow-lists, D6 outbox/inbox ordered delivery/retry/DLQ/health, and D7 ClamAV quarantine/retention plus locked S3 adapter/KMS guard passed API #48059797609, including MySQL feature tests and Compose readiness. G3 overall remains OPEN; real cloud deployment, provider-specific idempotency/replay/alerts, future feature resource scoping, privacy/legal, backup/DR and independent reviews remain open.
 
 ## 1. Gate decision and boundaries
 
@@ -81,11 +81,11 @@ This does not claim that G2 technical work is fully closed. The MySQL 8 clean-sc
 | 9 | PLAT-T009 | API validation and error envelope | P1 | DONE — API workflow run #109 contract tests passed |
 | 10 | PLAT-T010 | Server-side feature entitlement service (mock plan provider) | P1 | DONE — fail-closed entitlement tests passed; no billing integration |
 | 11 | PLAT-T011 | CI lint/static analysis/test/build gates | P1 | DONE — API run #125 and client run #39 passed the defined foundation CI gates. D1–D3 follow-up changes are undergoing separate API CI verification; see current status above and context log. |
-| 12 | PLAT-T012 | Private workspace file storage and tenant authorization | P0 | DONE — private local-disk adapter, workspace-scoped metadata, authenticated upload/download and negative tests passed API run #125. D1 adds compensating cleanup for metadata/audit failure; follow-up CI verification pending. Production S3/KMS, malware scanning and retention remain separate gates. |
+| 12 | PLAT-T012 | Private workspace file storage and tenant authorization | P0 | DONE — private storage, workspace authorization and D1 cleanup verified; D7 adds fail-closed ClamAV scanning/quarantine, deletion/retention lifecycle and locked S3 adapter/KMS guard. API #48059797609 passed feature/MySQL tests and image build. Real bucket/KMS/IAM and deployed scanner evidence remain production gates. |
 | 13 | PLAT-T013 | Queue retries and failed-job monitoring | P0 | DONE — database queue retry/backoff, failed-job persistence and aggregate health foundation passed API run #125. D2 makes health monitoring honor configured queue/table names; follow-up CI verification pending. Outbox/inbox and production alerting remain separate gates. |
 | 14 | PLAT-T014 | Web/mobile API clients and auth handling | P1 | DONE — both client contract suites pass; local token expiry and 401 session clearing implemented; no refresh-token endpoint |
 
-Task IDs remain stable in `docs/TASK_BACKLOG_v1.0.md`. A task is DONE only with code, tests, passing CI and evidence/commit reference.
+Task IDs remain stable in `docs/TASK_BACKLOG_v1.0.md`. A task is DONE only with code, tests, passing CI and evidence/commit reference. Historical execution notes later in this plan may preserve earlier statuses as-of their date; the current status paragraph and task table above supersede those snapshots.
 
 ## 4. Mandatory engineering rules
 

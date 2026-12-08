@@ -1,4 +1,4 @@
-> **Current status — 8 December 2026:** G2 is owner-approved and G3 platform-foundation implementation is authorized and underway. G3 P0/P1 foundation tasks PLAT-T001–T014 are recorded DONE within their defined scope, backed by API/client CI runs #125 and #39. D1 file-cleanup and D2 queue-configuration remediations passed API CI run #132; D3 CI permission hardening is awaiting verification. D4 documentation reconciliation is committed. G3 overall and production/pilot readiness are NOT approved. Full RBAC and business/branch isolation, outbox/inbox, production storage controls, auth recovery, controlled production migrations, observability/backup/DR, privacy/vendor approvals and independent human specialist reviews remain open gates. The canonical SQL draft remains a reference design, not a deployable migration. The canonical SQL draft is not a deployable migration.
+> **Current status — 8 December 2026:** G2 is owner-approved and G3 foundation implementation is authorized. PLAT-T001–T014 are DONE for their defined scope (API #125; client #39). D1/D2 passed API #132; D3 passed API #133; D4 canonical docs are reconciled. D5 current API role/business/branch scope controls, D6 transactional outbox/inbox retry/DLQ foundation, and D7 fail-closed malware scanning/quarantine/retention plus locked S3 adapter/KMS guard passed API #48059797609. G3 overall and production/pilot readiness are NOT approved. Full future feature/job/cache/export/analytics authorization, provider idempotency/replay/alerts, real cloud bucket/KMS/IAM deployment, auth recovery, production DR, privacy/vendor approvals and independent human reviews remain open. The canonical SQL draft remains a reference design, not a deployable migration.
 
 # ProfitLens Architecture Pack
 
@@ -39,14 +39,14 @@ The 100,000 registered-user figure is a target, not proven capacity. The current
 ## G2 second-round remediation pack — 7 December 2026
 - [Execution pack v3](./G2_REMEDIATION_EXECUTION_PACK_v3.md) — consolidated disposition of R2-001–R2-014 and remaining gates.
 - [MySQL schema contract](./G2_MYSQL_SCHEMA_CONTRACT_v1.sql) — typed relational core; draft only, not executed.
-- [Machine-readable RBAC matrix](./G2_RBAC_PERMISSION_MATRIX_v1.yaml) — deny-by-default role/scope policy; review pending.
+- [Machine-readable RBAC matrix](./G2_RBAC_PERMISSION_MATRIX_v1.yaml) — deny-by-default role/scope policy; current workspace API bindings are implemented, while full future feature-resource coverage and independent security review remain open.
 - [Privacy data inventory](./G2_PRIVACY_DATA_INVENTORY_v1.md) — data classes, purpose, retention and provider/legal checklist.
 - [Workload/SLO model](./G2_WORKLOAD_SLO_MODEL_v1.md) — quantified sizing hypotheses; not proven capacity.
 - [Outbox/inbox contract](./G2_OUTBOX_INBOX_CONTRACT_v1.md) — leases, sequence, retries, DLQ and fault tests.
 - [Metric registry and traceability](./G2_METRIC_REGISTRY_AND_TRACEABILITY_v1.md) — metric definitions and starter QA map.
 - [OCR evaluation protocol](./G2_OCR_EVALUATION_PROTOCOL_v1.md) — labelled corpus, calibration and abstention plan.
 - [Workspace lifecycle](./G2_WORKSPACE_LIFECYCLE_v1.md) — proposed workspace/business/branch state model.
-- [Canonical OpenAPI 3.1 draft](./openapi-v1.yaml) — repaired to one paths section and one components section; formal validation remains pending.
+- [Canonical OpenAPI 3.1 draft](./openapi-v1.yaml) — repaired to one paths section and one components section; OpenAPI validation and 40-operation RBAC reference coverage passed G2 CI, while runtime authorization is being applied as feature routes are implemented.
 
 **Historical snapshot — 7 December 2026:** This paragraph described the gate before the product owner's subsequent G2 approval and G3 authorization. It is retained as chronology only; see the current status at the top of this file.
 

@@ -4,6 +4,8 @@
 **Aligned documents:** `docs/BRD_v1.1.md`, `docs/IMPLEMENTATION_PLAN_v1.1.md`  
 **Repository:** `mgpwagle/ProfitLens`
 
+**Status precedence:** The current status above and the dated Architect remediation findings section at the end of this backlog are authoritative. Earlier execution/review snapshots below preserve historical state as of their recorded dates and must not be read as current gate status.
+
 ---
 
 ## 1. How to use this backlog

@@ -21,7 +21,7 @@ Capture/upload → extract → validate → owner review → post approved recor
 
 ## Current status
 
-G2 is owner-approved and G3 platform-foundation work is authorized. The defined G3 P0/P1 platform foundation tasks PLAT-T001–T014 are recorded DONE against their acceptance scope and CI evidence. D1 file-cleanup and D2 queue-configuration remediations passed API CI run #132; D3 CI permission hardening is awaiting its read-only workflow run. D4 documentation reconciliation is committed. This is not G3 overall sign-off or production readiness. Full RBAC/business-branch isolation, outbox/inbox, production object storage/security, auth recovery, controlled production migrations, observability/backup/DR, privacy/legal approvals and independent human reviews remain open release gates. See the master task backlog, G3 execution plan and latest architect review.
+G2 is owner-approved and G3 platform-foundation work is authorized. PLAT-T001–T014 are DONE for their defined foundation scope. D1–D3 are verified by API CI runs #132/#133; D4 documentation is reconciled. D5 current workspace API RBAC/business/branch allow-lists, D6 transactional outbox/inbox with ordered retries/DLQ/health, and D7 fail-closed ClamAV scanning/quarantine/retention plus locked S3 adapter/KMS guard passed API run #48059797609. G3 overall and production/pilot readiness are NOT approved: future feature/job/cache/export/analytics scopes, provider idempotency/replay/alerts, real cloud bucket/KMS/IAM deployment, privacy/legal decisions, backup/DR and independent human reviews remain release gates.
 
 Start with [SETUP.md](./SETUP.md), then review [BRD v1.1](./docs/BRD_v1.1.md), the [master task backlog](./docs/TASK_BACKLOG_v1.0.md), and the [P1 mock UI](./docs/mockui/README.md).
 
