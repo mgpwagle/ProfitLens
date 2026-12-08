@@ -69,3 +69,5 @@
 4. Every task marked DONE must link to code/test/CI evidence.
 5. Never describe simulated AI reviewer lenses as independent agents or human sign-off.
 6. Never describe design SQL or a clean-schema CI import as a production migration or upgrade/rollback proof.
+
+- [G3 P1 ten-lens architect review — 8 Dec 2026](reviews/G3_P1_TEN_LENS_ARCHITECT_REVIEW_2026-12-08.md) — conditional foundation pass, findings and remediation order; internal assisted review, not independent external sign-off.
