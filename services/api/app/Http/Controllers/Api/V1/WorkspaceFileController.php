@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use App\Services\FileSafetyScanner;
+use App\Services\FileStorageGuard;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ use Throwable;
 
 class WorkspaceFileController extends Controller
 {
-    public function store(Request $request, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess, FileSafetyScanner $scanner)
+    public function store(Request $request, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess, FileSafetyScanner $scanner, FileStorageGuard $storageGuard)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $data = $request->validate([
@@ -54,6 +55,16 @@ class WorkspaceFileController extends Controller
         $extension = strtolower((string) $file->guessExtension());
         $fileId = (string) Str::uuid();
         $storageDisk = (string) config('filesystems.private_disk', 'private');
+        try {
+            $storageGuard->assertReady($storageDisk);
+        } catch (Throwable $storageException) {
+            Log::error('Workspace file storage is not configured safely.', [
+                'workspace_id' => $workspaceId,
+                'storage_exception' => $storageException::class,
+            ]);
+
+            return response()->json(['error' => ['code' => 'FILE_STORAGE_UNAVAILABLE', 'message' => 'Secure file storage is not configured.']], 503);
+        }
         $directory = ($infected ? 'quarantine/workspaces/' : 'workspaces/').$workspaceId.'/files';
         $storagePath = $directory.'/'.$fileId.'.'.$extension;
         $stored = Storage::disk($storageDisk)->putFileAs(
@@ -171,7 +182,7 @@ class WorkspaceFileController extends Controller
         return response()->json(['data' => ['id' => $fileId, 'status' => 'DELETION_PENDING']], 202);
     }
 
-    public function download(Request $request, string $fileId, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess)
+    public function download(Request $request, string $fileId, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess, FileStorageGuard $storageGuard)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $record = DB::table('workspace_files')
@@ -184,6 +195,17 @@ class WorkspaceFileController extends Controller
         $membership = $request->attributes->get('workspace_membership');
         if (! $record || ! $businessAccess->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $record->business_id)) {
             return response()->json(['error' => ['code' => 'FILE_NOT_FOUND', 'message' => 'The requested file was not found.']], 404);
+        }
+
+        try {
+            $storageGuard->assertReady($record->storage_disk);
+        } catch (Throwable $storageException) {
+            Log::error('Workspace file storage is not configured safely.', [
+                'workspace_id' => $workspaceId,
+                'storage_exception' => $storageException::class,
+            ]);
+
+            return response()->json(['error' => ['code' => 'FILE_STORAGE_UNAVAILABLE', 'message' => 'Secure file storage is not configured.']], 503);
         }
 
         if (! Storage::disk($record->storage_disk)->exists($record->storage_path)) {

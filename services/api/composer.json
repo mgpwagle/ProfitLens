@@ -45,5 +45,8 @@
     }
   },
   "minimum-stability": "stable",
-  "prefer-stable": true
+  "prefer-stable": true,
+  "suggest": {
+    "league/flysystem-aws-s3-v3": "Required only when PRIVATE_FILESYSTEM_DISK=s3 is enabled."
+  }
 }

@@ -105,3 +105,16 @@ This is a ten-perspective technical review performed against the repository evid
 ## Sign-off boundary
 
 PLAT-T011–T014 may remain marked DONE for the agreed platform-foundation scope, with the residual limitations above tracked separately. This review does **not** approve G3 overall, G4 ingestion, production deployment, real customer data, or a 100,000-user capacity claim.
+
+
+## Remediation status update — 8 December 2026
+
+| Finding | Current status | Evidence / boundary |
+|---|---|---|
+| CI-01 (D3) | VERIFIED FIXED | API workflow run #133 (`48054852428`) passed with `contents: read`; no source mutation or push step remains. |
+| DOC-01 (D4) | DOCUMENTATION FIX COMMITTED | Canonical README, architecture README, G3 plan, backlog and context log reconciled in commits `b92ba3f`, `9024e20`, `31e638a`, `7fe81ea`. |
+| TENANT-01 (D5) | PARTIALLY IMPLEMENTED; CI PENDING | Current API routes now have exact role permission middleware and business/branch assignment foundations. Full OpenAPI operation binding and future job/cache/export/analytics scope enforcement remain release blockers. |
+| QUEUE-02 (D6) | FOUNDATION IMPLEMENTED; CI PENDING | Transactional outbox, sequence allocation, leased publisher, bounded retries/DLQ and idempotent ordered inbox implemented with feature tests. External provider idempotency, operational replay/dual approval, alerting and MySQL concurrency/chaos proof remain open. |
+| FILE-02 (D7) | PARTIALLY IMPLEMENTED; CI PENDING | ClamAV fail-closed scan, quarantine, deletion request and retention purge implemented. S3 adapter dependency is not in lockfile; cloud bucket/KMS/IAM deployment and integration evidence remain open. |
+
+These are code changes and automated test intentions, not production approval. G3, pilot and real-customer-data gates remain open.
