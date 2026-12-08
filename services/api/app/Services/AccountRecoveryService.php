@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Mail\\AccountSecurityMail;
-use App\\Models\\AuthSession;
-use App\\Models\\User;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Hash;
-use Illuminate\\Support\\Facades\\Log;
-use Illuminate\\Support\\Facades\\Mail;
-use Illuminate\\Support\\Str;
+use App\Mail\AccountSecurityMail;
+use App\Models\AuthSession;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class AccountRecoveryService
@@ -38,7 +38,7 @@ class AccountRecoveryService
         $url = rtrim((string) config('app.url'), '/').'/reset-password?token='.$token;
         try {
             $this->deliver($user, 'Reset your ProfitLens password', "Hello {$user->display_name},\n\nReset your password using this link (valid for 30 minutes):\n{$url}\n\nIf you did not request this, you can ignore this message.");
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             Log::warning('Account recovery email delivery failed.', ['purpose' => 'PASSWORD_RESET', 'exception' => class_basename($exception)]);
         }
     }
