@@ -87,6 +87,17 @@ jobs:
           php artisan migrate:fresh --force
           php artisan migrate:rollback --step=4 --force
           php artisan migrate --force
+      - name: MySQL feature and transactional integration tests
+        env:
+          APP_ENV: testing
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: profitlens
+          DB_USERNAME: profitlens
+          DB_PASSWORD: profitlens-ci
+        run: vendor/bin/phpunit
       - name: Build API container image
         working-directory: .
         run: docker build -t profitlens-api:ci services/api

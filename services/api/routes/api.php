@@ -50,7 +50,7 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
                 'workspace_id' => request()->attributes->get('workspace_id'),
                 'role' => $membership->role_key,
             ]]);
-        });
+        })->middleware('workspace.permission:workspace.read');
 
         Route::get('/workspace/features/{featureKey}', function (string $featureKey) {
             $enabled = app(FeatureEntitlementService::class)->allows(
@@ -62,6 +62,6 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
                 'feature_key' => $featureKey,
                 'enabled' => $enabled,
             ]]);
-        });
+        })->middleware('workspace.permission:workspace.read');
     });
 });

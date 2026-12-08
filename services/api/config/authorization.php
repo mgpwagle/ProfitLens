@@ -5,10 +5,10 @@ return [
     'default_effect' => 'DENY',
     'roles' => [
         'OWNER' => ['*'],
-        'ADMIN' => ['business.read', 'records.read', 'records.create', 'records.delete'],
-        'MANAGER' => ['business.read', 'records.read', 'records.create'],
-        'ACCOUNTANT' => ['business.read', 'records.read', 'records.create'],
-        'INVENTORY_OPERATOR' => ['records.read', 'records.create'],
-        'VIEWER' => ['business.read', 'records.read'],
+        'ADMIN' => ['workspace.read', 'business.read', 'records.read', 'records.create', 'records.delete'],
+        'MANAGER' => ['workspace.read', 'business.read', 'records.read', 'records.create'],
+        'ACCOUNTANT' => ['workspace.read', 'business.read', 'records.read', 'records.create'],
+        'INVENTORY_OPERATOR' => ['workspace.read', 'records.read', 'records.create'],
+        'VIEWER' => ['workspace.read', 'business.read', 'records.read'],
     ],
 ];
