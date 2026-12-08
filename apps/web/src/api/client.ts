@@ -46,7 +46,7 @@ export async function apiRequest<T>(
   path: string,
   options: { method?: 'GET' | 'POST' | 'DELETE'; body?: unknown; workspace?: boolean; signal?: AbortSignal } = {},
 ): Promise<T> {
-  if (accessToken && accessTokenExpiresAt !== null && Date.now() >= accessTokenExpiresAt) {
+  if (accessToken && (accessTokenExpiresAt === null || !Number.isFinite(accessTokenExpiresAt) || Date.now() >= accessTokenExpiresAt)) {
     clearClientSession();
     throw new ApiError('Your session has expired. Please sign in again.', 401, 'SESSION_EXPIRED');
   }
@@ -89,6 +89,9 @@ export async function register(input: { email: string; display_name: string; pas
 
 export async function login(input: { email: string; password: string; device_name?: string }): Promise<UserProfile> {
   const result = await apiRequest<ApiEnvelope<{ token: string; expires_at: string; user: UserProfile }>>('/auth/login', { method: 'POST', body: input });
+  if (!Number.isFinite(Date.parse(result.data.expires_at))) {
+    throw new ApiError('The API returned an invalid session expiry.', 0, 'INVALID_RESPONSE');
+  }
   setAccessToken(result.data.token, result.data.expires_at);
   return result.data.user;
 }
