@@ -14,7 +14,7 @@ use Throwable;
 
 class WorkspaceFileController extends Controller
 {
-    public function store(Request $request, AuditLogger $audit)
+    public function store(Request $request, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $data = $request->validate([
@@ -26,7 +26,7 @@ class WorkspaceFileController extends Controller
             ],
         ]);
 
-        $file = $data['file'];
+        $membership = $request->attributes->get('workspace_membership');\n        if (! $businessAccess->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $data['business_id'] ?? null)) {\n            return response()->json(['error' => ['code' => 'BUSINESS_SCOPE_FORBIDDEN', 'message' => 'Business access is not permitted.']], 403);\n        }\n\n        $file = $data['file'];
         $extension = strtolower((string) $file->guessExtension());
         $fileId = (string) Str::uuid();
         $directory = 'workspaces/'.$workspaceId.'/files';
@@ -111,7 +111,7 @@ class WorkspaceFileController extends Controller
         ]], 201);
     }
 
-    public function download(Request $request, string $fileId, AuditLogger $audit)
+    public function download(Request $request, string $fileId, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $record = DB::table('workspace_files')
@@ -121,7 +121,7 @@ class WorkspaceFileController extends Controller
             ->where('status', 'AVAILABLE')
             ->first();
 
-        if (! $record || ! Storage::disk('private')->exists($record->storage_path)) {
+        $membership = $request->attributes->get('workspace_membership');\n        if (! $record || ! $businessAccess->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $record->business_id)) {\n            return response()->json(['error' => ['code' => 'FILE_NOT_FOUND', 'message' => 'The requested file was not found.']], 404);\n        }\n\n        if (! Storage::disk('private')->exists($record->storage_path)) {
             return response()->json(['error' => [
                 'code' => 'FILE_NOT_FOUND',
                 'message' => 'The requested file was not found.',

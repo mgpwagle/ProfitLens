@@ -38,9 +38,9 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
     Route::post('/workspaces', [WorkspaceController::class, 'store']);
 
     Route::middleware(ResolveWorkspace::class)->group(function (): void {
-        Route::get('/workspace/businesses', [BusinessController::class, 'index']);
-        Route::post('/workspace/files', [WorkspaceFileController::class, 'store']);
-        Route::get('/workspace/files/{fileId}', [WorkspaceFileController::class, 'download']);
+        Route::get('/workspace/businesses', [BusinessController::class, 'index'])->middleware('workspace.permission:business.read');
+        Route::post('/workspace/files', [WorkspaceFileController::class, 'store'])->middleware('workspace.permission:records.create');
+        Route::get('/workspace/files/{fileId}', [WorkspaceFileController::class, 'download'])->middleware('workspace.permission:records.read');
 
         Route::get('/workspace/context', function () {
             $membership = request()->attributes->get('workspace_membership');

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class BusinessController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, WorkspaceBusinessAccess $access)
     {
         $businesses = DB::table('businesses')
             ->where('workspace_id', $request->attributes->get('workspace_id'))
