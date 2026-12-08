@@ -44,7 +44,7 @@ describe('ProfitLens web API client', () => {
         if (path.endsWith('/workspace/features/F1')) {
           return jsonResponse({ data: { feature_key: 'F1', enabled: true } });
         }
-        if (path.endsWith('/auth/sessions') && init?.method === 'DELETE') {
+        if (path.endsWith('/auth/sessions/s-1') && init?.method === 'DELETE') {
           return jsonResponse({ data: { revoked: true } });
         }
         if (path.endsWith('/auth/sessions')) {
