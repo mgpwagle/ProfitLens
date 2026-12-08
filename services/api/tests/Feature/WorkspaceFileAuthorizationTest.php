@@ -353,6 +353,13 @@ class WorkspaceFileAuthorizationTest extends TestCase
             ->get('/api/v1/workspace/files/'.$fileId)->assertOk();
     }
 
+
+    public function test_file_storage_guard_rejects_unapproved_disk_names(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        app(\App\Services\FileStorageGuard::class)->assertReady('public');
+    }
+
     /** @return array{string, string} */
     private function createWorkspace(string $email): array
     {

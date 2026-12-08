@@ -8,7 +8,11 @@ class FileStorageGuard
 {
     public function assertReady(string $disk): void
     {
-        if ($disk !== 's3') {
+        if (! in_array($disk, ['private', 's3'], true)) {
+            throw new RuntimeException('The configured file storage disk is not allowlisted.');
+        }
+
+        if ($disk === 'private') {
             return;
         }
 
