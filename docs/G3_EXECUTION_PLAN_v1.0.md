@@ -158,14 +158,14 @@ P1 implementation is substantially advanced, but the phase is **not yet accepted
 - **PLAT-T004 web build:** React/Vite strict TypeScript production build passes in client workflow run 18.
 - **PLAT-T011 static analysis:** Targeted PHPStan level-0 analysis for entitlement service/middleware passed in API workflow run 109. PHP syntax, Pint, PHPUnit and MySQL fresh/rollback/forward migration gates also passed.
 
-### Implemented; final CI acceptance still running
-- **PLAT-T003:** Docker Compose API/MySQL/database-worker stack, image build and readiness smoke checks. Earlier Compose run exposed a missing Laravel `public/index.php`; the public entrypoint and rewrite file are now committed. API workflow run 112 is validating the corrected image/stack and CORS preflight.
-- **PLAT-T005:** Flutter secure-storage API client, static analysis and widget tests pass. Android debug APK and emulator launch smoke test are running in client workflow run 18.
-- **PLAT-T014:** Web and Android clients now provide register/login/logout, current-user/workspace/business/feature access, session listing and per-session revocation. Web token is memory-only; Android token uses secure storage. Web build passes; Android build/device evidence is still running.
+### Implemented; runtime/CI acceptance still open
+- **PLAT-T003:** Docker Compose API/MySQL/database-worker stack, image build and readiness smoke checks. Earlier Compose run exposed a missing Laravel `public/index.php`; the public entrypoint and rewrite file are now committed. API workflow run 112 was the latest recorded API validation; recheck current run evidence before closing the task.
+- **PLAT-T005:** Flutter secure-storage API client, static analysis and widget tests pass. Android debug APK builds. The hosted emulator action repeatedly failed to boot, so the client workflow was changed to run Google's Android Emulator container through Docker with host KVM and ADB port forwarding. The Docker smoke test is **pending CI evidence**.
+- **PLAT-T014:** Web and Android clients provide register/login/logout, current-user/workspace/business/feature access, session listing and per-session revocation. Web token is memory-only; Android token uses secure storage. Web build passes; Android build/device evidence remains open.
 
 ### Remaining exit evidence
-1. API workflow run 112 must pass container build, Compose startup, readiness endpoint and CORS preflight.
-2. Client workflow run 18 must pass Android debug APK build and emulator smoke test.
-3. Recheck main-branch CI after those runs; update PLAT-T003/004/005/011/014 to DONE only when the corresponding acceptance checks are green.
+1. Verify API workflow: container build, Compose startup, readiness endpoint and CORS preflight.
+2. Verify Docker Android emulator: host `/dev/kvm`, container boot completion, ADB connection, Android integration smoke test, and container cleanup.
+3. Recheck main-branch CI and remaining acceptance criteria; update PLAT-T003/004/005/011/014 to DONE only when the corresponding checks are green.
 
 No production deployment or customer data is authorized by this P1 work. P0 blockers remain separate: complete RBAC, verification/reset, private tenant-scoped object storage, production-grade queue retry/outbox/monitoring, full business/branch policies, privacy/key-management, disaster recovery/load evidence and independent specialist security review.
