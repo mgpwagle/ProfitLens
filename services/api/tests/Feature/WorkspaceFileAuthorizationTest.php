@@ -253,13 +253,13 @@ class WorkspaceFileAuthorizationTest extends TestCase
     }
 
 
-    public function test_s3_storage_guard_requires_adapter_and_customer_managed_kms_configuration(): void
+    public function test_s3_storage_guard_requires_customer_managed_kms_key(): void
     {
         config([
             'filesystems.disks.s3.region' => 'ap-south-1',
             'filesystems.disks.s3.bucket' => 'profitlens-test',
             'filesystems.disks.s3.options.ServerSideEncryption' => 'aws:kms',
-            'filesystems.disks.s3.options.SSEKMSKeyId' => 'arn:aws:kms:ap-south-1:123456789012:key/test',
+            'filesystems.disks.s3.options.SSEKMSKeyId' => null,
         ]);
 
         $this->expectException(\RuntimeException::class);
