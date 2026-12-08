@@ -1,0 +1,180 @@
+# ProfitLens — Project Context & Change Log
+
+**Purpose:** Persistent, fast-scan operating memory for future work in this repository. Read this file first at the start of each ProfitLens session, then inspect only the files relevant to the next task. This file supplements — it does not replace — the BRD, architecture contracts, task backlog or source code.
+
+- Repository: `mgpwagle/ProfitLens`
+- Default branch: `main`
+- Context baseline reviewed: **8 December 2026**
+- Reviewed HEAD: `bb291df116d54132846ce2ba5235252ffa48e40e`
+- Repository tree SHA: `bb291df116d54132846ce2ba5235252ffa48e40e`
+- Working rule: **commit directly to main; do not create pull requests** (solo owner).
+- Accuracy rule: this is a navigation/state index, not proof that a task or test passed. Verify current HEAD, files and CI before acting.
+
+---
+
+## 1. 60-second project brief
+
+ProfitLens is an AI-assisted business intelligence SaaS for independent small businesses. It converts existing purchase invoices, sales bills, expenses, stock files, payment records and operational data into trusted records, explainable analysis and advisory actions. It is not a replacement for POS, ERP or accounting software.
+
+**Core workflow:** Capture/upload → extract → validate → human review → post approved records → calculate → analyse → recommend → owner decides.
+
+**Ten feature modules**
+1. F1 AI Profit Leakage Detector
+2. F2 Supplier Price Intelligence
+3. F3 Customer Retention Analysis
+4. F4 Cash-Flow Analysis
+5. F5 Employee Productivity Analysis
+6. F6 Product Profitability Analysis
+7. F7 Expense Leak Detector
+8. F8 Customer Complaint Analysis
+9. F9 Smart Purchasing Assistant
+10. F10 AI Business Decision Assistant
+
+**Technology baseline**
+- Web: React + Vite + TypeScript (`apps/web`)
+- Android: Flutter (`apps/mobile`)
+- API: PHP 8.3+ / Laravel 12 (`services/api`)
+- Database: MySQL 8
+- Architecture: modular monolith; Laravel is authoritative for business rules and financial/inventory state
+- Local stack: Docker Compose; Laravel database queue foundation
+- No production hosting/provider or 100k-user capacity proof is established.
+
+## 2. Decision and safety invariants — do not violate
+
+- AI/OCR output is untrusted input. Deterministic backend validation and human review precede posting.
+- Purchase invoice ≠ goods receipt; only accepted/posted received quantity increases inventory.
+- Itemised sales bills alone do not decrement inventory; confirmed posted fulfilment is the MVP stock-out trigger.
+- Aggregate Z reports reconcile totals only; they do not create item quantities or stock movements.
+- If itemised bills and Z reports both exist, itemised bills post sales; Z reports reconcile only.
+- Inventory is an immutable movement ledger; corrections use linked reversal/replacement events.
+- Negative stock is prohibited in MVP.
+- Payment, allocation, refund, credit and bank matching require transactional integrity, idempotency and locking.
+- Costing/WAC, tax, landed cost, opening stock and some accounting policies remain proposals requiring owner/accountant approval.
+- Distinguish recorded, calculated, estimated and forecast values. Disclose coverage, assumptions, freshness and confidence.
+- Recommendations are advisory; never autonomously purchase, pay, change prices or take staff actions.
+- Tenant isolation must cover API, database queries, queues, cache, files, exports and analytics.
+- Never commit credentials, secrets, real customer records or uploaded documents.
+- Do not use production customer data or expose a production API before security/privacy/operational gates close.
+
+## 3. Canonical document map — authority order
+
+| Need | Canonical source | How to use |
+|---|---|---|
+| Product scope and feature acceptance | `docs/BRD_v1.1.md` | Product truth; check before changing user-facing behaviour |
+| Stable task IDs and task status | `docs/TASK_BACKLOG_v1.0.md` | Update task status only with acceptance evidence |
+| Delivery sequence | `docs/IMPLEMENTATION_PLAN_v1.1.md` | P0–P10 sequencing; phase number is not priority |
+| Overall milestones | `docs/PROJECT_PLAN_v1.0.md` | Project-level scope and gates |
+| Documentation navigation | `docs/MASTER_DOCUMENTATION_INDEX.md` | Add new canonical docs here |
+| G1 prototype state | `docs/G1_EXECUTION_STATUS.md` | G1 is not fully passed; remaining UX checks carried forward |
+| G2 approval and residual risks | `docs/G2_EXECUTION_STATUS.md` | G2 owner-approved 7 Dec 2026; not specialist/production sign-off |
+| G3 implementation and exit criteria | `docs/G3_EXECUTION_PLAN_v1.0.md` | Current platform milestone |
+| Architecture catalogue | `docs/architecture/README.md` | Map of architecture artefacts |
+| API response/error contract | `docs/api/API_CONVENTIONS_v1.md` | Keep API/client errors consistent |
+| OpenAPI contract | `docs/architecture/openapi-v1.yaml` | Contract design; implementation must be checked against it |
+| RBAC design | `docs/architecture/G2_RBAC_PERMISSION_MATRIX_v1.yaml` | Proposed deny-by-default policy; not deployed middleware |
+| Ledger rules | `docs/architecture/G2_LEDGER_INVARIANTS_v1.md` | Required transaction and stock invariants |
+| Data model/schema design | `docs/architecture/G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql`, schema contract/extension SQL | Design artefacts, not deployable Laravel migrations |
+| Privacy inventory | `docs/architecture/G2_PRIVACY_DATA_INVENTORY_v1.md` | Data classes, retention and vendor controls |
+| Queue semantics | `docs/architecture/G2_OUTBOX_INBOX_CONTRACT_v1.md` | Required durable retry/replay semantics |
+| Account/business/feature requirements | `docs/requirements/ACCOUNT_BUSINESS_FEATURE_PROMPT_REQUIREMENTS_v1.md` | Account, workspace, business settings and feature access |
+| UX prototype | `docs/mockui/index.html`, `docs/mockui/README.md` | Prototype only; not production implementation |
+
+**Precedence:** BRD defines product behaviour; architecture contracts define intended technical behaviour; backlog defines work/status; source and passing tests prove implementation. If these disagree, stop and reconcile — do not silently guess. Historical status paragraphs can be stale; use the latest dated update plus live backlog rows and current CI.
+
+## 4. Repository map (reviewed tree)
+
+- `.github/workflows/`: `g2-validation.yml`, `g3-api-ci.yml`, `g3-client-ci.yml`
+- `apps/web/`: React/Vite app, API client, CSS, TypeScript/Vite config and env example.
+- `apps/mobile/`: Flutter app, API client, secure-session implementation, widget and integration smoke tests.
+- `services/api/`: Laravel API, auth/workspace controllers and middleware, services, config, migrations, PHPUnit tests, Dockerfile.
+- `infra/docker/`: Docker Compose stack and local environment example.
+- `database/schema`, `database/seeds`: reserved schema/seed locations (currently placeholders).
+- `docs/`: BRD, plans, backlog, execution status, API docs, architecture, decisions, requirements, reviews and mock UI.
+- `tests/g2/`: MySQL/schema smoke test and OpenAPI/RBAC contract validator.
+- `tests/contract`, `tests/integration`, `tests/e2e`: reserved test suites (currently placeholders).
+- `scripts/`: reserved scripts location (currently placeholder).
+
+The complete recursive tree was inventoried on the baseline commit. Core product, planning, execution, architecture and current runtime files were read for this context pass. Large historical review reports and SQL artefacts are indexed above; inspect the specific full artefact before modifying its domain. Do not infer that every historical review line has been revalidated.
+
+## 5. Milestone snapshot at baseline
+
+| Gate | State | Boundary |
+|---|---|---|
+| G0 | Owner-approved | Requirements direction |
+| G1 | **INCOMPLETE** | Account/workspace screen direction approved; full prototype/browser/device/accessibility/owner walkthrough exit not passed |
+| G2 | **OWNER-APPROVED** (7 Dec 2026) | Design approval only; specialist, legal, security, accounting and operational gaps remain |
+| G3 P0 | Implemented; CI evidence recorded | Identity, sessions, workspace membership, tenant boundary foundation and audit |
+| G3 P1 | **IN PROGRESS — NOT COMPLETE** | API conventions and entitlement service marked done in backlog; Docker/client CI evidence and runtime acceptance still pending |
+| G4+ | Not started | Ingestion, trusted ledgers and feature implementation follow platform gates |
+
+**P0 evidence recorded in G3 plan:** GitHub Actions run #76, 12 PHPUnit tests / 78 assertions, PHP syntax/Pint and MySQL 8 fresh/rollback/forward migration checks. Recorded commit: `909fb6634aefa7788a4770a999790f9c3d4756d7`. Recheck live workflow before relying on it.
+
+**Latest backlog rows read at baseline**
+- DONE: PLAT-T001, T002, T006, T007, T008, T009, T010.
+- IN PROGRESS: PLAT-T003, T004, T005, T011, T014.
+- BACKLOG: PLAT-T012 private object storage; PLAT-T013 production-grade queue/retry/failure monitoring.
+- ARCH-T048 full role-based permission implementation/design closure remains BACKLOG.
+- Additional open gates: verification/OTP/password reset, full business/branch authorization, session refresh, outbox/inbox, upload quarantine/malware scanning, backup/restore, load/soak/DR, privacy/vendor/legal approvals, key management and independent human specialist reviews.
+
+**CI caution:** G3 plan records API run 112 and client run 18 as pending final Docker/CORS and Android emulator evidence. A lookup for push runs attached to baseline HEAD returned no runs. Re-fetch current workflows/runs; do not treat narrative status as live CI proof.
+
+## 6. Current implementation notes
+
+### API
+- Laravel 12 app; liveness and DB readiness routes.
+- Registration/login, opaque bearer session token, token SHA-256 hash in DB, expiry/revocation, session listing, current user and workspace listing.
+- Email ciphertext uses Laravel Crypt; email lookup uses separate HMAC key `EMAIL_LOOKUP_KEY`; password uses Laravel Hash.
+- Workspace context is selected by `X-Workspace-ID`; membership is checked by `ResolveWorkspace`.
+- Audit event foundation records identity/session/workspace events and redacts sensitive metadata.
+- API error envelope handles validation/auth/authorization/not-found/HTTP/500.
+- Feature entitlement table/service and middleware alias are present. Entitlement is manual/mock; no subscription catalogue or billing provider.
+- Current routes are still a small foundation set; OpenAPI has far more designed operations than implemented routes.
+- Review `services/api/routes/api.php`, `bootstrap/app.php`, migrations and feature tests before extending middleware.
+
+### Docker / operations
+- Compose services: API, MySQL 8 and Laravel database queue worker; named MySQL volume.
+- API startup runs migrations then Laravel dev server; API health check runs migration status.
+- Worker uses queue:work with retries/timeout flags; this is not production-grade retry/outbox/failure operations.
+- Setup requires both `infra/docker/.env` and `services/api/.env`; local secrets must remain untracked.
+- Docker runtime/Compose readiness/CORS must be checked against latest CI; do not claim a local runtime test unless run.
+
+### Web
+- React/Vite status foundation and typed API client.
+- API base URL configurable with `VITE_API_BASE_URL`.
+- Bearer token is intentionally memory-only; page refresh requires login again until a secure persistent session/BFF design is implemented.
+- Current UI is a platform foundation/status screen, not the complete product dashboard.
+
+### Android
+- Flutter Material 3 foundation, API health check and API client.
+- Secure storage is used by the API client for token storage.
+- Android project scaffolding is generated in CI; emulator/device workflow is required for runtime proof.
+- Login/business workflows must be validated end-to-end, not assumed from client method presence.
+
+## 7. How to work from now on
+
+At the beginning of every ProfitLens task:
+1. Read this file first.
+2. Fetch current `main` HEAD and check whether this file's baseline is stale.
+3. Read the relevant canonical BRD/architecture/backlog sections and the actual source files. Do not rely on summaries when a code change is involved.
+4. Check latest relevant CI workflow runs before deciding what is already verified.
+5. Make the smallest complete change directly on `main`; no PR.
+6. Run the proportionate checks; fix failures before moving on.
+7. Update this log **in the same work batch** as every meaningful code/config/test/architecture/task-status change.
+8. Update the master task backlog and canonical documentation when the change alters task state or requirements.
+9. Commit log updates with the implementation. Keep the newest entry at the top of the Change Log.
+10. Mark DONE only when acceptance criteria and evidence pass. Clearly separate source-level, CI, local runtime, emulator/device and human approval evidence.
+
+**Log entry format**
+`Date | Commit | Scope | Files changed | Task IDs | Checks/evidence | Result | Remaining risks/next action`
+
+For a multi-commit change batch, list all commit SHAs. If a check fails, log the failure and the fix; do not erase the failed attempt from history.
+
+## 8. Change log
+
+### 2026-12-08 — Initial repository context baseline
+- **Commit:** to be filled by the commit that adds this file.
+- **Scope:** recursive repository tree inventory; read canonical README/setup, BRD, master index, implementation/project plans, backlog, G1/G2/G3 status, core architecture/security/API/ledger/privacy/RBAC references, Docker config, Laravel routes/auth/middleware/migrations, React client and Flutter app.
+- **Task IDs:** project-wide context tracking; no implementation task status changed.
+- **Checks/evidence:** GitHub tree API returned a non-truncated recursive tree at reviewed HEAD `bb291df116d54132846ce2ba5235252ffa48e40e`; canonical docs and runtime source fetched from `main`; backlog status rows extracted. Workflow run lookup for that exact HEAD returned no push runs.
+- **Result:** context index created; P1 remains open. No source code or task status changed by this context review.
+- **Next action:** recheck latest HEAD and CI, then continue P1 closure or the next owner-directed task. Update this log with every future implementation/change batch.
