@@ -1008,7 +1008,7 @@ These tasks are separate from the P1 local owner smoke test. P1 remains IN PROGR
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| AUTH-01 | Email verification and password recovery challenges | P0 | Existing identity/session foundation | Hashed, short-lived, single-use challenges; enumeration-resistant responses; attempt limits/throttling; session revocation after reset; audit events; provider-neutral mail adapter; feature and MySQL tests | IN PROGRESS |
+| AUTH-01 | Email verification and password recovery challenges | P0 | Existing identity/session foundation | Hashed, short-lived, single-use challenges; enumeration-resistant responses; attempt limits/throttling; session revocation after reset; audit events; provider-neutral mail adapter; feature and MySQL tests | IN PROGRESS — implementation committed; CI pending |
 | AUTH-02 | Harden session lifecycle and client expiry handling | P1 | AUTH-01, approved session design | Explicit revocation/rotation policy; replay/concurrency tests; web and Android behavior documented; no refresh token without rotation design | BACKLOG |
 | TENANT-02 | Extend authorization coverage to new resources and async paths | P0 | Existing D5 scope middleware | Deny-by-default coverage for resource APIs, jobs, cache, exports and analytics; automated route and cross-scope negative tests | BACKLOG |
 | OPS-01 | Backup/restore runbook and isolated restore drill | P0 | Environment and key-management decisions | Encrypted backup procedure, isolated restore evidence, integrity checks, RPO/RTO assumptions | BACKLOG |
@@ -1016,3 +1016,5 @@ These tasks are separate from the P1 local owner smoke test. P1 remains IN PROGR
 | SEC-01 | Production security configuration and independent review | P0 | AUTH-01, TENANT-02, OPS-02, cloud deployment choices | Security headers/CORS/CSRF/rate-limit review, key rotation and storage controls, independent human review with findings disposition | BACKLOG |
 
 **Current execution:** AUTH-01 is the first P2 implementation target. No task is accepted without implementation, regression tests, successful CI and an evidence entry in the project context log.
+
+**AUTH-01 implementation note (8 December 2026):** Challenge migration, recovery service, queued/encrypted security mailable, API endpoints, rate limits, Mailpit local SMTP, setup notes and feature tests are committed on main. CI is pending; task acceptance is not claimed.
