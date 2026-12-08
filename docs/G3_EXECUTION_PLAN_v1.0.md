@@ -78,7 +78,7 @@ This does not claim that G2 technical work is fully closed. The MySQL 8 clean-sc
 | 8 | PLAT-T008 | Audit event foundation | P0 | DONE — identity/session/workspace events and redaction tests passed |
 | 9 | PLAT-T009 | API validation and error envelope | P1 | DONE — API workflow run #109 contract tests passed |
 | 10 | PLAT-T010 | Server-side feature entitlement service (mock plan provider) | P1 | DONE — fail-closed entitlement tests passed; no billing integration |
-| 11 | PLAT-T011 | CI lint/static analysis/test/build gates | P1 | IN PROGRESS — API run #124 pending after one queue-test assertion fix; client run #39 web job passed, Flutter analyze/tests passed, APK/emulator smoke pending |
+| 11 | PLAT-T011 | CI lint/static analysis/test/build gates | P1 | IN PROGRESS — API run #125 pending after queue-health command registration/source correction; client run #39 web job passed, Flutter analyze/tests passed, APK/emulator smoke pending |
 | 12 | PLAT-T012 | Private workspace file storage and tenant authorization | P0 | REVIEW — private disk, metadata, authenticated upload/download, tenant-scoped lookup and negative tests implemented; API run #124 pending final MySQL/CI evidence |
 | 13 | PLAT-T013 | Queue retries and failed-job monitoring | P0 | REVIEW — worker retry/backoff/timeout, failed_jobs persistence and aggregate health command implemented; API run #124 pending final test/CI evidence |
 | 14 | PLAT-T014 | Web/mobile API clients and auth handling | P1 | DONE — both client contract suites pass; local token expiry and 401 session clearing implemented; no refresh-token endpoint |
@@ -227,7 +227,7 @@ No production readiness or G3 completion is implied by these task updates. Conti
 - Database queue remains after-commit; Compose worker uses 3 attempts, 10-second default backoff, 90-second timeout, 120-second reservation window, 256 MiB memory ceiling and one-hour worker recycling.
 - Laravel `failed_jobs` persistence is exercised by an intentionally failing queue test. Added `profitlens:queue-health`, which emits aggregate pending count, oldest pending age and failed count without exposing serialized payloads; non-zero exit signals threshold breach or any failed job.
 - Added operator runbook for inspection/retry/restart and safe job-authoring rules.
-- **Evidence boundary:** API run #123 passed PHPStan/syntax/Pint and executed the failure/health path, but failed one test assertion because JSON escaping differed from the expected fully-qualified class string. Fixed the assertion in commit `e796d27b97537707cb28976b3d0909d1627aadb2`; API run #124 is pending. Outbox/inbox, provider idempotency, external alert delivery and production worker supervision remain follow-ups.
+- **Evidence boundary:** API run #123 passed PHPStan/syntax/Pint and executed the failure/health path, but failed one assertion because JSON escaping differed from the expected class string; fixed in `e796d27`. API run #124 then revealed the queue-health command source file had not been included in the committed tree. Added the command class in commit `253745e498a7309a9365d933dffa94a0cc560a12`; API run #125 is pending. Outbox/inbox, provider idempotency, external alert delivery and production worker supervision remain follow-ups.
 
 ### PLAT-T014 — web/mobile API clients and authentication
 - Both clients cover register/login, bearer authorization, current user, workspace selection/list/create, business and feature context, session list/revocation/logout, error mapping and 401 cleanup.
@@ -237,5 +237,5 @@ No production readiness or G3 completion is implied by these task updates. Conti
 ### PLAT-T011 — CI and emulator correction
 - API run #116 (`47988864967`) remains the last fully green API pipeline baseline.
 - Client run #30 (`47989336293`) exposed an ADB serial mismatch: the workflow connected to `127.0.0.1:5555` but polled `localhost:5555`. Emulator logs showed Android `sys.boot_completed=1`; the host script queried a different ADB serial and timed out. Commit `56d08b9c6b3de804e96a81dda6ce22b3f3419f7e` makes the connect and poll serial consistent.
-- Client run #39 (`48046344182`) is validating the corrected emulator workflow. API run #123 (`48046498508`) failed only the queue-test string assertion after the failure record and health command path executed; commit `e796d27b97537707cb28976b3d0909d1627aadb2` fixes the assertion and API run #124 (`48046729937`) is pending.
+- Client run #39 (`48046344182`) is validating the corrected emulator workflow. API run #123 (`48046498508`) failed the queue-test string assertion; commit `e796d27b97537707cb28976b3d0909d1627aadb2` fixed it. API run #124 (`48046729937`) then found the queue-health command class missing from the committed tree; commit `253745e498a7309a9365d933dffa94a0cc560a12` adds it, and API run #125 (`48046980159`) is pending.
 - Do not mark PLAT-T011 or G3 complete until both current CI workflows are green. Owner's manual app walkthrough remains separate.
