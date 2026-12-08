@@ -265,3 +265,14 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - **Scope caveats:** production S3/KMS, malware scanning/quarantine and retention/deletion lifecycle; transactional outbox/inbox, provider idempotency, external alert delivery and production worker supervision remain broader production gates. These task closures do not mean G3 overall or production readiness is complete.
 - **Manual testing:** automated Docker Android emulator smoke passed; the owner's separate manual app/device walkthrough has not been performed/approved yet.
 - **Next action:** proceed to remaining G3 blockers, prioritizing full RBAC and business/branch authorization, account verification/recovery, production storage controls, backup/restore/DR, load/soak, privacy/key management and independent specialist review.
+
+
+## 8 December 2026 — G3 P1 ten-lens architect review
+
+- Added `docs/reviews/G3_P1_TEN_LENS_ARCHITECT_REVIEW_2026-12-08.md` (commit `650da22e4840c216282a26fa989bf17f079465bd`).
+- Review method: ten specialist architecture perspectives applied to repository evidence; this is an internal assisted review, not ten external human sign-offs or a penetration test.
+- Re-verified API workflow #125 and client workflow #39: both completed SUCCESS. API included PHPStan, syntax, Pint, PHPUnit, MySQL migration smoke, API image build and Compose readiness/CORS. Client included web tests/build, Flutter analysis/tests/APK, Docker/KVM, Android emulator boot and app integration smoke.
+- Overall result: conditional pass for the defined platform foundation; not production-ready and not G3 overall sign-off.
+- Main findings: FILE-01 upload object/metadata/audit failure cleanup; QUEUE-01 queue health hardcodes table/queue names; CI-01 API workflow has broad contents write and mutates source/lock files; DOC-01 stale/contradictory status docs; plus full RBAC/business-branch tenancy, outbox/inbox/idempotency, cloud storage/malware/KMS/retention, auth lifecycle, controlled migrations, observability/backup/DR and privacy gates.
+- PLAT-T011–T014 remain DONE for their agreed foundation scope. Residual production controls are separately tracked as blockers; do not reopen these task IDs merely because later production-grade extensions remain.
+- Immediate remediation order: fix FILE-01 and QUEUE-01 with tests; reconcile stale docs; tighten CI; then continue RBAC and outbox/inbox. No production customer data or 100k capacity claim approved.
