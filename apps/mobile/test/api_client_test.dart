@@ -48,6 +48,7 @@ void main() {
           return jsonResponse({
             'data': {
               'token': 'test-access-token',
+              'expires_at': '2099-01-01T00:00:00Z',
               'user': {'id': 'u-1', 'email': 'owner@example.com', 'display_name': 'Owner'}
             }
           });
