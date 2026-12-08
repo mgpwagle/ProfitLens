@@ -169,6 +169,14 @@ At the beginning of every ProfitLens task:
 
 For a multi-commit change batch, list all commit SHAs. If a check fails, log the failure and the fix; do not erase the failed attempt from history.
 
+### 2026-12-08 — Reconcile G3 client CI and fix missing ADB tool
+- **Commit:** `09d26cc0d6627348d98f813030bdf63e1df2fd25` (install Android SDK platform-tools before Docker emulator setup).
+- **Finding:** client workflow run #20 (`47985307789`) completed with web job success; Flutter analyze, widget tests and Android debug APK build succeeded; Docker/KVM check succeeded. The Android job then failed at ADB key generation with `adb: command not found`, so Docker emulator start/boot/integration test did not execute. Added `android-actions/setup-android@v3` before ADB key generation and removed the empty-stdin keygen heredoc. Corrected workflow rerun is pending.
+- **Verified API/Compose:** API run #112 (`47887355561`) passed PHPStan, PHP syntax, Pint, PHPUnit, MySQL migration smoke test, Compose validation, API image build, API+MySQL+worker startup, readiness/CORS checks and cleanup. PLAT-T003 accepted DONE; PLAT-T004 accepted DONE based on web build plus API health/CORS evidence.
+- **Task status:** PLAT-T005 and PLAT-T011 remain IN PROGRESS pending green corrected client workflow and Docker Android emulator integration smoke test. PLAT-T014 remains IN PROGRESS pending authenticated end-to-end tests for web and Android; source-level client methods and builds are not runtime proof.
+- **Result:** precise ADB setup failure fixed in workflow; no false emulator-pass claim. G3 P1 remains open.
+- **Next action:** inspect corrected workflow run; fix any subsequent Docker image, boot, ADB or Flutter integration failure, then implement/run authenticated client/API integration tests.
+
 ## 8. Change log
 
 ### 2026-12-08 — Switch Android smoke test to Dockerized emulator
