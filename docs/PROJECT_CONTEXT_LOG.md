@@ -172,7 +172,7 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 ## 8. Change log
 
 ### 2026-12-08 — Initial repository context baseline
-- **Commit:** to be filled by the commit that adds this file.
+- **Commit:** `fb6d96e96c264b1b9e1173e1b6f160c1a956408a` (context log created); documentation index linked in `1d7935e63c9de8210139050588f33ced4a2e9dbb`.
 - **Scope:** recursive repository tree inventory; read canonical README/setup, BRD, master index, implementation/project plans, backlog, G1/G2/G3 status, core architecture/security/API/ledger/privacy/RBAC references, Docker config, Laravel routes/auth/middleware/migrations, React client and Flutter app.
 - **Task IDs:** project-wide context tracking; no implementation task status changed.
 - **Checks/evidence:** GitHub tree API returned a non-truncated recursive tree at reviewed HEAD `bb291df116d54132846ce2ba5235252ffa48e40e`; canonical docs and runtime source fetched from `main`; backlog status rows extracted. Workflow run lookup for that exact HEAD returned no push runs.
