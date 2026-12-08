@@ -180,3 +180,23 @@ No production deployment or customer data is authorized by this P1 work. P0 bloc
 - **PLAT-T014 IN PROGRESS:** Both client API adapters expose the documented initial registration/login/logout, current-user/workspace/business/feature and session operations. Compilation/static checks pass; authenticated API end-to-end behavior, session expiry/revocation and workspace/business flows still need executable integration coverage on web and Android. Web bearer token remains memory-only; Android uses secure storage; no refresh token is implemented.
 
 No production readiness or G3 completion is implied by these task updates. Continue with the corrected Android workflow and add end-to-end client/API checks before accepting PLAT-T014.
+
+
+## 9. G3 P1 implementation and verification update — 8 December 2026
+
+### Completed implementation work (verification still in progress)
+- **PLAT-T003 DONE:** Docker Compose API + MySQL 8 + queue worker, readiness and CORS smoke evidence remains API run #112 (`47887355561`).
+- **PLAT-T004 DONE:** React/Vite strict TypeScript production build passed client run #20 (`47985307789`); API health/readiness/CORS passed API run #112.
+- **PLAT-T005:** Android foundation now has a testable API client with injectable session storage, secure token persistence, timeout/network/invalid-response error mapping and unauthorized-session cleanup. Added HTTP contract tests. Corrected Android CI installs SDK platform-tools before ADB. Client run #29 (`47988538196`) is running Flutter analysis, tests, APK build and Docker emulator smoke; do not accept until all Android steps pass.
+- **PLAT-T009 DONE:** API response/error envelope and validation/not-found tests passed API run #109.
+- **PLAT-T010 DONE:** Fail-closed feature entitlement service and middleware tests passed API run #109; this remains a manual entitlement provider, not billing.
+- **PLAT-T011:** Web contract tests and strict TypeScript/Vite build passed in client run #29. API PHPStan was expanded to all `app` and `routes`; run #113 exposed an untyped Laravel console command closure context. Added the `Illuminate\\Console\\Command` annotation; API run #114 is validating the corrected full-app static analysis plus syntax, formatting, PHPUnit, MySQL and Compose checks. Android run #29 remains pending.
+- **PLAT-T014:** Added Vitest tests for web registration/login, bearer auth, workspace/business/feature requests, session list/revoke/logout and 401 cleanup. Added Flutter HTTP-client tests for the equivalent flows using an injectable secure-session store. Existing Laravel feature tests exercise real API registration/login, expired/logout/revoked sessions, workspace creation and cross-tenant business denial. Web tests/build passed run #29; Android client tests and API run #114 are pending. Web tokens remain memory-only; Android tokens are stored in secure storage. No refresh-token endpoint exists and none is claimed.
+
+### Current CI evidence
+- Client run #29: `47988538196`; web job passed (Vitest client contract tests + strict TypeScript/Vite production build). Android job is still running at the Flutter setup stage when this update was written.
+- API run #113: `47988467452`; expanded PHPStan failed on `routes/console.php` because Laravel's command closure `$this` lacked a declared type. Fixed with an explicit `Illuminate\\Console\\Command` PHPDoc annotation.
+- API run #114: `47988623771`; queued/in progress for the corrected PHPStan scope and complete API quality/runtime suite.
+- Earlier API run #112: `47887355561`; Compose startup, API/MySQL/worker readiness, CORS, migrations and cleanup passed.
+
+**Acceptance boundary:** PLAT-T005, PLAT-T011 and PLAT-T014 remain IN PROGRESS until client run #29 Android emulator smoke and API run #114 both pass. G3 P1 is NOT yet complete. Owner's later manual app/device walkthrough remains a separate validation and must not be represented as completed by CI.
