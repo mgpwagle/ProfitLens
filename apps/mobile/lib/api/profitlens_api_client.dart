@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -14,11 +16,33 @@ class ProfitLensApiException implements Exception {
   String toString() => message;
 }
 
+abstract class ProfitLensSessionStore {
+  Future<String?> read({required String key});
+  Future<void> write({required String key, required String value});
+  Future<void> delete({required String key});
+}
+
+class _SecureProfitLensSessionStore implements ProfitLensSessionStore {
+  _SecureProfitLensSessionStore(this.storage);
+
+  final FlutterSecureStorage storage;
+
+  @override
+  Future<String?> read({required String key}) => storage.read(key: key);
+
+  @override
+  Future<void> write({required String key, required String value}) =>
+      storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete({required String key}) => storage.delete(key: key);
+}
+
 class ProfitLensApiClient {
   ProfitLensApiClient({
     String? baseUrl,
     http.Client? httpClient,
-    FlutterSecureStorage? secureStorage,
+    ProfitLensSessionStore? sessionStore,
   })  : baseUrl = (baseUrl ??
                 const String.fromEnvironment(
                   'API_BASE_URL',
@@ -26,11 +50,11 @@ class ProfitLensApiClient {
                 ))
             .replaceFirst(RegExp(r'/$'), ''),
         _http = httpClient ?? http.Client(),
-        _storage = secureStorage ?? const FlutterSecureStorage();
+        _storage = sessionStore ?? _SecureProfitLensSessionStore(const FlutterSecureStorage());
 
   final String baseUrl;
   final http.Client _http;
-  final FlutterSecureStorage _storage;
+  final ProfitLensSessionStore _storage;
 
   static const _tokenKey = 'profitlens_access_token';
   static const _workspaceKey = 'profitlens_active_workspace';
@@ -60,14 +84,42 @@ class ProfitLensApiClient {
       } else {
         response = await _http.get(uri, headers: headers).timeout(const Duration(seconds: 15));
       }
+    } on TimeoutException {
+      throw const ProfitLensApiException(
+        'The API request timed out. Check your connection and retry.',
+        0,
+        code: 'REQUEST_TIMEOUT',
+      );
+    } on SocketException {
+      throw const ProfitLensApiException(
+        'The API is unreachable. Check your connection and retry.',
+        0,
+        code: 'NETWORK_UNAVAILABLE',
+      );
     } catch (_) {
-      rethrow;
+      throw const ProfitLensApiException(
+        'The API request could not be completed.',
+        0,
+        code: 'NETWORK_ERROR',
+      );
     }
 
     Map<String, dynamic> decoded = {};
     if (response.body.isNotEmpty) {
-      final parsed = jsonDecode(response.body);
-      if (parsed is Map<String, dynamic>) decoded = parsed;
+      try {
+        final parsed = jsonDecode(response.body);
+        if (parsed is Map<String, dynamic>) {
+          decoded = parsed;
+        } else {
+          throw const FormatException('Expected JSON object.');
+        }
+      } on FormatException {
+        throw ProfitLensApiException(
+          'The API returned an invalid response.',
+          response.statusCode,
+          code: 'INVALID_RESPONSE',
+        );
+      }
     }
 
     if (response.statusCode == 401) {
