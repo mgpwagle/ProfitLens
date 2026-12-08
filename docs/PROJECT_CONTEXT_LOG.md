@@ -276,3 +276,13 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Main findings: FILE-01 upload object/metadata/audit failure cleanup; QUEUE-01 queue health hardcodes table/queue names; CI-01 API workflow has broad contents write and mutates source/lock files; DOC-01 stale/contradictory status docs; plus full RBAC/business-branch tenancy, outbox/inbox/idempotency, cloud storage/malware/KMS/retention, auth lifecycle, controlled migrations, observability/backup/DR and privacy gates.
 - PLAT-T011–T014 remain DONE for their agreed foundation scope. Residual production controls are separately tracked as blockers; do not reopen these task IDs merely because later production-grade extensions remain.
 - Immediate remediation order: fix FILE-01 and QUEUE-01 with tests; reconcile stale docs; tighten CI; then continue RBAC and outbox/inbox. No production customer data or 100k capacity claim approved.
+
+
+## 8 December 2026 — D2 queue-health configuration remediation (CI pending)
+
+- Finding QUEUE-01: queue health previously hardcoded `jobs`, `failed_jobs` and `database:default`, so environment-selected database queue/table/queue names could be monitored incorrectly.
+- Fix in `services/api/app/Console/Commands/QueueHealthCommand.php`: resolve the active queue connection/driver, database connection, jobs table and queue name from Laravel configuration; resolve failed-job driver, connection and table from `queue.failed`; report configured identifiers and aggregate counts only. Unsupported queue/failed-job drivers now fail closed with a payload-free JSON diagnostic rather than reporting misleading zero counts.
+- Added `QueueHealthConfigurationTest.php` covering custom jobs/failed tables, queue-name scoping, payload non-disclosure and unsupported queue drivers.
+- Commits: D2 implementation + regression test `dbcdf9b716dc4390a951b071e2e9f1c7719a6796`; follow-up correction for D1 audit-failure test to assert the API's rendered HTTP 500 response `46a9f9a82b4181ebacc5bd83e34d93bade0a77b2`.
+- CI: API run #129 (`48054150699`, commit `dbcdf9b`) is running; API run #130 (`48054198396`, commit `46a9f9a`) is pending. An earlier run #128 exposed a flawed D1 test expectation (the Laravel test client receives a rendered 500 response rather than a thrown RuntimeException); the test was corrected. D2 and D1 remain VERIFYING until the final API run passes.
+- No manual app/device test was performed as part of this remediation.
