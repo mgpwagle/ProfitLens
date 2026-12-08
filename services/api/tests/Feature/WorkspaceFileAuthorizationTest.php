@@ -3,13 +3,12 @@
 namespace Tests\Feature;
 
 use App\Services\AuditLogger;
-use RuntimeException;
-
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Tests\TestCase;
 
 class WorkspaceFileAuthorizationTest extends TestCase
@@ -73,7 +72,6 @@ class WorkspaceFileAuthorizationTest extends TestCase
 
         $this->assertDatabaseCount('workspace_files', 0);
     }
-
 
     public function test_upload_object_is_removed_when_metadata_or_audit_persistence_fails(): void
     {
