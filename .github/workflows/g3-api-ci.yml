@@ -10,7 +10,7 @@ on:
       - '.github/workflows/g3-api-ci.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: g3-api-foundation-main
@@ -106,15 +106,3 @@ jobs:
         if: always()
         working-directory: .
         run: docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml down -v
-      - name: Commit Composer lockfile after green validation
-        working-directory: .
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin main
-          git rebase --autostash origin/main
-          git add services/api/composer.lock services/api/app services/api/bootstrap services/api/config services/api/database services/api/routes services/api/tests
-          if ! git diff --cached --quiet; then
-            git commit -m "build(api): lock validated Composer dependencies"
-            git push origin HEAD:main
-          fi
