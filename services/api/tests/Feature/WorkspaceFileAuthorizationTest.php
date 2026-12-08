@@ -317,6 +317,33 @@ class WorkspaceFileAuthorizationTest extends TestCase
             ])->assertForbidden();
     }
 
+
+    public function test_s3_private_disk_adapter_can_be_selected_when_kms_configuration_is_present(): void
+    {
+        Storage::fake('s3');
+        config([
+            'filesystems.private_disk' => 's3',
+            'filesystems.disks.s3.region' => 'ap-south-1',
+            'filesystems.disks.s3.bucket' => 'profitlens-test',
+            'filesystems.disks.s3.options.ServerSideEncryption' => 'aws:kms',
+            'filesystems.disks.s3.options.SSEKMSKeyId' => 'arn:aws:kms:ap-south-1:123456789012:key/test',
+        ]);
+        [$token, $workspace] = $this->createWorkspace('s3-disk@example.com');
+
+        $upload = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->create('s3-private.pdf', 10, 'application/pdf'),
+            ])->assertCreated();
+
+        $fileId = $upload->json('data.id');
+        $record = DB::table('workspace_files')->where('id', $fileId)->first();
+        $this->assertSame('s3', $record->storage_disk);
+        Storage::disk('s3')->assertExists($record->storage_path);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->get('/api/v1/workspace/files/'.$fileId)->assertOk();
+    }
+
     /** @return array{string, string} */
     private function createWorkspace(string $email): array
     {

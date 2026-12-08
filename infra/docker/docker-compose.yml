@@ -17,6 +17,7 @@ services:
       DB_USERNAME: profitlens
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in infra/docker/.env}
       FILESYSTEM_DISK: private
+      FILE_SCAN_HOST: ${FILE_SCAN_HOST:-clamav}
       CACHE_STORE: file
       SESSION_DRIVER: file
       QUEUE_CONNECTION: database
@@ -83,6 +84,15 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  clamav:
+    image: clamav/clamav:1.4
+    profiles: [security]
+    expose:
+      - "3310"
+    volumes:
+      - profitlens_clamav_data:/var/lib/clamav
+    restart: unless-stopped
+
   mysql:
     image: mysql:8.0
     environment:
@@ -103,3 +113,4 @@ services:
 
 volumes:
   profitlens_mysql_data:
+  profitlens_clamav_data:

@@ -3,7 +3,7 @@
 ## Local development
 
 - The default private disk is local-only: `PRIVATE_FILESYSTEM_DISK=private`.
-- `FILE_SCAN_DRIVER=disabled` is accepted only in local/testing environments. Do not use this setting in a deployed environment.
+- `FILE_SCAN_DRIVER=disabled` is accepted only in local/testing environments. Do not use this setting in a deployed environment. An optional internal-only ClamAV container is available with `docker compose --profile security up -d clamav`; set `FILE_SCAN_DRIVER=clamav` and `FILE_SCAN_HOST=clamav` in the API environment. Do not publish port 3310.
 - Uploaded files are validated, scanned before storage, and written under a non-public private disk. The API never returns storage paths.
 - Infected files are stored under the private `quarantine/` prefix with status `QUARANTINED`; they are never downloadable.
 
@@ -17,7 +17,7 @@ Deploy ClamAV as a separately managed private service. Do not expose its TCP por
 
 The S3-compatible disk configuration is prepared in `config/filesystems.php`. To select it, set `PRIVATE_FILESYSTEM_DISK=s3` and provide region, bucket, endpoint (if applicable), credentials/role and `AWS_KMS_KEY_ID`. The storage guard fails closed unless the Flysystem AWS S3 adapter is installed and SSE-KMS with an explicit customer-managed key is configured.
 
-**Important dependency gate:** `league/flysystem-aws-s3-v3` is documented as an optional Composer suggestion, not installed in the current lockfile. Do not set the private disk to S3 until that dependency is added and locked, and an isolated S3-compatible integration test passes. The current verified adapter remains local private storage. A real cloud bucket, KMS key policy, IAM least-privilege policy, bucket public-access block, TLS, versioning/lifecycle and region/residency configuration require infrastructure provisioning and evidence; configuration alone is not production deployment proof.
+**Adapter status:** `league/flysystem-aws-s3-v3` is now a required and locked Composer dependency. The S3 disk is exercised by a storage-fake integration test, including the private-disk selection and KMS configuration guard. A real cloud bucket, customer-managed KMS key policy, IAM least-privilege policy, bucket public-access block, TLS, versioning/lifecycle and region/residency configuration still require infrastructure provisioning and a real isolated cloud integration test; configuration and faked storage are not production deployment proof.
 
 ## Deletion and retention
 
