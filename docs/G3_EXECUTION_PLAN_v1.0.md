@@ -250,3 +250,20 @@ No production readiness or G3 completion is implied by these task updates. Conti
 - **PLAT-T013 DONE (task scope):** database queue worker retry/backoff/timeout/recycling, failed-job persistence, aggregate-only queue-health command and operator runbook are implemented and covered by API run #125. Transactional outbox/inbox, provider idempotency, external alert delivery and production worker supervision remain broader reliability enhancements.
 - **PLAT-T014:** remains DONE at web/mobile client-contract level; no refresh-token endpoint is provided.
 - **Boundary:** these task closures do not mean all G3 exit criteria or production readiness are complete. Owner's manual app/device walkthrough is still outstanding and separate from automated emulator CI. Continue with the remaining G3 gates (RBAC, verification/recovery, business/branch authorization, production storage security, backup/restore/DR, load/soak, privacy/key management and independent specialist review).
+
+
+## 12. G3 P2 — platform hardening and operational readiness (started 8 December 2026)
+
+**Status:** STARTED. This is the next G3 delivery slice; it does not close P1's deferred owner-local smoke test and does not authorize production use.
+
+P2 work order:
+1. **AUTH-01 — Account verification and recovery (IN PROGRESS):** add short-lived, single-use, hashed email-verification and password-reset challenges; attempt limits and throttling; generic responses that prevent account enumeration; revoke existing sessions after password reset; audit successful security events; provider-neutral mail delivery with local test fakes. Do not log raw challenge values or credentials. Live email-provider selection and deliverability testing remain separate.
+2. **AUTH-02 — Session lifecycle hardening (BACKLOG):** explicit session rotation/revocation policy, concurrent refresh/replay protection if refresh is introduced, and web/mobile expiry behavior. Do not add a refresh-token endpoint without an approved rotation design.
+3. **TENANT-02 — Authorization coverage expansion (BACKLOG):** extend deny-by-default workspace/business/branch checks to every newly introduced resource, job, cache, export and analytics path; add route-coverage and cross-scope negative tests.
+4. **OPS-01 — Restore and recovery evidence (BACKLOG):** documented encrypted backup/restore procedure, tested restore into an isolated environment, and recorded RPO/RTO assumptions. No production backup provider is assumed.
+5. **OPS-02 — Observability and operational alerts (BACKLOG):** redacted structured logs, correlation IDs, actionable queue/file/health alert signals and runbook coverage.
+6. **SEC-01 — Production security configuration review (BACKLOG):** key rotation, deployment headers/CORS/CSRF, rate limits, storage/KMS/ClamAV deployment controls and independent human review.
+
+**P2 execution rule:** work one task at a time: inspect current code and contracts, implement the smallest complete vertical slice, add negative/failure tests, run CI, fix failures, and record exact evidence. A task is not DONE from documentation or code presence alone.
+
+**First implementation target:** AUTH-01. Existing registration/login and session revocation remain unchanged until the verification/recovery design and tests are implemented. Registration must not be switched to email-verification-required until the mail delivery path and client UX are both testable.
