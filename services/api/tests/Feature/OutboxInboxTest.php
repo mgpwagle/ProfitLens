@@ -1,0 +1,119 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\InboxProcessor;
+use App\Services\OutboxService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+use LogicException;
+use Tests\TestCase;
+
+class OutboxInboxTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_outbox_append_requires_the_business_transaction_and_is_atomic(): void
+    {
+        $workspaceId = $this->createWorkspace();
+        $service = app(OutboxService::class);
+
+        try {
+            $service->append($workspaceId, 'invoice', 'invoice-1', 1, 'invoice.created', ['invoice_id' => 'invoice-1'], 'INGESTION');
+            $this->fail('Appending outside a transaction must fail.');
+        } catch (LogicException) {
+            $this->assertDatabaseCount('outbox_events', 0);
+        }
+
+        try {
+            DB::transaction(function () use ($service, $workspaceId): void {
+                $service->append($workspaceId, 'invoice', 'invoice-1', 1, 'invoice.created', ['invoice_id' => 'invoice-1'], 'INGESTION');
+                throw new \RuntimeException('rollback producer');
+            });
+        } catch (\RuntimeException) {
+            $this->assertDatabaseCount('outbox_events', 0);
+        }
+
+        $first = DB::transaction(fn () => $service->append(
+            $workspaceId, 'invoice', 'invoice-1', 1, 'invoice.created',
+            ['invoice_id' => 'invoice-1'], 'INGESTION',
+        ));
+        $second = DB::transaction(fn () => $service->append(
+            $workspaceId, 'invoice', 'invoice-1', 2, 'invoice.updated',
+            ['invoice_id' => 'invoice-1'], 'INGESTION',
+        ));
+
+        $this->assertSame(1, (int) DB::table('outbox_events')->where('event_id', $first)->value('sequence_no'));
+        $this->assertSame(2, (int) DB::table('outbox_events')->where('event_id', $second)->value('sequence_no'));
+    }
+
+    public function test_outbox_rejects_sensitive_payload_keys(): void
+    {
+        $workspaceId = $this->createWorkspace();
+
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(fn () => app(OutboxService::class)->append(
+            $workspaceId, 'invoice', 'invoice-2', 1, 'invoice.created',
+            ['nested' => ['access_token' => 'must-not-persist']], 'INGESTION',
+        ));
+    }
+
+    public function test_inbox_deduplicates_and_holds_out_of_order_events_until_gap_is_filled(): void
+    {
+        $workspaceId = $this->createWorkspace();
+        $service = app(OutboxService::class);
+        $eventIds = [];
+        foreach ([1, 2] as $version) {
+            $eventIds[] = DB::transaction(fn () => $service->append(
+                $workspaceId, 'invoice', 'invoice-3', $version, 'invoice.changed',
+                ['invoice_id' => 'invoice-3', 'version' => $version], 'INGESTION',
+            ));
+        }
+        $rows = DB::table('outbox_events')->whereIn('event_id', $eventIds)->orderBy('sequence_no')->get();
+        $events = $rows->map(fn ($row) => (array) $row)->all();
+        $calls = 0;
+        $processor = app(InboxProcessor::class);
+
+        $this->assertFalse($processor->process('analytics-projection', $events[1], function () use (&$calls): void { $calls++; }));
+        $this->assertSame('SEQUENCE_GAP', DB::table('inbox_events')->where('event_id', $eventIds[1])->value('processing_state'));
+
+        $this->assertTrue($processor->process('analytics-projection', $events[0], function () use (&$calls): void { $calls++; }));
+        $this->assertTrue($processor->process('analytics-projection', $events[1], function () use (&$calls): void { $calls++; }));
+        $this->assertFalse($processor->process('analytics-projection', $events[1], function () use (&$calls): void { $calls++; }));
+        $this->assertSame(2, $calls);
+        $this->assertSame(2, (int) DB::table('inbox_cursors')->where('consumer_name', 'analytics-projection')->value('last_sequence'));
+    }
+
+    public function test_outbox_publisher_dispatches_and_acknowledges_claimed_event(): void
+    {
+        Event::fake();
+        $workspaceId = $this->createWorkspace();
+        $eventId = DB::transaction(fn () => app(OutboxService::class)->append(
+            $workspaceId, 'invoice', 'invoice-4', 1, 'invoice.created',
+            ['invoice_id' => 'invoice-4'], 'INGESTION',
+        ));
+
+        $this->artisan('profitlens:outbox-publish')->assertExitCode(0);
+        $this->assertSame('PUBLISHED', DB::table('outbox_events')->where('event_id', $eventId)->value('status'));
+        Event::assertDispatched(\App\Events\OutboxMessagePublished::class);
+    }
+
+    private function createWorkspace(): string
+    {
+        $email = 'outbox-'.Str::uuid().'@example.com';
+        $this->postJson('/api/v1/auth/register', [
+            'email' => $email, 'display_name' => 'Outbox Owner',
+            'password' => 'a-very-long-secret-password',
+        ])->assertCreated();
+        $token = $this->postJson('/api/v1/auth/login', [
+            'email' => $email, 'password' => 'a-very-long-secret-password',
+        ])->assertOk()->json('data.token');
+
+        return $this->withToken($token)->postJson('/api/v1/workspaces', [
+            'name' => 'Outbox Workspace', 'base_currency' => 'INR',
+        ])->assertCreated()->json('data.workspace_id');
+    }
+}

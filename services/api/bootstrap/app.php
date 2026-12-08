@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\QueueHealthCommand;
+use App\Console\Commands\PublishOutboxCommand;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\RequireFeatureEntitlement;
 use App\Http\Middleware\ResolveWorkspace;
@@ -21,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withCommands([QueueHealthCommand::class])
+    ->withCommands([QueueHealthCommand::class, PublishOutboxCommand::class])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'api.token' => AuthenticateApiToken::class,

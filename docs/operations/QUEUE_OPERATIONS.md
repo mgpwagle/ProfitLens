@@ -10,6 +10,12 @@
 
 ## Operator commands (run inside the API container)
 
+- Publish due transactional outbox events: `php artisan profitlens:outbox-publish --limit=50 --lease-seconds=60`. The command claims due/expired leases in a short DB transaction, verifies the payload hash, dispatches `App\\Events\\OutboxMessagePublished`, acknowledges only its own lease, retries with bounded exponential backoff and moves events to `DEAD_LETTER` after 12 attempts. Delivery is at-least-once; consumers must use `InboxProcessor` so consumer effects and the PROCESSED marker commit in one transaction. The publisher is an event-dispatch boundary, not proof that any external provider was delivered.
+
+- Producer usage: call `OutboxService::append(...)` inside the same `DB::transaction()` as the authoritative business write. The service allocates a per-aggregate sequence under a row lock, stores a versioned envelope and payload hash, and rejects sensitive/raw-document payload keys. Never call an external provider inside the producer transaction.
+
+- Consumer usage: `InboxProcessor::process($consumerName, $event, $effect)` deduplicates `(consumer,event_id)`, holds sequence gaps, and atomically commits the consumer effect, inbox PROCESSED state and aggregate cursor. A handler must keep all local business effects on the same database connection/transaction.
+
 - Health/monitor summary: `php artisan profitlens:queue-health --max-pending=100 --max-age=300`. It reads the active queue connection, database connection, jobs table and queue name from `config/queue.php`, and reads the failed-job driver/connection/table from the same configuration. It prints configured identifiers and aggregate counts only; exits non-zero if thresholds are exceeded or any failed job remains. Database queue monitoring is supported; unsupported queue or failed-job drivers fail closed with a diagnostic. Connect this exit code to the host monitoring/alerting system.
 
 - Inspect failed jobs: `php artisan queue:failed`.
