@@ -140,3 +140,14 @@ For a physical Android device, use the computer's LAN IP address for port `8000`
 ## 8. Current implementation boundary
 
 MySQL 8 is the local source database and Laravel is the API. This stack is for development/testing only. Full authentication recovery/session lifecycle, future feature-level tenant scopes, production cloud storage/KMS/IAM, external queue delivery guarantees, backup/restore/DR, load/soak tests, privacy/legal approvals and independent specialist security review remain release gates. Do not use production customer data or expose this stack publicly.
+
+
+## Local account-security email testing (G3 P2 AUTH-01)
+
+The Docker development stack includes Mailpit so verification and password-reset messages can be tested without sending real email.
+
+- Mailpit inbox: http://localhost:8025
+- SMTP is internal to the Compose network (mailpit:1025).
+- API and queue worker use the local SMTP service automatically.
+- Start the queue worker with the full Compose stack; it delivers queued verification and recovery messages.
+- Do not use Mailpit or the development mail configuration for production. Configure a real transactional email provider and verify SPF, DKIM, DMARC, bounce handling and deliverability before production.
