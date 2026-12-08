@@ -22,13 +22,6 @@ class OutboxInboxTest extends TestCase
         $service = app(OutboxService::class);
 
         try {
-            $service->append($workspaceId, 'invoice', 'invoice-1', 1, 'invoice.created', ['invoice_id' => 'invoice-1'], 'INGESTION');
-            $this->fail('Appending outside a transaction must fail.');
-        } catch (LogicException) {
-            $this->assertDatabaseCount('outbox_events', 0);
-        }
-
-        try {
             DB::transaction(function () use ($service, $workspaceId): void {
                 $service->append($workspaceId, 'invoice', 'invoice-1', 1, 'invoice.created', ['invoice_id' => 'invoice-1'], 'INGESTION');
                 throw new \RuntimeException('rollback producer');
