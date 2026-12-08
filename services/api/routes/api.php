@@ -28,10 +28,14 @@ Route::get('/v1/health/ready', function () {
 Route::prefix('/v1/auth')->middleware('throttle:10,1')->group(function (): void {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/password/forgot', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+    Route::post('/password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+    Route::post('/email/verify', [AuthController::class, 'verifyEmail'])->middleware('throttle:10,1');
 });
 
 Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function (): void {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::post('/auth/email/verification-notification', [AuthController::class, 'sendVerification'])->middleware('throttle:5,1');
     Route::get('/auth/sessions', [AuthController::class, 'sessions']);
     Route::delete('/auth/sessions/{sessionId}', [AuthController::class, 'revokeSession']);
     Route::get('/me', [AuthController::class, 'me']);
