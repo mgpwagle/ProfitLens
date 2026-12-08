@@ -6,7 +6,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
-class AccountSecurityMail extends Mailable
+class AccountSecurityMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
