@@ -31,7 +31,9 @@ class PurgeWorkspaceFilesCommand extends Command
                 if (! in_array($record->storage_disk, ['private', 's3'], true)) {
                     throw new \RuntimeException('Stored file disk is not allowlisted for lifecycle deletion.');
                 }
-                Storage::disk($record->storage_disk)->delete($record->storage_path);
+                if (! Storage::disk($record->storage_disk)->delete($record->storage_path)) {
+                    throw new \RuntimeException('Storage provider did not confirm object deletion.');
+                }
                 DB::table('workspace_files')->where('id', $record->id)->update([
                     'status' => 'PURGED',
                     'deleted_at' => $record->deleted_at ?? now(),
