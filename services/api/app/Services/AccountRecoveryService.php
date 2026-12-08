@@ -25,7 +25,7 @@ class AccountRecoveryService
         $token = $this->issue($user, 'EMAIL_VERIFICATION', (int) config('identity.email_verification_ttl_minutes', 60));
         $url = rtrim((string) config('app.url'), '/').'/verify-email?token='.$token;
         try {
-            $this->deliver($user, 'Verify your ProfitLens email', "Hello {$user->display_name},\n\nVerify your email address using this link (valid for '.(int) config('identity.email_verification_ttl_minutes', 60).' minutes):\n{$url}\n\nIf you did not request this, you can ignore this message.");
+            $this->deliver($user, 'Verify your ProfitLens email', "Hello {$user->display_name},\n\nVerify your email address using this link (valid for 60 minutes):\n{$url}\n\nIf you did not request this, you can ignore this message.");
         } catch (\Throwable $exception) {
             Log::warning('Account verification email delivery failed.', ['purpose' => 'EMAIL_VERIFICATION', 'exception' => class_basename($exception)]);
         }
@@ -41,7 +41,7 @@ class AccountRecoveryService
         $token = $this->issue($user, 'PASSWORD_RESET', (int) config('identity.password_reset_ttl_minutes', 30));
         $url = rtrim((string) config('app.url'), '/').'/reset-password?token='.$token;
         try {
-            $this->deliver($user, 'Reset your ProfitLens password', "Hello {$user->display_name},\n\nReset your password using this link (valid for '.(int) config('identity.password_reset_ttl_minutes', 30).' minutes):\n{$url}\n\nIf you did not request this, you can ignore this message.");
+            $this->deliver($user, 'Reset your ProfitLens password', "Hello {$user->display_name},\n\nReset your password using this link (valid for 30 minutes):\n{$url}\n\nIf you did not request this, you can ignore this message.");
         } catch (\Throwable $exception) {
             Log::warning('Account recovery email delivery failed.', ['purpose' => 'PASSWORD_RESET', 'exception' => class_basename($exception)]);
         }
