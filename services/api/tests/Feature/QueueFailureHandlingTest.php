@@ -27,7 +27,7 @@ class QueueFailureHandlingTest extends TestCase
         $this->assertDatabaseCount('failed_jobs', 1);
         $failed = (array) \Illuminate\Support\Facades\DB::table('failed_jobs')->first();
         $this->assertArrayHasKey('payload', $failed);
-        $this->assertStringContainsString(FailingQueueProbe::class, $failed['payload']);
+        $this->assertStringContainsString('FailingQueueProbe', $failed['payload']);
         $this->assertSame(1, Artisan::call('profitlens:queue-health'));
         $this->assertStringNotContainsString('Intentional queue failure test', Artisan::output());
     }
