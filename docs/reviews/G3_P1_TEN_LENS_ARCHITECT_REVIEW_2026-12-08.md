@@ -118,3 +118,16 @@ PLAT-T011–T014 may remain marked DONE for the agreed platform-foundation scope
 | FILE-02 (D7) | PARTIALLY IMPLEMENTED; CI PENDING | ClamAV fail-closed scan, quarantine, deletion request and retention purge implemented. S3 adapter dependency is not in lockfile; cloud bucket/KMS/IAM deployment and integration evidence remain open. |
 
 These are code changes and automated test intentions, not production approval. G3, pilot and real-customer-data gates remain open.
+
+
+## Final remediation verification update — 8 December 2026
+
+| Finding | Status | Verified evidence | Residual boundary |
+|---|---|---|---|
+| D3 CI-01 | VERIFIED FIXED | API #133 48054852428 SUCCESS; read-only contents permission and no source-mutating step. | Keep CI workflows read-only. |
+| D4 DOC-01 | FIXED | Canonical docs reconciled; historical snapshots labelled. | Maintain change log. |
+| D5 TENANT-01 | CURRENT API SURFACE VERIFIED | Role permission middleware, audited business/branch assignment APIs, tenant-safe composite FKs, business filters and branch allow-list middleware; API #48059797609 tests passed on SQLite and MySQL. | Future modules/jobs/cache/exports/analytics must enforce equivalent scoping. |
+| D6 QUEUE-02 | LOCAL DURABLE FOUNDATION VERIFIED | Outbox/inbox schema and services, ordered sequences, SKIP LOCKED lease publisher, retry/backoff/DLQ, inbox dedupe/sequence gaps/retry/dead-letter, scheduler and health telemetry; API #48059797609 passed SQLite and MySQL feature suites. | Provider idempotency, approved replay, external alerts and production supervision remain. |
+| D7 FILE-02 | APPLICATION FOUNDATION VERIFIED | Locked S3 adapter, private disk/KMS guard, ClamAV fail-closed scan, quarantine, delayed deletion and retention purge; API #48059797609 passed tests and container build. | Real bucket/KMS/IAM deployment, live S3 integration, ClamAV deployment and legal retention/hold policy remain. |
+
+**Overall:** targeted code changes are CI-verified, but G3 is not production-ready. No independent human security review, penetration test, cloud deployment or production data approval is implied by these results.

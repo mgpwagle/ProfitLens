@@ -24,7 +24,7 @@ G2 status: OWNER-APPROVED FOR CONTROLLED G3 FOUNDATION IMPLEMENTATION. This reco
 - [G2 internal multi-lens self-review](../reviews/G2_ARCHITECTURE_SELF_REVIEW_v1.md)
 
 ## Current boundary
-The proposed tenant direction is: one person may belong to multiple workspaces; a workspace may contain one or more business profiles; each business contains branches. Branch inventory is branch-scoped. This direction is recorded for owner review and pilot validation.
+The proposed tenant direction is: one person may belong to multiple workspaces; a workspace may contain one or more business profiles; each business contains branches. Branch inventory is branch-scoped. Runtime enforcement for the current API uses explicit role grants, workspace business assignments and branch allow-list assignments (config/authorization.php, WorkspaceBusinessAccess, RequireBusinessBranchScope and audited scope-grant endpoints). Future feature resources and asynchronous/export/cache paths must apply equivalent scope checks before those routes/jobs are introduced.
 
 The pack includes design-level controls for idempotent posting, immutable movements, explicit receipt/payment events, OCR/AI trust boundaries, tenant isolation across API/jobs/cache/storage/evidence, workload envelopes and recovery tests.
 
@@ -34,7 +34,7 @@ The 100,000 registered-user figure is a target, not proven capacity. The current
 
 ## Remediation and canonical API contract
 - [Consolidated G2 remediation addendum v2](./G2_REMEDIATION_AND_DESIGN_ADDENDUM_v2.md) — disposition for G2R-001 through G2R-016, proposed policies, table dictionary, RBAC, privacy, lifecycle, operations and release gates.
-- [OpenAPI 3.1 draft](./openapi-v1.yaml) — machine-readable API contract baseline; the G2 validation workflow has passed OpenAPI validation and 40-operation RBAC reference coverage. Full runtime authorization implementation and broader endpoint/feature contracts remain open.
+- [OpenAPI 3.1 draft](./openapi-v1.yaml) — machine-readable API contract baseline; the G2 validation workflow has passed OpenAPI validation and 40-operation RBAC reference coverage. Runtime permission middleware and business/branch allow-list enforcement are implemented for the current workspace API routes; full feature endpoint coverage and queue/cache/export/analytics authorization remain open.
 
 ## G2 second-round remediation pack — 7 December 2026
 - [Execution pack v3](./G2_REMEDIATION_EXECUTION_PACK_v3.md) — consolidated disposition of R2-001–R2-014 and remaining gates.

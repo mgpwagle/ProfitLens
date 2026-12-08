@@ -1,6 +1,6 @@
 # ProfitLens — Master Task Backlog
 **Version:** 1.0  
-**Status:** Working backlog — G2 owner-approved; G3 platform foundation PLAT-T001–T014 DONE for defined scope; D1–D3 follow-up verification pending (8 December 2026)  
+**Status:** Working backlog — G2 owner-approved; G3 foundation PLAT-T001–T014 DONE for defined scope; D1–D4 verified/fixed; D5–D7 code foundations implemented and CI-verified with external production gates retained (8 December 2026)  
 **Aligned documents:** `docs/BRD_v1.1.md`, `docs/IMPLEMENTATION_PLAN_v1.1.md`  
 **Repository:** `mgpwagle/ProfitLens`
 
@@ -981,3 +981,18 @@ Schema draft: `docs/architecture/G2_ACCOUNT_BUSINESS_FEATURE_PROMPT_EXTENSION_v4
 - At this historical snapshot PLAT-T001 and PLAT-T002 were IN PROGRESS. They were subsequently accepted DONE after their CI/migration evidence passed.
 - Authentication/session revocation (PLAT-T006), tenant authorization/membership enforcement (PLAT-T007), audit implementation (PLAT-T008), private local object storage (PLAT-T012) and the implemented database queue/retry/health foundation (PLAT-T013) are present; production S3/KMS, malware scanning, outbox/inbox and external alerting remain release hardening.
 - The first migration is a limited foundation baseline; it is not the full 69-table design and has not passed upgrade/rollback or full constraint parity testing.
+
+
+## Architect remediation findings — 8 December 2026
+
+| Finding | Status | Implemented disposition | Remaining release boundary |
+|---|---|---|---|
+| D1 FILE-01 | VERIFIED DONE | Private object cleanup compensates for metadata/audit transaction failure; regression test passed API #132. | Storage provider outage and object deletion observability remain operational concerns. |
+| D2 QUEUE-01 | VERIFIED DONE | Queue health reads configured queue connection, queue name, jobs table and failed-job driver/table; tests passed API #132. | Production monitoring/alert delivery remains external. |
+| D3 CI-01 | VERIFIED DONE | API CI is contents: read; removed post-validation source/lockfile mutation; API #133 passed. | Keep all validation workflows read-only. |
+| D4 DOC-01 | FIXED | README, architecture index, G3 plan, backlog, review report and context log reconciled; historical snapshots labelled. | Keep canonical status synchronized after each phase gate. |
+| D5 TENANT-01 | IMPLEMENTED FOR CURRENT API SURFACE; CI VERIFIED | Deny-by-default role grants, explicit permission middleware on all current workspace routes, audited business/branch access grant/revoke endpoints, composite tenant/business/branch FKs, business filtering and branch allow-list middleware. | Feature-specific routes/jobs/cache/exports/analytics do not yet exist; apply the same scope checks as those modules are built. |
+| D6 QUEUE-02 | LOCAL OUTBOX/INBOX FOUNDATION IMPLEMENTED; CI VERIFIED | Transaction-only outbox append, per-aggregate sequence, leased publisher with SKIP LOCKED, bounded retries/DLQ, inbox dedupe/order/backoff/dead-letter, scheduled publisher and queue-health metrics. | Provider-specific idempotency, authorized two-person replay, external DLQ/sequence-gap alerts and production worker supervision remain. |
+| D7 FILE-02 | APPLICATION FOUNDATION IMPLEMENTED; CI VERIFIED | Locked Flysystem S3 adapter, private S3/KMS configuration guard, ClamAV INSTREAM fail-closed scanning, quarantine, owner deletion request and scheduled retention purge. | Real bucket/KMS key policy/IAM/public-access/TLS/lifecycle deployment, live cloud integration test and deployed ClamAV service/signature monitoring remain. |
+
+Evidence: API workflow run #48059797609 passed PHPStan, syntax, Pint, feature tests, MySQL migration smoke and feature tests, API image build and Docker Compose readiness. API #132 verifies D1/D2; API #133 verifies D3. No production cloud deployment, independent penetration test or owner manual app walkthrough is claimed.
