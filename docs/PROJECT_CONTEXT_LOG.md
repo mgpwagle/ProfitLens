@@ -344,3 +344,15 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Source/test commits: c6cc81e (ordered outbox claims), 8bc6c67 (safe purge state), 21b1d16 (retry health threshold), 61a6b04 (outbox ordering test), dd8e7d8 (purge failure test), 27fe7f2 (retry health test). API CI run #166 (48068894577) was triggered for the latest source commit; result must be checked before marking these changes verified.
 - Not closed by code-only changes: AUTH-01 email verification/account recovery and complete session lifecycle; future feature/job/cache/export/analytics tenant scopes; provider idempotency and authorized replay workflow; external alert routing and production worker supervision; production S3/KMS/IAM and deployed ClamAV/signature monitoring; controlled production migrations; backup/restore and DR drills; privacy/legal/vendor approvals; independent security review and owner manual device walkthrough.
 - Overall G3 remains NOT production-approved. These changes do not authorize production customer data or a 100,000-user capacity claim.
+
+
+
+## 8 December 2026 — Full local Docker development stack
+
+- Added a web-client Docker image at `apps/web/Dockerfile` and matching `.dockerignore`. The React/Vite app builds with a configurable `VITE_API_BASE_URL` and serves its production build on port 5173.
+- Extended `infra/docker/docker-compose.yml` to run web + Laravel API + MySQL 8 + database queue worker + scheduler. MySQL is exposed to desktop DB tools on 127.0.0.1:3307 while the API and worker connect over the Compose network using `DB_HOST=mysql`, `DB_PORT=3306`. API startup applies migrations; health checks gate web/worker startup on API/MySQL readiness.
+- Updated `services/api/.env.example` to use the Docker MySQL service name and documented that its local DB password must match the Docker Compose password. Updated `infra/docker/.env.example` with separate local DB passwords and browser-facing API URL.
+- Rewrote `SETUP.md` with copy/paste Docker setup, secret generation, startup, endpoint, DB-client connection, logs, shutdown and destructive volume-reset instructions. No real secrets were committed.
+- Commits: compose/web Docker image/setup/env changes `b4701486`, `d817235e`, `857df355`, `ef6ea0a0`, `ee50db33`, `41a0ccbd`; API readiness health-check tightening `c47cbad3`.
+- Verification status: GitHub API workflow is triggered by changes under `infra/docker/**` and `SETUP.md`; the workflow's Compose validation and `up --wait` now exercise the complete stack, including the new web image. Await workflow completion before marking Docker setup verified. No local Docker runtime was executed in this change.
+- Scope: this is a local developer/test stack, not production deployment approval. The owner should perform the documented browser and API workflow tests after the workflow succeeds.
