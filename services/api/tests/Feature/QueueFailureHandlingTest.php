@@ -14,7 +14,7 @@ class QueueFailureHandlingTest extends TestCase
 
     public function test_exhausted_queue_job_is_recorded_in_failed_jobs_without_dumping_payload(): void
     {
-        config(['queue.default' => 'database']);
+        config(['queue.default' => 'database', 'queue.connections.database.after_commit' => false]);
         Queue::connection('database')->push(new FailingQueueProbe());
 
         Artisan::call('queue:work', [
