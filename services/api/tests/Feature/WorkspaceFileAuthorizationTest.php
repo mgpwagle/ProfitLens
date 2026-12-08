@@ -93,6 +93,60 @@ class WorkspaceFileAuthorizationTest extends TestCase
         $this->assertSame([], Storage::disk('private')->allFiles());
     }
 
+
+    public function test_workspace_roles_and_explicit_business_assignments_are_enforced(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace] = $this->createWorkspace('scoped-member@example.com');
+        $userId = DB::table('auth_sessions')->where('token_hash', hash('sha256', $token))->value('user_id');
+        $businessId = (string) Str::uuid();
+        DB::table('businesses')->insert([
+            'id' => $businessId, 'workspace_id' => $workspace, 'business_code' => 'SCOPED-1',
+            'legal_name' => 'Scoped Store', 'timezone_name' => 'Asia/Kolkata',
+            'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+
+        DB::table('workspace_memberships')->where('workspace_id', $workspace)
+            ->where('user_id', $userId)->update(['role_key' => 'VIEWER']);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->create('viewer.pdf', 10, 'application/pdf'),
+                'business_id' => $businessId,
+            ])->assertForbidden();
+
+        DB::table('workspace_memberships')->where('workspace_id', $workspace)
+            ->where('user_id', $userId)->update(['role_key' => 'MANAGER']);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson('/api/v1/workspace/businesses')->assertOk()->assertJsonCount(0, 'data');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->create('unassigned.pdf', 10, 'application/pdf'),
+                'business_id' => $businessId,
+            ])->assertForbidden();
+
+        DB::table('workspace_business_access')->insert([
+            'workspace_id' => $workspace, 'user_id' => $userId,
+            'business_id' => $businessId, 'created_at' => now(),
+        ]);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson('/api/v1/workspace/businesses')
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $businessId);
+
+        $upload = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->create('assigned.pdf', 10, 'application/pdf'),
+                'business_id' => $businessId,
+            ])->assertCreated();
+        $fileId = $upload->json('data.id');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->get('/api/v1/workspace/files/'.$fileId)->assertOk();
+    }
+
     /** @return array{string, string} */
     private function createWorkspace(string $email): array
     {
