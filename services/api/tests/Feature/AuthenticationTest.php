@@ -58,6 +58,35 @@ class AuthenticationTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
     }
 
+    public function test_idle_session_is_revoked_and_cannot_access_protected_routes(): void
+    {
+        $this->registerUser();
+        $token = $this->loginUser();
+        DB::table('auth_sessions')->where('token_hash', hash('sha256', $token))
+            ->update(['last_used_at' => now()->subDays(8)]);
+
+        $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
+        $this->assertDatabaseMissing('auth_sessions', [
+            'token_hash' => hash('sha256', $token),
+            'revoked_at' => null,
+        ]);
+    }
+
+    public function test_user_can_revoke_other_sessions_without_revoking_current_session(): void
+    {
+        $this->registerUser();
+        $currentToken = $this->loginUser();
+        $otherToken = $this->loginUser();
+
+        $this->withToken($currentToken)->postJson('/api/v1/auth/sessions/revoke-others')
+            ->assertOk()->assertJsonPath('data.revoked_count', 1)
+            ->assertJsonPath('data.current_session_preserved', true);
+
+        $this->withToken($currentToken)->getJson('/api/v1/me')->assertOk();
+        $this->withToken($otherToken)->getJson('/api/v1/me')->assertUnauthorized();
+        $this->assertDatabaseHas('audit_events', ['event_type' => 'IDENTITY_OTHER_SESSIONS_REVOKED']);
+    }
+
     public function test_expired_session_cannot_access_protected_routes(): void
     {
         $this->registerUser();
