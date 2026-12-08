@@ -99,7 +99,7 @@ class OutboxInboxTest extends TestCase
     }
 
 
-    public function test_inbox_failure_uses_backoff_and_dead_letters_after_twelve_attempts(): void
+    public function test_inbox_failure_uses_backoff_and_successful_retry(): void
     {
         $workspaceId = $this->createWorkspace();
         $eventId = DB::transaction(fn () => app(OutboxService::class)->append(
@@ -126,6 +126,38 @@ class OutboxInboxTest extends TestCase
         $row = DB::table('inbox_events')->where('consumer_name', 'retry-consumer')->where('event_id', $eventId)->first();
         $this->assertSame('PROCESSED', $row->processing_state);
         $this->assertSame(2, (int) $row->attempt_count);
+        \Illuminate\Support\Carbon::setTestNow();
+    }
+
+
+    public function test_inbox_moves_to_dead_letter_after_twelve_failed_effect_attempts(): void
+    {
+        $workspaceId = $this->createWorkspace();
+        $eventId = DB::transaction(fn () => app(OutboxService::class)->append(
+            $workspaceId, 'invoice', 'invoice-dead-letter', 1, 'invoice.created',
+            ['invoice_id' => 'invoice-dead-letter'], 'INGESTION',
+        ));
+        $event = (array) DB::table('outbox_events')->where('event_id', $eventId)->first();
+        $processor = app(InboxProcessor::class);
+        $base = now();
+
+        for ($attempt = 1; $attempt <= 12; $attempt++) {
+            \Illuminate\Support\Carbon::setTestNow($base->copy()->addSeconds(100000 * $attempt));
+            try {
+                $processor->process('dead-letter-consumer', $event, static function (): void {
+                    throw new \RuntimeException('permanent consumer failure');
+                });
+                $this->fail('The simulated consumer failure should be rethrown.');
+            } catch (\RuntimeException) {
+                $row = DB::table('inbox_events')->where('consumer_name', 'dead-letter-consumer')
+                    ->where('event_id', $eventId)->first();
+                $this->assertSame($attempt, (int) $row->attempt_count);
+            }
+        }
+
+        $this->assertSame('DEAD_LETTER', $row->processing_state);
+        $this->assertNotNull($row->dead_lettered_at);
+        $this->assertFalse($processor->process('dead-letter-consumer', $event, static fn () => true));
         \Illuminate\Support\Carbon::setTestNow();
     }
 

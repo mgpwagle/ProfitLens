@@ -117,8 +117,8 @@ class InboxProcessor
             });
         } catch (Throwable $exception) {
             // Persist only a sanitized class/code after the failed effect transaction rolls back.
-            $previousAttempts = (int) DB::table('inbox_events')->where('consumer_name', $consumerName)->where('event_id', $event['event_id'])->value('attempt_count');
-            $attempt = $previousAttempts + 1;
+            $previous = DB::table('inbox_events')->where('consumer_name', $consumerName)->where('event_id', $event['event_id'])->first();
+            $attempt = ((int) ($previous?->attempt_count ?? 0)) + 1;
             $deadLettered = $attempt >= 12;
             DB::table('inbox_events')->updateOrInsert(
                 ['consumer_name' => $consumerName, 'event_id' => $event['event_id']],
@@ -131,7 +131,7 @@ class InboxProcessor
                     'received_at' => now(),
                     'processing_state' => $deadLettered ? 'DEAD_LETTER' : 'RETRY',
                     'attempt_count' => $attempt,
-                    'first_attempt_at' => DB::raw('COALESCE(first_attempt_at, CURRENT_TIMESTAMP(6))'),
+                    'first_attempt_at' => $previous?->first_attempt_at ?? now(),
                     'last_attempt_at' => now(),
                     'dead_lettered_at' => $deadLettered ? now() : null,
                     'last_failure_class' => $exception::class,
