@@ -21,10 +21,10 @@ class InboxProcessor
         }
 
         if ($consumerName === '') {
-            throw new \\InvalidArgumentException('Inbox consumer name is required.');
+            throw new \InvalidArgumentException('Inbox consumer name is required.');
         }
         if (isset($event['payload_json'], $event['payload_hash']) && ! hash_equals((string) $event['payload_hash'], hash('sha256', (string) $event['payload_json']))) {
-            throw new \\InvalidArgumentException('Inbox event payload integrity validation failed.');
+            throw new \InvalidArgumentException('Inbox event payload integrity validation failed.');
         }
 
         $cursorKey = [
