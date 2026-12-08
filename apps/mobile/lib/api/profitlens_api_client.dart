@@ -57,6 +57,7 @@ class ProfitLensApiClient {
   final ProfitLensSessionStore _storage;
 
   static const _tokenKey = 'profitlens_access_token';
+  static const _expiresAtKey = 'profitlens_access_token_expires_at';
   static const _workspaceKey = 'profitlens_active_workspace';
 
   Future<Map<String, dynamic>> _request(
@@ -66,6 +67,18 @@ class ProfitLensApiClient {
     bool workspace = false,
   }) async {
     final token = await _storage.read(key: _tokenKey);
+    final expiryText = await _storage.read(key: _expiresAtKey);
+    if (token != null && expiryText != null) {
+      final expiry = DateTime.tryParse(expiryText)?.toUtc();
+      if (expiry == null || !expiry.isAfter(DateTime.now().toUtc())) {
+        await clearSession();
+        throw const ProfitLensApiException(
+          'Your session has expired. Please sign in again.',
+          401,
+          code: 'SESSION_EXPIRED',
+        );
+      }
+    }
     final workspaceId = workspace ? await _storage.read(key: _workspaceKey) : null;
     final headers = <String, String>{'Accept': 'application/json'};
     if (body != null) headers['Content-Type'] = 'application/json';
@@ -162,7 +175,12 @@ class ProfitLensApiClient {
     });
     final data = response['data'] as Map<String, dynamic>;
     final token = data['token'] as String;
+    final expiresAt = data['expires_at'] as String?;
+    if (expiresAt == null || DateTime.tryParse(expiresAt) == null) {
+      throw const ProfitLensApiException('The API returned an invalid session expiry.', 0, code: 'INVALID_RESPONSE');
+    }
     await _storage.write(key: _tokenKey, value: token);
+    await _storage.write(key: _expiresAtKey, value: expiresAt);
     return data['user'] as Map<String, dynamic>;
   }
 
@@ -176,6 +194,7 @@ class ProfitLensApiClient {
 
   Future<void> clearSession() async {
     await _storage.delete(key: _tokenKey);
+    await _storage.delete(key: _expiresAtKey);
     await _storage.delete(key: _workspaceKey);
   }
 
