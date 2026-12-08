@@ -29,10 +29,7 @@ class WorkspaceBusinessAccess
             return false;
         }
 
-        if (in_array(strtoupper($role), ['OWNER', 'ADMIN'], true)) {
-            return true;
-        }
-
+        // Branch resources use an explicit allow-list for every role, including owner/admin.
         return DB::table('workspace_branch_access')
             ->where('workspace_id', $workspaceId)
             ->where('user_id', $userId)

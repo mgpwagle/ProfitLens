@@ -6,6 +6,7 @@ use App\Events\OutboxMessagePublished;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -21,6 +22,7 @@ class PublishOutboxCommand extends Command
         $leaseSeconds = max(10, min(900, (int) $this->option('lease-seconds')));
         $owner = (string) Str::uuid();
         $published = 0;
+        $deadLettered = 0;
 
         for ($i = 0; $i < $limit; $i++) {
             $event = DB::transaction(function () use ($owner, $leaseSeconds) {
@@ -33,7 +35,7 @@ class PublishOutboxCommand extends Command
                         });
                     })
                     ->orderBy('created_at')
-                    ->lockForUpdate()
+                    ->lock('for update skip locked')
                     ->first();
 
                 if (! $row) {
@@ -93,6 +95,9 @@ class PublishOutboxCommand extends Command
             } catch (Throwable $exception) {
                 $attempt = (int) $event['attempt_count'] + 1;
                 $dead = $attempt >= 12;
+                if ($dead) {
+                    $deadLettered++;
+                }
                 $delay = min(86400, 30 * (2 ** min(10, max(0, $attempt - 1))));
                 DB::table('outbox_events')->where('event_id', $event['event_id'])
                     ->where('status', 'LEASED')->where('lease_owner', $owner)
@@ -106,12 +111,17 @@ class PublishOutboxCommand extends Command
                         'sanitized_last_error' => 'Outbox publish failed; inspect protected application logs.',
                         'dead_lettered_at' => $dead ? now() : null,
                     ]);
-                report($exception);
+                Log::error('Outbox event delivery failed.', [
+                    'event_id' => $event['event_id'],
+                    'exception_class' => $exception::class,
+                    'attempt' => $attempt,
+                    'dead_lettered' => $dead,
+                ]);
             }
         }
 
-        $this->line(json_encode(['published' => $published, 'checked_at' => now()->toISOString()], JSON_THROW_ON_ERROR));
+        $this->line(json_encode(['published' => $published, 'dead_lettered' => $deadLettered, 'checked_at' => now()->toISOString()], JSON_THROW_ON_ERROR));
 
-        return self::SUCCESS;
+        return $deadLettered > 0 ? self::FAILURE : self::SUCCESS;
     }
 }

@@ -10,8 +10,8 @@ use LogicException;
 class OutboxService
 {
     private const FORBIDDEN_KEYS = [
-        'password', 'token', 'access_token', 'refresh_token', 'api_key', 'secret', 'authorization', 'document_bytes',
-        'raw_document', 'file_contents', 'payment_credentials', 'mfa_secret',
+        'password', 'token', 'secret', 'authorization', 'documentbytes',
+        'rawdocument', 'filecontents', 'paymentcredentials', 'mfasecret', 'email', 'phone', 'customername', 'employeename',
     ];
 
     public function append(
@@ -81,7 +81,15 @@ class OutboxService
     {
         $walk = function (array $values) use (&$walk): void {
             foreach ($values as $key => $value) {
-                if (is_string($key) && in_array(strtolower($key), self::FORBIDDEN_KEYS, true)) {
+                $normalizedKey = is_string($key) ? strtolower((string) preg_replace('/[^a-z0-9]/i', '', $key)) : '';
+                $sensitive = false;
+                foreach (self::FORBIDDEN_KEYS as $fragment) {
+                    if ($normalizedKey !== '' && str_contains($normalizedKey, $fragment)) {
+                        $sensitive = true;
+                        break;
+                    }
+                }
+                if ($sensitive) {
                     throw new InvalidArgumentException('Sensitive values and raw documents are forbidden in outbox payloads.');
                 }
                 if (is_array($value)) {

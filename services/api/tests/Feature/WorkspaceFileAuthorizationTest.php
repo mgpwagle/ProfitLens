@@ -243,6 +243,20 @@ class WorkspaceFileAuthorizationTest extends TestCase
         $this->assertFalse($scope->allowsBranch($workspace, $userId, 'MANAGER', $businessId, (string) Str::uuid()));
     }
 
+
+    public function test_s3_storage_guard_requires_adapter_and_customer_managed_kms_configuration(): void
+    {
+        config([
+            'filesystems.disks.s3.region' => 'ap-south-1',
+            'filesystems.disks.s3.bucket' => 'profitlens-test',
+            'filesystems.disks.s3.options.ServerSideEncryption' => 'aws:kms',
+            'filesystems.disks.s3.options.SSEKMSKeyId' => 'arn:aws:kms:ap-south-1:123456789012:key/test',
+        ]);
+
+        $this->expectException(\RuntimeException::class);
+        app(\App\Services\FileStorageGuard::class)->assertReady('s3');
+    }
+
     /** @return array{string, string} */
     private function createWorkspace(string $email): array
     {
