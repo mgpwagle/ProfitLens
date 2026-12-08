@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuthSession;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\AccountRecoveryService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -160,5 +161,43 @@ class AuthController extends Controller
             ]);
 
         return response()->json(['data' => $items]);
+    }
+
+    public function sendVerification(Request $request, AccountRecoveryService $recovery)
+    {
+        $recovery->sendVerification($request->user());
+
+        return response()->json(['data' => ['message' => 'If verification is available, an email will be sent.']], 202);
+    }
+
+    public function verifyEmail(Request $request, AccountRecoveryService $recovery)
+    {
+        $data = $request->validate(['token' => ['required', 'string', 'size:64']]);
+        if (! $recovery->verifyEmail($data['token'])) {
+            throw ValidationException::withMessages(['token' => ['This verification link is invalid or has expired.']]);
+        }
+
+        return response()->json(['data' => ['verified' => true]]);
+    }
+
+    public function forgotPassword(Request $request, AccountRecoveryService $recovery)
+    {
+        $data = $request->validate(['email' => ['required', 'email:rfc', 'max:254']]);
+        $recovery->requestPasswordReset($data['email']);
+
+        return response()->json(['data' => ['message' => 'If an account matches those details, password reset instructions will be sent.']], 202);
+    }
+
+    public function resetPassword(Request $request, AccountRecoveryService $recovery)
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string', 'size:64'],
+            'password' => ['required', 'string', 'min:12', 'max:200'],
+        ]);
+        if (! $recovery->resetPassword($data['token'], $data['password'])) {
+            throw ValidationException::withMessages(['token' => ['This password reset link is invalid or has expired.']]);
+        }
+
+        return response()->json(['data' => ['password_reset' => true]]);
     }
 }
