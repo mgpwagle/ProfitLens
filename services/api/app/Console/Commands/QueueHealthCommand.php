@@ -68,6 +68,7 @@ class QueueHealthCommand extends Command
         $outboxDeadLetter = DB::table('outbox_events')->where('status', 'DEAD_LETTER')->count();
         $inboxSequenceGaps = DB::table('inbox_events')->where('processing_state', 'SEQUENCE_GAP')->count();
         $inboxRetry = DB::table('inbox_events')->where('processing_state', 'RETRY')->count();
+        $inboxDeadLetter = DB::table('inbox_events')->where('processing_state', 'DEAD_LETTER')->count();
 
         $summary = [
             'queue_connection' => $connectionName,
@@ -86,6 +87,7 @@ class QueueHealthCommand extends Command
             'outbox_dead_letter' => $outboxDeadLetter,
             'inbox_sequence_gaps' => $inboxSequenceGaps,
             'inbox_retry' => $inboxRetry,
+            'inbox_dead_letter' => $inboxDeadLetter,
             'monitor_supported' => true,
             'checked_at' => now()->toISOString(),
         ];
@@ -98,6 +100,7 @@ class QueueHealthCommand extends Command
             || $outboxExpiredLeases > 0
             || $outboxDeadLetter > 0
             || $inboxSequenceGaps > 0
+            || $inboxDeadLetter > 0
         ) {
             return self::FAILURE;
         }

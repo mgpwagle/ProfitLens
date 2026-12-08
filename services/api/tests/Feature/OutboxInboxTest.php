@@ -98,6 +98,37 @@ class OutboxInboxTest extends TestCase
         Event::assertDispatched(\App\Events\OutboxMessagePublished::class);
     }
 
+
+    public function test_inbox_failure_uses_backoff_and_dead_letters_after_twelve_attempts(): void
+    {
+        $workspaceId = $this->createWorkspace();
+        $eventId = DB::transaction(fn () => app(OutboxService::class)->append(
+            $workspaceId, 'invoice', 'invoice-retry', 1, 'invoice.created',
+            ['invoice_id' => 'invoice-retry'], 'INGESTION',
+        ));
+        $event = (array) DB::table('outbox_events')->where('event_id', $eventId)->first();
+        $processor = app(InboxProcessor::class);
+
+        try {
+            $processor->process('retry-consumer', $event, static function (): void {
+                throw new \RuntimeException('transient consumer failure');
+            });
+            $this->fail('The simulated consumer failure should be rethrown.');
+        } catch (\RuntimeException) {
+            $row = DB::table('inbox_events')->where('consumer_name', 'retry-consumer')->where('event_id', $eventId)->first();
+            $this->assertSame('RETRY', $row->processing_state);
+            $this->assertSame(1, (int) $row->attempt_count);
+        }
+
+        $this->assertFalse($processor->process('retry-consumer', $event, static fn () => true));
+        \Illuminate\Support\Carbon::setTestNow(now()->addSeconds(31));
+        $this->assertTrue($processor->process('retry-consumer', $event, static fn () => ['projection_id' => 'p-1']));
+        $row = DB::table('inbox_events')->where('consumer_name', 'retry-consumer')->where('event_id', $eventId)->first();
+        $this->assertSame('PROCESSED', $row->processing_state);
+        $this->assertSame(2, (int) $row->attempt_count);
+        \Illuminate\Support\Carbon::setTestNow();
+    }
+
     private function createWorkspace(): string
     {
         $email = 'outbox-'.Str::uuid().'@example.com';

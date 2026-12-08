@@ -79,6 +79,7 @@ class PublishOutboxCommand extends Command
                     'causation_id' => $event['causation_id'],
                     'producer_module' => $event['producer_module'],
                     'payload' => $payload,
+                    'payload_json' => (string) $event['payload'],
                     'payload_hash' => $event['payload_hash'],
                 ]));
 
