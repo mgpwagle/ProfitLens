@@ -378,3 +378,13 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Reviewed the current Docker Compose, both environment examples, API Dockerfile/filesystem config, web Dockerfile/package manifest and setup guide. API uses `mysql:3306` on the Compose network; desktop DB tools use `127.0.0.1:3307`; browser web client uses `http://localhost:8000/api/v1`. The Compose startup migration, dependency health gates, persistent MySQL volume and API/web health checks are consistent.
 - **P1 CI/Docker gate: PASS.** This is hosted CI evidence, not proof that the owner's own computer has successfully run Docker or completed browser workflows. Owner's local smoke test remains open: create/login, profile/business settings, API health, inspect MySQL rows, restart containers and confirm persistence. Do not run `down -v` during this test because it deletes the local database volume.
 - G3 P1 should remain in progress until owner local smoke test and any resulting fixes are complete. G3 as a whole remains not production-approved; production security, privacy, backup/DR, capacity and cloud gates remain open.
+
+
+## 8 December 2026 — G3 P2 opened; AUTH-01 selected
+
+- Owner directed continuation into G3 P2 while local P1 Docker testing is deferred because the owner's system is currently unavailable.
+- P1 remains **IN PROGRESS**: hosted API/web/Android CI is green, but owner-local Docker/browser/MySQL smoke test has not been performed. P2 work proceeds independently and does not waive that acceptance check.
+- Opened G3 P2 platform-hardening tasks in the master backlog: AUTH-01 account verification/password recovery; AUTH-02 session lifecycle; TENANT-02 broader async/resource scope enforcement; OPS-01 backup/restore; OPS-02 observability/alerting; SEC-01 production security review.
+- AUTH-01 is marked **IN PROGRESS** as the first implementation target. Scope requires hashed, expiring, single-use challenges; attempt limits and throttling; enumeration-resistant responses; session revocation after password reset; audit events; provider-neutral mail delivery and automated tests. Live mail-provider selection is not assumed.
+- No implementation or CI pass is claimed by this entry. The next code change must inspect current identity/migration/test conventions, implement AUTH-01, run the API workflow and record actual results.
+- G3 remains not production-approved; no production customer data or public deployment is authorized.
