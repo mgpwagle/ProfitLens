@@ -99,6 +99,29 @@ class OutboxInboxTest extends TestCase
     }
 
 
+    public function test_later_aggregate_events_wait_until_prior_event_is_published(): void
+    {
+        $workspaceId = $this->createWorkspace();
+        $service = app(OutboxService::class);
+        $first = DB::transaction(fn () => $service->append(
+            $workspaceId, 'invoice', 'ordered-aggregate', 1, 'invoice.created',
+            ['invoice_id' => 'ordered-aggregate'], 'INGESTION',
+        ));
+        $second = DB::transaction(fn () => $service->append(
+            $workspaceId, 'invoice', 'ordered-aggregate', 2, 'invoice.updated',
+            ['invoice_id' => 'ordered-aggregate'], 'INGESTION',
+        ));
+
+        DB::table('outbox_events')->where('event_id', $first)->update(['status' => 'DEAD_LETTER']);
+        Event::fake();
+
+        $this->artisan('profitlens:outbox-publish')->assertExitCode(0);
+
+        $this->assertSame('DEAD_LETTER', DB::table('outbox_events')->where('event_id', $first)->value('status'));
+        $this->assertSame('PENDING', DB::table('outbox_events')->where('event_id', $second)->value('status'));
+        Event::assertNotDispatched(\\App\\Events\\OutboxMessagePublished::class);
+    }
+
     public function test_inbox_failure_uses_backoff_and_successful_retry(): void
     {
         $workspaceId = $this->createWorkspace();
