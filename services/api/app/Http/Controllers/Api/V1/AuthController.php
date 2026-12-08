@@ -135,6 +135,24 @@ class AuthController extends Controller
         return response()->json(['data' => ['revoked' => (bool) $affected]]);
     }
 
+    public function revokeOtherSessions(Request $request, AuditLogger $audit)
+    {
+        $currentSession = $request->attributes->get('auth_session');
+        $revokedCount = DB::transaction(function () use ($request, $currentSession, $audit): int {
+            $query = AuthSession::query()->where('user_id', $request->user()->id)
+                ->whereNull('revoked_at')->where('id', '<>', $currentSession->id);
+            $count = $query->count();
+            $query->update(['revoked_at' => now()]);
+            if ($count > 0) {
+                $audit->record('IDENTITY_OTHER_SESSIONS_REVOKED', null, $request->user()->id, ['count' => $count]);
+            }
+
+            return $count;
+        });
+
+        return response()->json(['data' => ['revoked_count' => $revokedCount, 'current_session_preserved' => true]]);
+    }
+
     public function me(Request $request)
     {
         $user = $request->user();
