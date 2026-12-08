@@ -100,6 +100,7 @@ class QueueHealthCommand extends Command
             || $outboxExpiredLeases > 0
             || $outboxDeadLetter > 0
             || $inboxSequenceGaps > 0
+            || $inboxRetry > 0
             || $inboxDeadLetter > 0
         ) {
             return self::FAILURE;
