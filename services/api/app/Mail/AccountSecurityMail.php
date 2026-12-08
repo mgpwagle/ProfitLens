@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Mail;
+namespace App\Mail;
 
-use Illuminate\\Bus\\Queueable;
-use Illuminate\\Mail\\Mailable;
-use Illuminate\\Queue\\SerializesModels;
+use Illuminate\Bus\Queueable;
+use Illuminate\Mail\Mailable;
+use Illuminate\Queue\SerializesModels;
 
 class AccountSecurityMail extends Mailable
 {
