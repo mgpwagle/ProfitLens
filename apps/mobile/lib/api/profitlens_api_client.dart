@@ -68,8 +68,8 @@ class ProfitLensApiClient {
   }) async {
     final token = await _storage.read(key: _tokenKey);
     final expiryText = await _storage.read(key: _expiresAtKey);
-    if (token != null && expiryText != null) {
-      final expiry = DateTime.tryParse(expiryText)?.toUtc();
+    if (token != null) {
+      final expiry = expiryText == null ? null : DateTime.tryParse(expiryText)?.toUtc();
       if (expiry == null || !expiry.isAfter(DateTime.now().toUtc())) {
         await clearSession();
         throw const ProfitLensApiException(
