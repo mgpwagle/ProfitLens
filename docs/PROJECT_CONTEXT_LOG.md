@@ -359,3 +359,11 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 
 
 - **CI follow-up:** the first full-stack API workflow run #171 passed Docker Compose configuration validation but stopped at the PHP syntax check. Root cause was an over-escaped PHP namespace in the previously added outbox regression test (not in the Docker files). Corrected the test in commit `fd4f267420c227cc5e96d3d7c89ab7c2da1fe7a2`; API workflow #172 (`48069987096`) is re-running the complete validation and Compose startup. Do not mark the Docker stack verified until #172 completes successfully.
+
+
+## 8 December 2026 — Docker CI follow-up and next gate
+
+- API Compose validation passed in run #172, but PHP syntax validation found a second over-escaped namespace in `WorkspaceFileAuthorizationTest.php` line 230. Corrected the Mockery and Filesystem namespaces in commit `a2bc492c`.
+- The same CI log exposed Compose interpolating the PHP `$body` variable in the API readiness health check (warning repeated for API/worker/scheduler). Escaped the variable as Compose literal `$$body` in commit `1fd4f66d`. This avoids Compose treating it as an unset host-side variable.
+- Next gate is rerun API CI: PHP syntax, API tests, MySQL migrations/integration tests, API image build, full Compose `up --wait`, web/API health checks and CORS. Then inspect Android CI completion. Do not ask owner to test until the full Compose workflow succeeds.
+- After CI passes, owner runs the local Docker setup and validates web login/onboarding/profile/business settings plus MySQL persistence. Then capture any failures and fix before proceeding to G3 P2 / feature implementation.
