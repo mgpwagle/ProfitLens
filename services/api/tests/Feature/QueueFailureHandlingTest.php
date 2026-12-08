@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\Fixtures\FailingQueueProbe;
 use Tests\TestCase;
@@ -15,7 +16,7 @@ class QueueFailureHandlingTest extends TestCase
     public function test_exhausted_queue_job_is_recorded_in_failed_jobs_without_dumping_payload(): void
     {
         config(['queue.default' => 'database', 'queue.connections.database.after_commit' => false]);
-        Queue::connection('database')->push(new FailingQueueProbe());
+        Queue::connection('database')->push(new FailingQueueProbe);
 
         Artisan::call('queue:work', [
             'connection' => 'database',
@@ -25,7 +26,7 @@ class QueueFailureHandlingTest extends TestCase
         ]);
 
         $this->assertDatabaseCount('failed_jobs', 1);
-        $failed = (array) \Illuminate\Support\Facades\DB::table('failed_jobs')->first();
+        $failed = (array) DB::table('failed_jobs')->first();
         $this->assertArrayHasKey('payload', $failed);
         $this->assertStringContainsString('FailingQueueProbe', $failed['payload']);
         $this->assertSame(1, Artisan::call('profitlens:queue-health'));
