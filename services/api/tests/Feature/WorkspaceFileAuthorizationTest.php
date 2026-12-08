@@ -227,7 +227,7 @@ class WorkspaceFileAuthorizationTest extends TestCase
             'deleted_at' => now()->subDays(31),
         ]);
 
-        $disk = \\Mockery::mock(\\Illuminate\\Contracts\\Filesystem\\Filesystem::class);
+        $disk = \Mockery::mock(\Illuminate\Contracts\Filesystem\Filesystem::class);
         $disk->shouldReceive('delete')->once()->with($path)->andReturn(false);
         Storage::shouldReceive('disk')->with('private')->andReturn($disk);
 
