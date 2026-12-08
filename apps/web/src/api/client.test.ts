@@ -77,11 +77,17 @@ describe('ProfitLens web API client', () => {
 
   it('clears the in-memory session after an unauthorized response', async () => {
     let calls = 0;
-    vi.stubGlobal('fetch', vi.fn(async () => {
+    const requestHeaders: Headers[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       calls += 1;
-      return calls === 1
-        ? jsonResponse({ data: { token: 'test-access-token', user: { id: 'u-1', email: 'owner@example.com', display_name: 'Owner' } } })
-        : jsonResponse({ error: { code: 'UNAUTHENTICATED', message: 'Authentication is required.' } }, 401);
+      requestHeaders.push(new Headers(init?.headers));
+      if (calls === 1) {
+        return jsonResponse({ data: { token: 'test-access-token', user: { id: 'u-1', email: 'owner@example.com', display_name: 'Owner' } } });
+      }
+      if (calls === 2) {
+        return jsonResponse({ error: { code: 'UNAUTHENTICATED', message: 'Authentication is required.' } }, 401);
+      }
+      return jsonResponse({ data: { status: 'ok' } });
     }));
 
     const api = await import('./client');
@@ -89,5 +95,6 @@ describe('ProfitLens web API client', () => {
     await expect(api.getCurrentUser()).rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
     await api.apiRequest('/health/live');
     expect(calls).toBe(3);
+    expect(requestHeaders[2].has('Authorization')).toBe(false);
   });
 });
