@@ -71,13 +71,17 @@ This does not claim that G2 technical work is fully closed. The MySQL 8 clean-sc
 | 1 | PLAT-T001 | Laravel API bootstrap and health endpoint | P0 | DONE — CI run 47876562886 |
 | 2 | PLAT-T002 | MySQL 8 connection and versioned migration workflow | P0 | DONE — fresh/rollback/forward migration passed |
 | 3 | PLAT-T003 | Docker Compose API/MySQL/worker stack | P1 | DONE — API CI run 47887355561: Compose validation, image build, stack startup, readiness/CORS and cleanup passed |
-| 4 | PLAT-T011 | CI lint/static analysis/test/build gates | P1 | IN PROGRESS — PHP/API, web, Flutter analyze/widget/APK gates passed; client workflow overall awaits Docker emulator rerun |
-| 5 | PLAT-T006 | Authentication and session revocation | P0 | DONE — auth/session feature tests passed |
-| 6 | PLAT-T007 | Workspace membership and tenant scoping | P0 | DONE — cross-workspace API/query tests passed; full RBAC tracked in ARCH-T048 |
-| 7 | PLAT-T008 | Audit event foundation | P0 | DONE — identity/session/workspace events and redaction tests passed |
-| 8 | PLAT-T009 | API validation and error envelope | P1 | BACKLOG |
-| 9 | PLAT-T010 | Server-side feature entitlement service (mock plan provider) | P1 | BLOCKED by role and plan decisions |
-| 10 | PLAT-T012–014 | Private storage, queue/retry and web/mobile API clients | P0/P1 | NEXT G3 slices — dependencies tracked in backlog |
+| 4 | PLAT-T004 | React/Vite web foundation and API health connectivity | P1 | DONE — web production build and API health/CORS evidence passed |
+| 5 | PLAT-T005 | Flutter Android foundation and emulator smoke | P1 | IN PROGRESS — Flutter analyze/tests pass; latest APK build and Docker emulator boot/ADB/integration smoke are pending client run #39 |
+| 6 | PLAT-T006 | Authentication and session revocation | P0 | DONE — auth/session feature tests passed |
+| 7 | PLAT-T007 | Workspace membership and tenant scoping | P0 | DONE — cross-workspace API/query tests passed; full RBAC tracked in ARCH-T048 |
+| 8 | PLAT-T008 | Audit event foundation | P0 | DONE — identity/session/workspace events and redaction tests passed |
+| 9 | PLAT-T009 | API validation and error envelope | P1 | DONE — API workflow run #109 contract tests passed |
+| 10 | PLAT-T010 | Server-side feature entitlement service (mock plan provider) | P1 | DONE — fail-closed entitlement tests passed; no billing integration |
+| 11 | PLAT-T011 | CI lint/static analysis/test/build gates | P1 | IN PROGRESS — API run #124 pending after one queue-test assertion fix; client run #39 web job passed, Flutter analyze/tests passed, APK/emulator smoke pending |
+| 12 | PLAT-T012 | Private workspace file storage and tenant authorization | P0 | REVIEW — private disk, metadata, authenticated upload/download, tenant-scoped lookup and negative tests implemented; API run #124 pending final MySQL/CI evidence |
+| 13 | PLAT-T013 | Queue retries and failed-job monitoring | P0 | REVIEW — worker retry/backoff/timeout, failed_jobs persistence and aggregate health command implemented; API run #124 pending final test/CI evidence |
+| 14 | PLAT-T014 | Web/mobile API clients and auth handling | P1 | DONE — both client contract suites pass; local token expiry and 401 session clearing implemented; no refresh-token endpoint |
 
 Task IDs remain stable in `docs/TASK_BACKLOG_v1.0.md`. A task is DONE only with code, tests, passing CI and evidence/commit reference.
 
@@ -209,3 +213,29 @@ No production readiness or G3 completion is implied by these task updates. Conti
 - **Correction:** commit `7dd7497e5a9218f7eea937b14221e8ec2c62859d` removes the failing SDK setup action and explicitly adds the runner's preinstalled Android SDK `platform-tools` directory to PATH, then verifies `adb version`. Client run #30 (`47989336293`) is validating this change and the emulator smoke test.
 - **PLAT-T014:** client contract tests and real Laravel feature tests are now green; this establishes request/response contract behavior and backend route behavior separately. Do not describe this as a full live-device-to-running-API end-to-end test. Owner's manual app testing remains separate.
 - **Current acceptance:** PLAT-T003, T004, T009, T010 are DONE. PLAT-T005, T011, T014 remain IN PROGRESS until client run #30 completes successfully, including emulator boot/ADB/integration smoke. G3 P1 remains open until then.
+
+
+## 11. PLAT-T011–014 implementation update — 8 December 2026
+
+### PLAT-T012 — private workspace file storage
+- Added `workspace_files` migration with workspace/business/uploader ownership, original filename, detected MIME, size, SHA-256 and generated storage path.
+- Added a non-public Laravel `private` disk and authenticated workspace-scoped multipart upload/download routes. Uploads are capped at 20 MiB and restricted to PDF/JPEG/PNG/WebP/CSV/XLSX. Storage paths are UUID-generated; download queries scope both workspace and file ID; missing and cross-tenant files return the same 404.
+- Added upload/download audit events and tests for private storage, authorized download, cross-workspace denial, unsupported type and cross-workspace business reference.
+- **Evidence boundary:** file feature tests passed in API run #123; full API run #124 is pending. Production S3/KMS, malware scanning/quarantine and retention configuration are not supplied by the local private-disk adapter and remain release gates.
+
+### PLAT-T013 — queue reliability
+- Database queue remains after-commit; Compose worker uses 3 attempts, 10-second default backoff, 90-second timeout, 120-second reservation window, 256 MiB memory ceiling and one-hour worker recycling.
+- Laravel `failed_jobs` persistence is exercised by an intentionally failing queue test. Added `profitlens:queue-health`, which emits aggregate pending count, oldest pending age and failed count without exposing serialized payloads; non-zero exit signals threshold breach or any failed job.
+- Added operator runbook for inspection/retry/restart and safe job-authoring rules.
+- **Evidence boundary:** API run #123 passed PHPStan/syntax/Pint and executed the failure/health path, but failed one test assertion because JSON escaping differed from the expected fully-qualified class string. Fixed the assertion in commit `e796d27b97537707cb28976b3d0909d1627aadb2`; API run #124 is pending. Outbox/inbox, provider idempotency, external alert delivery and production worker supervision remain follow-ups.
+
+### PLAT-T014 — web/mobile API clients and authentication
+- Both clients cover register/login, bearer authorization, current user, workspace selection/list/create, business and feature context, session list/revocation/logout, error mapping and 401 cleanup.
+- Web tokens remain memory-only. Android stores bearer token and server-issued expiry in secure storage. Both clients fail closed on missing/invalid/expired expiry and clear local session when expired or when the API returns 401. There is no refresh-token endpoint; the user signs in again after expiry.
+- **Evidence:** client run #39 (`48046344182`) web contract tests + strict TypeScript/Vite build passed; Flutter static analysis and tests passed. APK build/emulator smoke remain part of PLAT-T005/T011 and were still running at this update. This is contract-level client/backend coverage, not a claim of a live Android-to-production API test.
+
+### PLAT-T011 — CI and emulator correction
+- API run #116 (`47988864967`) remains the last fully green API pipeline baseline.
+- Client run #30 (`47989336293`) exposed an ADB serial mismatch: the workflow connected to `127.0.0.1:5555` but polled `localhost:5555`. Emulator logs showed Android `sys.boot_completed=1`; the host script queried a different ADB serial and timed out. Commit `56d08b9c6b3de804e96a81dda6ce22b3f3419f7e` makes the connect and poll serial consistent.
+- Client run #39 (`48046344182`) is validating the corrected emulator workflow. API run #123 (`48046498508`) failed only the queue-test string assertion after the failure record and health command path executed; commit `e796d27b97537707cb28976b3d0909d1627aadb2` fixes the assertion and API run #124 (`48046729937`) is pending.
+- Do not mark PLAT-T011 or G3 complete until both current CI workflows are green. Owner's manual app walkthrough remains separate.
