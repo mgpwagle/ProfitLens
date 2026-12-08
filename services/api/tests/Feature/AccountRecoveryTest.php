@@ -106,7 +106,7 @@ class AccountRecoveryTest extends TestCase
     private function tokenFromSentMail(): string
     {
         $token = null;
-        Mail::assertSent(AccountSecurityMail::class, function (AccountSecurityMail $mail) use (&$token): bool {
+        Mail::assertQueued(AccountSecurityMail::class, function (AccountSecurityMail $mail) use (&$token): bool {
             if (preg_match('/token=([A-Za-z0-9]{64})/', $mail->bodyText, $matches) !== 1) {
                 return false;
             }
