@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\QueueHealthCommand;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\RequireFeatureEntitlement;
 use App\Http\Middleware\ResolveWorkspace;
