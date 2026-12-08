@@ -24,7 +24,11 @@ class AccountRecoveryService
 
         $token = $this->issue($user, 'EMAIL_VERIFICATION', 60);
         $url = rtrim((string) config('app.url'), '/').'/verify-email?token='.$token;
-        $this->deliver($user, 'Verify your ProfitLens email', "Hello {$user->display_name},\n\nVerify your email address using this link (valid for 60 minutes):\n{$url}\n\nIf you did not request this, you can ignore this message.");
+        try {
+            $this->deliver($user, 'Verify your ProfitLens email', "Hello {$user->display_name},\n\nVerify your email address using this link (valid for 60 minutes):\n{$url}\n\nIf you did not request this, you can ignore this message.");
+        } catch (\\Throwable $exception) {
+            Log::warning('Account verification email delivery failed.', ['purpose' => 'EMAIL_VERIFICATION', 'exception' => class_basename($exception)]);
+        }
     }
 
     public function requestPasswordReset(string $email): void
