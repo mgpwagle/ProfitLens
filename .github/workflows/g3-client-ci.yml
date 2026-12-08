@@ -32,7 +32,9 @@ jobs:
         run: npm run build
 
   android:
-    runs-on: ubuntu-latest
+    # Android emulator boot is not reliable on the current ubuntu-26.04 hosted image.
+    # Pin to the supported LTS runner until the emulator action validates 26.04.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: apps/mobile
