@@ -267,3 +267,18 @@ P2 work order:
 **P2 execution rule:** work one task at a time: inspect current code and contracts, implement the smallest complete vertical slice, add negative/failure tests, run CI, fix failures, and record exact evidence. A task is not DONE from documentation or code presence alone.
 
 **First implementation target:** AUTH-01. Existing registration/login and session revocation remain unchanged until the verification/recovery design and tests are implemented. Registration must not be switched to email-verification-required until the mail delivery path and client UX are both testable.
+
+### AUTH-01 implementation progress — 8 December 2026
+
+Implementation has been pushed directly to main:
+- Added account-security challenge storage with per-user/purpose indexing, expiry, consumed timestamp, attempt counter and unique SHA-256 token hash.
+- Added email-verification notification and verification endpoints, plus password-reset request and completion endpoints.
+- One-time links are generated with cryptographically secure random tokens; only hashes are stored in the challenge table.
+- Password reset updates the password hash and revokes every active session for that user in the same transaction.
+- Reset-request responses are generic for known and unknown addresses; request and completion endpoints are rate-limited.
+- Security events are audited without including token/email values.
+- Security emails are queued and encrypted at the Laravel queue payload layer.
+- Added a local Mailpit SMTP inbox to Docker Compose for later owner testing at http://localhost:8025; API and worker are configured to use it.
+- Added feature tests for successful reset, session revocation, single-use behavior, hashed token storage, unknown-account response and email verification.
+
+**Evidence state:** source and test files are committed; GitHub API workflow is queued/running and has not yet produced a pass result. AUTH-01 remains IN PROGRESS until CI passes and remaining review findings are fixed. Owner-local Mailpit/browser verification is also pending and will be done when the owner's system is available.
