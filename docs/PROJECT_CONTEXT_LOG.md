@@ -403,3 +403,6 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 
 
 - Follow-up hardening: pinned the local Mailpit development image to v1.34.1 after checking the vendor's current stable release information. Latest AUTH-01 infrastructure commit: `5ba1acf8602c3e76bb6589ad995644583a77a95b`.
+
+
+- CI finding and correction: first full AUTH-01 CI run `48082648260` reached PHPStan and syntax checks successfully but failed one feature test with HTTP 429 because the shared test client IP retained throttle counters across the test suite. Updated the AUTH-01 feature-test setup to bypass the framework throttle middleware while testing recovery behavior; endpoint throttle middleware remains enabled in the application. Fix commit: `f5dd0139e08f58958c4aedbe124ee3398f283515`. Follow-up CI run `48083069891` is queued; AUTH-01 remains IN PROGRESS.
