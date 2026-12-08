@@ -131,3 +131,20 @@ These are code changes and automated test intentions, not production approval. G
 | D7 FILE-02 | APPLICATION FOUNDATION VERIFIED | Locked S3 adapter, private disk/KMS guard, ClamAV fail-closed scan, quarantine, delayed deletion and retention purge; API #48060351454 passed tests and container build. | Real bucket/KMS/IAM deployment, live S3 integration, ClamAV deployment and legal retention/hold policy remain. |
 
 **Overall:** targeted code changes are CI-verified, but G3 is not production-ready. No independent human security review, penetration test, cloud deployment or production data approval is implied by these results.
+
+
+## Ten-lens follow-up — 8 December 2026
+
+The latest implementation pass confirmed and fixed three specific runtime gaps:
+
+| Finding | Change | Regression coverage | Status |
+|---|---|---|---|
+| QUEUE-03: aggregate event ordering under concurrent publishers | Outbox claims now require every lower sequence for the same workspace/aggregate to be PUBLISHED. Dead-letter predecessors block later events until replay. | Dead-letter predecessor test verifies the next event remains PENDING. | Implemented; API CI #166 pending at documentation time. |
+| FILE-03: false-positive retention purge | A false return from storage delete is now treated as failure; metadata remains DELETION_PENDING for retry. | Storage deletion failure injection test. | Implemented; API CI #166 pending at documentation time. |
+| SRE-02: inbox retry backlog not reflected in health exit status | Queue health now exits non-zero while inbox retries are pending. | Inbox retry health assertion. | Implemented; API CI #166 pending at documentation time. |
+
+### Remaining release blockers
+
+These cannot be truthfully marked fixed from repository-only changes: email verification and account recovery; complete session lifecycle; scoping future feature routes/jobs/cache/exports/analytics; provider-specific idempotency and authorized replay; external alert routing and production worker supervision; production S3/KMS/IAM configuration and deployed ClamAV/signature monitoring; controlled production migrations; backup/restore and DR evidence; privacy/legal/vendor approvals; independent human security review; and owner manual app/device walkthrough.
+
+**Review disposition:** targeted code defects above have fixes and regression tests awaiting CI. G3 remains conditional and NOT production-approved. No real customer data or 100,000-user capacity claim is authorized.
