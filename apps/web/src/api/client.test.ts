@@ -29,7 +29,7 @@ describe('ProfitLens web API client', () => {
           return jsonResponse({ data: { user: { id: 'u-1', email: 'owner@example.com', display_name: 'Owner' } } }, 201);
         }
         if (path.endsWith('/auth/login')) {
-          return jsonResponse({ data: { token: 'test-access-token', user: { id: 'u-1', email: 'owner@example.com', display_name: 'Owner' } } });
+          return jsonResponse({ data: { token: 'test-access-token', expires_at: '2099-01-01T00:00:00Z', user: { id: 'u-1', email: 'owner@example.com', display_name: 'Owner' } } });
         }
         if (path.endsWith('/me')) {
           return jsonResponse({ data: { id: 'u-1', email: 'owner@example.com', display_name: 'Owner' } });
@@ -82,7 +82,7 @@ describe('ProfitLens web API client', () => {
       calls += 1;
       requestHeaders.push(new Headers(init?.headers));
       if (calls === 1) {
-        return jsonResponse({ data: { token: 'test-access-token', user: { id: 'u-1', email: 'owner@example.com', display_name: 'Owner' } } });
+        return jsonResponse({ data: { token: 'test-access-token', expires_at: '2099-01-01T00:00:00Z', user: { id: 'u-1', email: 'owner@example.com', display_name: 'Owner' } } });
       }
       if (calls === 2) {
         return jsonResponse({ error: { code: 'UNAUTHENTICATED', message: 'Authentication is required.' } }, 401);
