@@ -119,7 +119,7 @@ class OutboxInboxTest extends TestCase
 
         $this->assertSame('DEAD_LETTER', DB::table('outbox_events')->where('event_id', $first)->value('status'));
         $this->assertSame('PENDING', DB::table('outbox_events')->where('event_id', $second)->value('status'));
-        Event::assertNotDispatched(\\App\\Events\\OutboxMessagePublished::class);
+        Event::assertNotDispatched(\App\Events\OutboxMessagePublished::class);
     }
 
     public function test_inbox_failure_uses_backoff_and_successful_retry(): void
@@ -144,7 +144,7 @@ class OutboxInboxTest extends TestCase
         }
 
         config(['queue.default' => 'database', 'queue.connections.database.driver' => 'database', 'queue.connections.database.connection' => null, 'queue.connections.database.table' => 'jobs', 'queue.connections.database.queue' => 'default', 'queue.failed.driver' => 'database-uuids', 'queue.failed.database' => config('database.default'), 'queue.failed.table' => 'failed_jobs']);
-        $this->assertSame(1, \\Illuminate\\Support\\Facades\\Artisan::call('profitlens:queue-health'));
+        $this->assertSame(1, \Illuminate\Support\Facades\Artisan::call('profitlens:queue-health'));
 
         $this->assertFalse($processor->process('retry-consumer', $event, static fn () => true));
         \Illuminate\Support\Carbon::setTestNow(now()->addSeconds(31));
