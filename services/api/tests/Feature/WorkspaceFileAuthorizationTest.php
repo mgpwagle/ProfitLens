@@ -34,7 +34,7 @@ class WorkspaceFileAuthorizationTest extends TestCase
             ->get('/api/v1/workspace/files/'.$fileId)
             ->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeader('Cache-Control', 'private, no-store');
+            ->assertHeader('Cache-Control', 'no-store, private');
 
         $this->withToken($tokenB)->withHeader('X-Workspace-ID', $workspaceB)
             ->getJson('/api/v1/workspace/files/'.$fileId)
