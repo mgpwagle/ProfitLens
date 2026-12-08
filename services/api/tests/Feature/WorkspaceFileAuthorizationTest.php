@@ -211,6 +211,30 @@ class WorkspaceFileAuthorizationTest extends TestCase
     }
 
 
+    public function test_retention_purge_does_not_mark_file_purged_when_storage_delete_fails(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace] = $this->createWorkspace('purge-failure@example.com');
+        $upload = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->create('purge-failure.pdf', 10, 'application/pdf'),
+            ])->assertCreated();
+        $fileId = $upload->json('data.id');
+        $path = DB::table('workspace_files')->where('id', $fileId)->value('storage_path');
+
+        DB::table('workspace_files')->where('id', $fileId)->update([
+            'status' => 'DELETION_PENDING',
+            'deleted_at' => now()->subDays(31),
+        ]);
+
+        $disk = \\Mockery::mock(\\Illuminate\\Contracts\\Filesystem\\Filesystem::class);
+        $disk->shouldReceive('delete')->once()->with($path)->andReturn(false);
+        Storage::shouldReceive('disk')->with('private')->andReturn($disk);
+
+        $this->artisan('profitlens:files-purge')->assertExitCode(1);
+        $this->assertSame('DELETION_PENDING', DB::table('workspace_files')->where('id', $fileId)->value('status'));
+    }
+
     public function test_branch_scope_is_deny_by_default_and_requires_an_explicit_assignment(): void
     {
         [$token, $workspace] = $this->createWorkspace('branch-scope@example.com');
