@@ -6,7 +6,7 @@
 - Default branch: `main`
 - Context baseline reviewed: **8 December 2026**
 - Initial inventory HEAD: `bb291df116d54132846ce2ba5235252ffa48e40e`
-- Latest verified repository HEAD before this log update: `e925de616618df27fe2cf968030b92954b42c1fa`
+- Latest verified repository HEAD before this log update: `198f49fa78b446ef8bdde6cc3b58e84e0e966bb1`
 - Working rule: **commit directly to main; do not create pull requests** (solo owner).
 - Accuracy rule: this is a navigation/state index, not proof that a task or test passed. Verify current HEAD, files and CI before acting.
 
@@ -170,6 +170,15 @@ At the beginning of every ProfitLens task:
 For a multi-commit change batch, list all commit SHAs. If a check fails, log the failure and the fix; do not erase the failed attempt from history.
 
 ## 8. Change log
+
+### 2026-12-08 — Switch Android smoke test to Dockerized emulator
+- **Commits:** `a7e3b4614ed8798316c799b289dcfb35bef7a238` (Docker emulator workflow); `4972b37de2b552b6fdd926d42265be6c2ef2daf6` (workflow commit metadata/no functional delta); `198f49fa78b446ef8bdde6cc3b58e84e0e966bb1` (G3 execution plan update); context-log update follows.
+- **Scope:** replace the unreliable GitHub-hosted emulator action with Google's Android Emulator Docker image. CI verifies Docker and host KVM, creates a shared ADB key, starts the emulator container with `/dev/kvm` and tmpfs data, waits for Android boot completion, connects over ADB, runs the Flutter integration smoke test against `localhost:5555`, and always removes the container (printing logs on failure).
+- **Image/runtime boundary:** pinned documented no-metrics image `us-docker.pkg.dev/android-emulator-268719/images/30-google-x64-no-metrics:30.1.2` (Android API 30). The upstream published registry currently documents API 28–30 images; this is a launch/runtime smoke test, not latest-Android API compatibility coverage. Dockerized emulator requires Linux host KVM.
+- **Task IDs:** PLAT-T005 / PLAT-T011 CI remediation. No task marked DONE.
+- **Checks/evidence:** workflow configuration committed; CI is triggered by the workflow path change. Docker/KVM availability, container boot, ADB and integration-test outcomes are pending the new Actions run. Previous emulator smoke failure is retained in the entry above.
+- **Result:** Android runtime test now uses the requested Docker emulator path; G3 P1 remains IN PROGRESS until CI and all other P1 acceptance criteria pass.
+- **Next action:** inspect the new client workflow run. If Docker/KVM or container boot fails, diagnose the exact step/log and revise the approach; do not waive emulator validation.
 
 ### 2026-12-08 — Repository issue audit and CI/documentation fixes
 - **Commits:** `ddb634a173ece611e3d535a19f898d051189e609` (Android runner fix); `fa4be5db467858722963bd3923eb728f40aa719d` (architecture documentation correction); context log update is in the commit that follows.
