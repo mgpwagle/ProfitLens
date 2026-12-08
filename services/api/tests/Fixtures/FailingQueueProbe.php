@@ -14,7 +14,7 @@ class FailingQueueProbe implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    public int $tries = 2;
+    public int $tries = 1;
 
     /** @var array<int, int> */
     public array $backoff = [1, 2];
