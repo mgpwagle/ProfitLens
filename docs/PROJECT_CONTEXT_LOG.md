@@ -6,7 +6,7 @@
 - Default branch: `main`
 - Context baseline reviewed: **8 December 2026**
 - Initial inventory HEAD: `bb291df116d54132846ce2ba5235252ffa48e40e`
-- Latest verified repository HEAD before this log update: `fa4be5db467858722963bd3923eb728f40aa719d`
+- Latest verified repository HEAD before this log update: `e925de616618df27fe2cf968030b92954b42c1fa`
 - Working rule: **commit directly to main; do not create pull requests** (solo owner).
 - Accuracy rule: this is a navigation/state index, not proof that a task or test passed. Verify current HEAD, files and CI before acting.
 
@@ -176,7 +176,7 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - **Scope:** inspected latest G3 client workflow run #18 job logs; checked current G3 API run #112; inspected all five SQL artefacts' table inventories and the G2 MySQL workflow/fixtures; reconciled architecture README and SQL execution sequence.
 - **Findings fixed:** (1) Android emulator job used Ubuntu 26.04 hosted image and emulator runner never created `emulator-5554`; pinned Android job to Ubuntu 24.04. (2) Architecture README contradicted itself about G2 approval, canonical schema table count (47 vs 69), and whether the schema had been executed; corrected the authoritative status and validation boundary. (3) SQL artefact order was ambiguous; documented canonical 69-table v2 + additive v4 as current CI order, with overlapping contract/v2/v3 files explicitly historical and not to be applied after canonical.
 - **Task IDs:** PLAT-T005 / PLAT-T011 CI remediation; architecture documentation maintenance. No task marked DONE.
-- **Evidence:** client run #18 web job passed; Flutter analyze, widget tests and debug APK build passed; emulator boot step failed on Ubuntu 26.04. API run #112 passed. New Ubuntu 24.04 workflow and G2 SQL validation runs are pending after these commits.
+- **Evidence:** client run #18 web job passed; Flutter analyze, widget tests and debug APK build passed; emulator boot step failed on Ubuntu 26.04. API run #112 passed. New Ubuntu 24.04 workflow run #19 (`47974919375`) and G2 SQL validation run #36 (`47974946246`) were triggered and were still in progress at the time of this log update.
 - **Result:** concrete known CI/configuration and documentation defects fixed directly on `main`; G3 P1 remains IN PROGRESS until reruns and remaining acceptance checks pass.
 - **Next action:** inspect new Actions runs for client + G2 validation; if emulator still fails, diagnose the new runner logs rather than waive the test.
 
