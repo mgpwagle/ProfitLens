@@ -1,30 +1,80 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\\Console\\Commands;
 
-use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
+use Illuminate\\Console\\Command;
+use Illuminate\\Support\\Facades\\DB;
+use JsonException;
 
 class QueueHealthCommand extends Command
 {
     protected $signature = 'profitlens:queue-health {--max-pending=100} {--max-age=300}';
 
-    protected $description = 'Report queue depth, oldest pending age and failed-job count without exposing payloads.';
+    protected $description = 'Report configured queue depth, oldest pending age and failed-job count without exposing payloads.';
 
     public function handle(): int
     {
-        $pending = DB::table('jobs')->count();
-        $oldestCreatedAt = DB::table('jobs')->min('created_at');
+        $connectionName = (string) config('queue.default');
+        $connection = config("queue.connections.{$connectionName}", []);
+        $driver = $connection['driver'] ?? $connectionName;
+
+        if ($driver !== 'database') {
+            $this->line(json_encode([
+                'queue_connection' => $connectionName,
+                'queue_driver' => $driver,
+                'monitor_supported' => false,
+                'reason' => 'Queue health depth monitoring currently supports database queue connections only.',
+                'checked_at' => now()->toISOString(),
+            ], JSON_THROW_ON_ERROR));
+
+            return self::FAILURE;
+        }
+
+        $queueConnection = $connection['connection'] ?: config('database.default');
+        $jobsTable = $connection['table'] ?? 'jobs';
+        $queueName = $connection['queue'] ?? 'default';
+        $jobs = DB::connection($queueConnection)->table($jobsTable)->where('queue', $queueName);
+        $pending = (clone $jobs)->count();
+        $oldestCreatedAt = (clone $jobs)->min('created_at');
         $oldestAgeSeconds = $oldestCreatedAt === null
             ? 0
             : max(0, now()->timestamp - (int) $oldestCreatedAt);
-        $failed = DB::table('failed_jobs')->count();
+
+        $failedConfig = config('queue.failed', []);
+        $failedDriver = $failedConfig['driver'] ?? null;
+        if (in_array($failedDriver, ['null', null, false], true)) {
+            $failed = 0;
+        } elseif (in_array($failedDriver, ['database', 'database-uuids'], true)) {
+            $failedConnection = $failedConfig['database'] ?? config('database.default');
+            $failedTable = $failedConfig['table'] ?? 'failed_jobs';
+            $failed = DB::connection($failedConnection)->table($failedTable)->count();
+        } else {
+            $this->line(json_encode([
+                'queue_connection' => $connectionName,
+                'queue_driver' => $driver,
+                'queue' => $queueName,
+                'jobs_table' => $jobsTable,
+                'failed_jobs_driver' => $failedDriver,
+                'monitor_supported' => false,
+                'reason' => 'Configured failed-job driver is not supported by this health command.',
+                'checked_at' => now()->toISOString(),
+            ], JSON_THROW_ON_ERROR));
+
+            return self::FAILURE;
+        }
 
         $summary = [
-            'queue' => 'database:default',
+            'queue_connection' => $connectionName,
+            'queue_driver' => $driver,
+            'queue' => $queueName,
+            'jobs_table' => $jobsTable,
             'pending_jobs' => $pending,
             'oldest_pending_age_seconds' => $oldestAgeSeconds,
+            'failed_jobs_table' => $failedDriver === null || $failedDriver === 'null'
+                ? null
+                : ($failedConfig['table'] ?? 'failed_jobs'),
             'failed_jobs' => $failed,
+            'monitor_supported' => true,
             'checked_at' => now()->toISOString(),
         ];
         $this->line(json_encode($summary, JSON_THROW_ON_ERROR));
