@@ -72,6 +72,7 @@ class OutboxInboxTest extends TestCase
 
         $this->assertFalse($processor->process('analytics-projection', $events[1], function () use (&$calls): void { $calls++; }));
         $this->assertSame('SEQUENCE_GAP', DB::table('inbox_events')->where('event_id', $eventIds[1])->value('processing_state'));
+        config(['queue.default' => 'database', 'queue.connections.database.driver' => 'database', 'queue.connections.database.connection' => null, 'queue.connections.database.table' => 'jobs', 'queue.connections.database.queue' => 'default', 'queue.failed.driver' => 'database-uuids', 'queue.failed.database' => config('database.default'), 'queue.failed.table' => 'failed_jobs']);
         $this->assertSame(1, \Illuminate\Support\Facades\Artisan::call('profitlens:queue-health'));
         $health = json_decode(trim(\Illuminate\Support\Facades\Artisan::output()), true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame(1, $health['inbox_sequence_gaps']);
