@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class WorkspaceFileController extends Controller
 {
@@ -27,9 +29,10 @@ class WorkspaceFileController extends Controller
         $file = $data['file'];
         $extension = strtolower((string) $file->guessExtension());
         $fileId = (string) Str::uuid();
-        $storagePath = 'workspaces/'.$workspaceId.'/files/'.$fileId.'.'.$extension;
+        $directory = 'workspaces/'.$workspaceId.'/files';
+        $storagePath = $directory.'/'.$fileId.'.'.$extension;
         $stored = Storage::disk('private')->putFileAs(
-            'workspaces/'.$workspaceId.'/files',
+            $directory,
             $file,
             $fileId.'.'.$extension,
         );
@@ -47,26 +50,55 @@ class WorkspaceFileController extends Controller
         $size = (int) $file->getSize();
         $sha256 = hash_file('sha256', $file->getRealPath());
 
-        DB::table('workspace_files')->insert([
-            'id' => $fileId,
-            'workspace_id' => $workspaceId,
-            'business_id' => $data['business_id'] ?? null,
-            'created_by_user_id' => $request->user()->id,
-            'original_name' => $originalName,
-            'storage_disk' => 'private',
-            'storage_path' => $storagePath,
-            'mime_type' => $mimeType,
-            'file_size_bytes' => $size,
-            'sha256' => $sha256,
-            'status' => 'AVAILABLE',
-            'created_at' => now(),
-        ]);
+        try {
+            DB::transaction(function () use (
+                $audit,
+                $data,
+                $fileId,
+                $workspaceId,
+                $originalName,
+                $mimeType,
+                $size,
+                $sha256,
+                $storagePath,
+                $request,
+            ): void {
+                DB::table('workspace_files')->insert([
+                    'id' => $fileId,
+                    'workspace_id' => $workspaceId,
+                    'business_id' => $data['business_id'] ?? null,
+                    'created_by_user_id' => $request->user()->id,
+                    'original_name' => $originalName,
+                    'storage_disk' => 'private',
+                    'storage_path' => $storagePath,
+                    'mime_type' => $mimeType,
+                    'file_size_bytes' => $size,
+                    'sha256' => $sha256,
+                    'status' => 'AVAILABLE',
+                    'created_at' => now(),
+                ]);
 
-        $audit->record('WORKSPACE_FILE_UPLOADED', $workspaceId, $request->user()->id, [
-            'file_id' => $fileId,
-            'file_size_bytes' => $size,
-            'mime_type' => $mimeType,
-        ]);
+                // The audit record and file metadata must commit or roll back together.
+                $audit->record('WORKSPACE_FILE_UPLOADED', $workspaceId, $request->user()->id, [
+                    'file_id' => $fileId,
+                    'file_size_bytes' => $size,
+                    'mime_type' => $mimeType,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            // Object storage is outside the SQL transaction; compensate if metadata/audit fails.
+            try {
+                Storage::disk('private')->delete($storagePath);
+            } catch (Throwable $cleanupException) {
+                Log::critical('Failed to clean up an uncommitted workspace upload.', [
+                    'file_id' => $fileId,
+                    'workspace_id' => $workspaceId,
+                    'cleanup_exception' => $cleanupException::class,
+                ]);
+            }
+
+            throw $exception;
+        }
 
         return response()->json(['data' => [
             'id' => $fileId,
