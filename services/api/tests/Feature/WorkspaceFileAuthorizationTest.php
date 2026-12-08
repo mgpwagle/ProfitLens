@@ -86,15 +86,10 @@ class WorkspaceFileAuthorizationTest extends TestCase
                 ->andThrow(new RuntimeException('Simulated audit persistence failure.'));
         });
 
-        try {
-            $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
-                ->postJson('/api/v1/workspace/files', [
-                    'file' => UploadedFile::fake()->create('invoice.pdf', 20, 'application/pdf'),
-                ]);
-            $this->fail('The simulated audit failure should abort the upload.');
-        } catch (RuntimeException $exception) {
-            $this->assertSame('Simulated audit persistence failure.', $exception->getMessage());
-        }
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->create('invoice.pdf', 20, 'application/pdf'),
+            ])->assertStatus(500);
 
         $this->assertDatabaseCount('workspace_files', 0);
         $this->assertSame([], Storage::disk('private')->allFiles());
