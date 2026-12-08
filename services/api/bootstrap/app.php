@@ -4,6 +4,7 @@ use App\Console\Commands\QueueHealthCommand;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\RequireFeatureEntitlement;
 use App\Http\Middleware\ResolveWorkspace;
+use App\Http\Middleware\RequireWorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -24,7 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'api.token' => AuthenticateApiToken::class,
-            'workspace' => ResolveWorkspace::class,\n            'workspace.permission' => RequireWorkspacePermission::class,
+            'workspace' => ResolveWorkspace::class,
+            'workspace.permission' => RequireWorkspacePermission::class,
             'feature' => RequireFeatureEntitlement::class,
         ]);
     })
