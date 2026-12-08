@@ -75,8 +75,8 @@ See `../reviews/G2_EXPERT_LENS_REREVIEW_ROUND4_v1.md`. Round 4 score: 0 PASS, 3 
 
 
 ## Current consolidated schema draft
-- [G2 canonical schema draft v2](G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql) consolidates the current base and extension DDL in dependency order (47 CREATE TABLE statements, no duplicate table names in the authoring scan).
-- The canonical file remains a draft. It explicitly lists missing product-domain tables and has not been parsed or executed on MySQL 8. Do not treat it as a deployable migration.
+- [G2 canonical schema draft v2](G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql) is the consolidated 69-table draft, combining the base schema and the previously separate v2/v3 extension design in dependency order.
+- The canonical file remains a draft, not a deployable migration. It is executed in isolated MySQL 8 CI for syntax/constraint smoke validation only; production migration generation, upgrade/rollback strategy, Laravel integration, concurrency and specialist approval remain separate gates.
 
 
 ## G2 validation and latest schema
@@ -88,3 +88,14 @@ See `../reviews/G2_EXPERT_LENS_REREVIEW_ROUND4_v1.md`. Round 4 score: 0 PASS, 3 
 
 ### Latest CI result
 The latest G2 validation run passed clean MySQL 8.0.46 schema execution, schema smoke checks, cross-business branch rejection, OpenAPI validation and 40-operation RBAC reference checks. See the run URL recorded in `docs/G2_EXECUTION_STATUS.md`. Upgrade/rollback migrations, Laravel integration/concurrency tests and external approvals remain open.
+
+
+## SQL artefact execution order — important
+
+The SQL files are versioned design history, not a sequence of scripts to run blindly:
+
+1. `G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql` — current consolidated 69-table baseline.
+2. `G2_ACCOUNT_BUSINESS_FEATURE_PROMPT_EXTENSION_v4.sql` — additive account/business/profile/plan/feature/prompt extension; the G2 CI workflow runs this after the canonical baseline.
+3. `G2_MYSQL_SCHEMA_CONTRACT_v1.sql`, `G2_MYSQL_SCHEMA_EXTENSION_v2.sql` and `G2_MYSQL_SCHEMA_EXTENSION_v3.sql` — historical intermediate design artefacts. Their table definitions overlap the consolidated canonical file. **Do not execute them after the canonical draft**; doing so will cause duplicate-table errors and may represent obsolete intermediate definitions.
+
+The G2 CI workflow at `.github/workflows/g2-validation.yml` is the executable source of truth for the currently validated SQL order. Any change to these SQL artefacts must update the workflow/fixtures if needed and pass the MySQL 8 validation job. This CI check is not production migration approval.
