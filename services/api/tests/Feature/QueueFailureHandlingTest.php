@@ -28,6 +28,8 @@ class QueueFailureHandlingTest extends TestCase
         $failed = (array) \Illuminate\Support\Facades\DB::table('failed_jobs')->first();
         $this->assertArrayHasKey('payload', $failed);
         $this->assertStringContainsString(FailingQueueProbe::class, $failed['payload']);
+        $this->assertSame(1, Artisan::call('profitlens:queue-health'));
+        $this->assertStringNotContainsString('Intentional queue failure test', Artisan::output());
     }
 
     public function test_database_queue_uses_after_commit_and_retry_window_exceeds_worker_timeout(): void
