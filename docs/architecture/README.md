@@ -59,7 +59,7 @@ Supporting contract updates:
 - `G2_LEDGER_INVARIANTS_v1.md` now consistently specifies confirmed fulfilment as the sales stock-out trigger and hard no-negative-stock MVP policy.
 - `G2_RBAC_PERMISSION_MATRIX_v1.yaml` version 2 specifies roles, endpoint/action bindings, scope conditions, thresholds and fail-closed responses.
 - `G2_OUTBOX_INBOX_CONTRACT_v1.md` now specifies persisted event metadata, lease/heartbeat, failure/DLQ and sequence-gap state.
-- Current `openapi-v1.yaml` includes upload abort (DELETE) and goods-receipt draft edit (PATCH); parser/linter validation remains pending.
+- Current `openapi-v1.yaml` includes upload abort (DELETE) and goods-receipt draft edit (PATCH); OpenAPI validation and 40-operation RBAC reference coverage passed in the G2 validation workflow. Runtime RBAC enforcement and broader implementation tests remain open.
 
 **Historical snapshot — 7 December 2026:** This paragraph records the pre-approval design-review state and is retained as chronology only. It is superseded by the current status at the top of this file.
 

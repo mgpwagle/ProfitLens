@@ -297,3 +297,12 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Commit: `ba60d655efa0d34c8e75646057a7683d0fa60291`.
 - Verification pending: the API workflow must execute successfully with read-only token permissions. D3 remains VERIFYING until that run completes. Existing D1/D2 API workflow runs are also being rechecked after the PHP namespace correction and workflow changes.
 - No manual app/device testing was performed as part of this change.
+
+
+## 8 December 2026 — D4 canonical documentation reconciliation
+
+- Finding DOC-01: canonical project documents contained contradictory current gates and stale PLAT task statuses. The README said P1 work was still in progress; the G3 plan table still showed PLAT-T005/T011 in progress and PLAT-T012/T013 in review despite successful API #125 and client #39 evidence; the architecture README repeated pre-approval statements that G2 was unapproved/G3 blocked; the backlog's bootstrap snapshot still stated T001/T002 were in progress and its G1 sequence wording did not reflect the owner's explicit G3 authorization.
+- Reconciled README.md, docs/architecture/README.md, docs/G3_EXECUTION_PLAN_v1.0.md and docs/TASK_BACKLOG_v1.0.md in commit b92ba3f45917b4af524e76176d010702c272c125. Current documents now state: G2 owner-approved; G3 platform foundation authorized; PLAT-T001–T014 DONE for their agreed scope; API run #125 and client run #39 are the foundation evidence; G3 overall and production/pilot readiness are not approved. G1 remaining UX/browser/device/accessibility checks remain open for relevant feature/pilot gates. Historical G2/G3 gate text is explicitly labelled as dated history, not current status.
+- Follow-up accuracy update: PLAT-T005 backlog row corrected to DONE based on client run #39; architecture README OpenAPI status corrected to reflect the G2 CI validation and 40-operation reference coverage. These two small follow-up edits are committed with this log update.
+- D1–D3 remain separate remediation items with final API CI verification pending; their status is not promoted by the documentation cleanup. Latest API runs at time of this log: .
+- No manual app/device testing or production readiness approval is claimed.
