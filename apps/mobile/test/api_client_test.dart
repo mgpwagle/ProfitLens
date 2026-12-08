@@ -134,6 +134,7 @@ void main() {
     test('clears persisted session when API rejects an expired token', () async {
       final storage = MemorySessionStore()
         ..values['profitlens_access_token'] = 'expired-token'
+        ..values['profitlens_access_token_expires_at'] = '2099-01-01T00:00:00Z'
         ..values['profitlens_active_workspace'] = 'w-1';
       final api = ProfitLensApiClient(
         baseUrl: 'https://api.test/api/v1',
@@ -150,5 +151,31 @@ void main() {
       expect(storage.values, isEmpty);
       api.close();
     });
+
+    test('clears a locally expired token before making a network request', () async {
+      final storage = MemorySessionStore()
+        ..values['profitlens_access_token'] = 'expired-token'
+        ..values['profitlens_access_token_expires_at'] = '2000-01-01T00:00:00Z'
+        ..values['profitlens_active_workspace'] = 'w-1';
+      var calls = 0;
+      final api = ProfitLensApiClient(
+        baseUrl: 'https://api.test/api/v1',
+        httpClient: MockClient((_) async {
+          calls += 1;
+          return jsonResponse({'data': {}});
+        }),
+        sessionStore: storage,
+      );
+
+      await expectLater(
+        api.currentUser(),
+        throwsA(isA<ProfitLensApiException>()
+            .having((error) => error.code, 'code', 'SESSION_EXPIRED')),
+      );
+      expect(calls, 0);
+      expect(storage.values, isEmpty);
+      api.close();
+    });
+
   });
 }
