@@ -11,6 +11,10 @@
 - G2 architecture: owner-approved on 7 December 2026. Technical, legal, security, accounting and operational validation gaps remain explicitly tracked.
 - G3 platform foundation: started and authorized. See [G3 execution plan](G3_EXECUTION_PLAN_v1.0.md).
 
+## Project operating context
+
+- [Project Context & Change Log](PROJECT_CONTEXT_LOG.md) — fast-scan project brief, architecture/product invariants, repository map, milestone snapshot, implementation notes and mandatory per-change logging protocol. Read this first at the start of each work session.
+
 ## Product and planning
 
 - [Business Requirements Document v1.1](BRD_v1.1.md) — product vision, ten features, shared workflows and business rules.
