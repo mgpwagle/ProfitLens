@@ -1,0 +1,153 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:profitlens_mobile/api/profitlens_api_client.dart';
+
+class MemorySessionStore implements ProfitLensSessionStore {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read({required String key}) async => values[key];
+
+  @override
+  Future<void> write({required String key, required String value}) async {
+    values[key] = value;
+  }
+
+  @override
+  Future<void> delete({required String key}) async {
+    values.remove(key);
+  }
+}
+
+http.Response jsonResponse(Object body, [int status = 200]) => http.Response(
+      jsonEncode(body),
+      status,
+      headers: {'content-type': 'application/json'},
+    );
+
+void main() {
+  group('ProfitLens Android API client', () {
+    test('executes authenticated account, workspace, business and session flows', () async {
+      final storage = MemorySessionStore();
+      final requests = <http.Request>[];
+      final mock = MockClient((request) async {
+        requests.add(request);
+        final path = request.url.path;
+
+        if (path.endsWith('/auth/register')) {
+          return jsonResponse({
+            'data': {
+              'user': {'id': 'u-1', 'email': 'owner@example.com', 'display_name': 'Owner'}
+            }
+          }, 201);
+        }
+        if (path.endsWith('/auth/login')) {
+          return jsonResponse({
+            'data': {
+              'token': 'test-access-token',
+              'user': {'id': 'u-1', 'email': 'owner@example.com', 'display_name': 'Owner'}
+            }
+          });
+        }
+        if (path.endsWith('/me')) {
+          return jsonResponse({
+            'data': {'id': 'u-1', 'email': 'owner@example.com', 'display_name': 'Owner'}
+          });
+        }
+        if (path.endsWith('/workspaces') && request.method == 'POST') {
+          return jsonResponse({
+            'data': {'workspace_id': 'w-1', 'name': 'Retail', 'base_currency': 'INR'}
+          }, 201);
+        }
+        if (path.endsWith('/workspaces')) {
+          return jsonResponse({
+            'data': [
+              {'workspace_id': 'w-1', 'name': 'Retail', 'base_currency': 'INR'}
+            ]
+          });
+        }
+        if (path.endsWith('/workspace/businesses')) {
+          return jsonResponse({
+            'data': [
+              {'id': 'b-1', 'legal_name': 'Retail Store'}
+            ]
+          });
+        }
+        if (path.endsWith('/workspace/features/F1')) {
+          return jsonResponse({
+            'data': {'feature_key': 'F1', 'enabled': true}
+          });
+        }
+        if (path.endsWith('/auth/sessions/s-1')) {
+          return jsonResponse({'data': {'revoked': true}});
+        }
+        if (path.endsWith('/auth/sessions')) {
+          return jsonResponse({
+            'data': [
+              {'id': 's-1', 'device_name': 'Android'}
+            ]
+          });
+        }
+        if (path.endsWith('/auth/logout')) {
+          return jsonResponse({'data': {'revoked': true}});
+        }
+        return jsonResponse({'error': {'code': 'NOT_FOUND', 'message': 'Not found'}}, 404);
+      });
+      final api = ProfitLensApiClient(
+        baseUrl: 'https://api.test/api/v1',
+        httpClient: mock,
+        sessionStore: storage,
+      );
+
+      await api.register(
+        email: 'owner@example.com',
+        displayName: 'Owner',
+        password: 'a-very-long-secret',
+      );
+      expect(await api.login(email: 'owner@example.com', password: 'a-very-long-secret'),
+          containsPair('id', 'u-1'));
+      expect(storage.values['profitlens_access_token'], 'test-access-token');
+      expect(await api.currentUser(), containsPair('id', 'u-1'));
+      expect(await api.workspaces(), hasLength(1));
+      await api.createWorkspace(name: 'Retail', baseCurrency: 'INR');
+      await api.selectWorkspace('w-1');
+      expect(await api.businesses(), hasLength(1));
+      expect(await api.featureAccess('F1'), containsPair('enabled', true));
+      expect(await api.sessions(), hasLength(1));
+      expect(await api.revokeSession('s-1'), isTrue);
+      await api.logout();
+
+      final meRequest = requests.firstWhere((request) => request.url.path.endsWith('/me'));
+      expect(meRequest.headers['authorization'], 'Bearer test-access-token');
+      final businessRequest = requests.firstWhere(
+        (request) => request.url.path.endsWith('/workspace/businesses'),
+      );
+      expect(businessRequest.headers['x-workspace-id'], 'w-1');
+      expect(storage.values, isEmpty);
+      api.close();
+    });
+
+    test('clears persisted session when API rejects an expired token', () async {
+      final storage = MemorySessionStore()
+        ..values['profitlens_access_token'] = 'expired-token'
+        ..values['profitlens_active_workspace'] = 'w-1';
+      final api = ProfitLensApiClient(
+        baseUrl: 'https://api.test/api/v1',
+        httpClient: MockClient((_) async => jsonResponse({
+          'error': {'code': 'UNAUTHENTICATED', 'message': 'Authentication is required.'}
+        }, 401)),
+        sessionStore: storage,
+      );
+
+      await expectLater(
+        api.currentUser(),
+        throwsA(isA<ProfitLensApiException>().having((error) => error.statusCode, 'statusCode', 401)),
+      );
+      expect(storage.values, isEmpty);
+      api.close();
+    });
+  });
+}
