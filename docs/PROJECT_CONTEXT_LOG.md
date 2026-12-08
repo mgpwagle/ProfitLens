@@ -356,3 +356,6 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Commits: compose/web Docker image/setup/env changes `b4701486`, `d817235e`, `857df355`, `ef6ea0a0`, `ee50db33`, `41a0ccbd`; API readiness health-check tightening `c47cbad3`.
 - Verification status: GitHub API workflow is triggered by changes under `infra/docker/**` and `SETUP.md`; the workflow's Compose validation and `up --wait` now exercise the complete stack, including the new web image. Await workflow completion before marking Docker setup verified. No local Docker runtime was executed in this change.
 - Scope: this is a local developer/test stack, not production deployment approval. The owner should perform the documented browser and API workflow tests after the workflow succeeds.
+
+
+- **CI follow-up:** the first full-stack API workflow run #171 passed Docker Compose configuration validation but stopped at the PHP syntax check. Root cause was an over-escaped PHP namespace in the previously added outbox regression test (not in the Docker files). Corrected the test in commit `fd4f267420c227cc5e96d3d7c89ab7c2da1fe7a2`; API workflow #172 (`48069987096`) is re-running the complete validation and Compose startup. Do not mark the Docker stack verified until #172 completes successfully.
