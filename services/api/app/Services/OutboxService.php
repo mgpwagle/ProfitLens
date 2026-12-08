@@ -10,7 +10,7 @@ use LogicException;
 class OutboxService
 {
     private const FORBIDDEN_KEYS = [
-        'password', 'token', 'secret', 'authorization', 'document_bytes',
+        'password', 'token', 'access_token', 'refresh_token', 'api_key', 'secret', 'authorization', 'document_bytes',
         'raw_document', 'file_contents', 'payment_credentials', 'mfa_secret',
     ];
 

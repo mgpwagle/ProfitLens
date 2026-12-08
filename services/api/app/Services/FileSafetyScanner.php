@@ -51,9 +51,19 @@ class FileSafetyScanner
                 }
             }
             $this->writeAll($socket, pack('N', 0));
-            $response = stream_get_contents($socket);
+            $response = '';
+            while (strlen($response) < 4096) {
+                $byte = fread($socket, 1);
+                if ($byte === false || $byte === '') {
+                    break;
+                }
+                $response .= $byte;
+                if ($byte === "\\0" || $byte === "\\n") {
+                    break;
+                }
+            }
             $meta = stream_get_meta_data($socket);
-            if (($meta['timed_out'] ?? false) || ! is_string($response) || $response === '') {
+            if (($meta['timed_out'] ?? false) || $response === '') {
                 throw new RuntimeException('Malware scanning service did not return a valid result.');
             }
         } finally {

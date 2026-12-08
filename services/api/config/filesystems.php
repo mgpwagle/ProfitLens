@@ -2,6 +2,7 @@
 
 return [
     'default' => env('FILESYSTEM_DISK', 'private'),
+    'private_disk' => env('PRIVATE_FILESYSTEM_DISK', 'private'),
     'disks' => [
         's3' => [
             'driver' => 's3',

@@ -147,6 +147,69 @@ class WorkspaceFileAuthorizationTest extends TestCase
             ->get('/api/v1/workspace/files/'.$fileId)->assertOk();
     }
 
+
+    public function test_infected_upload_is_quarantined_and_never_downloadable(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace] = $this->createWorkspace('infected-file@example.com');
+        $this->mock(\App\Services\FileSafetyScanner::class, function ($mock): void {
+            $mock->shouldReceive('scan')->once()->andReturn(\App\Services\FileSafetyScanner::INFECTED);
+        });
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->create('infected.pdf', 10, 'application/pdf'),
+            ])->assertStatus(422)->assertJsonPath('error.code', 'FILE_QUARANTINED');
+
+        $record = DB::table('workspace_files')->first();
+        $this->assertSame('QUARANTINED', $record->status);
+        $this->assertStringStartsWith('quarantine/', $record->storage_path);
+        Storage::disk('private')->assertExists($record->storage_path);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson('/api/v1/workspace/files/'.$record->id)->assertNotFound();
+    }
+
+    public function test_upload_fails_closed_when_scanner_is_unavailable(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace] = $this->createWorkspace('scanner-down@example.com');
+        $this->mock(\App\Services\FileSafetyScanner::class, function ($mock): void {
+            $mock->shouldReceive('scan')->once()->andThrow(new RuntimeException('scanner unavailable'));
+        });
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->create('invoice.pdf', 10, 'application/pdf'),
+            ])->assertStatus(503)->assertJsonPath('error.code', 'FILE_SCAN_UNAVAILABLE');
+
+        $this->assertDatabaseCount('workspace_files', 0);
+        $this->assertSame([], Storage::disk('private')->allFiles());
+    }
+
+    public function test_file_deletion_is_delayed_and_retention_command_purges_object(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace] = $this->createWorkspace('delete-file@example.com');
+        $upload = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->create('to-delete.pdf', 10, 'application/pdf'),
+            ])->assertCreated();
+        $fileId = $upload->json('data.id');
+        $path = DB::table('workspace_files')->where('id', $fileId)->value('storage_path');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->deleteJson('/api/v1/workspace/files/'.$fileId)
+            ->assertStatus(202)->assertJsonPath('data.status', 'DELETION_PENDING');
+        Storage::disk('private')->assertExists($path);
+        $this->assertSame('DELETION_PENDING', DB::table('workspace_files')->where('id', $fileId)->value('status'));
+
+        DB::table('workspace_files')->where('id', $fileId)->update(['deleted_at' => now()->subDays(31)]);
+        $this->artisan('profitlens:files-purge')->assertExitCode(0);
+        Storage::disk('private')->assertMissing($path);
+        $this->assertSame('PURGED', DB::table('workspace_files')->where('id', $fileId)->value('status'));
+    }
+
     /** @return array{string, string} */
     private function createWorkspace(string $email): array
     {

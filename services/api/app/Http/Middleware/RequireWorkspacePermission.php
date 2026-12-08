@@ -10,7 +10,7 @@ class RequireWorkspacePermission
 {
     private const ROLE_GRANTS = [
         'OWNER' => ['*'],
-        'ADMIN' => ['business.read', 'records.read', 'records.create'],
+        'ADMIN' => ['business.read', 'records.read', 'records.create', 'records.delete'],
         'MANAGER' => ['business.read', 'records.read', 'records.create'],
         'ACCOUNTANT' => ['business.read', 'records.read', 'records.create'],
         'INVENTORY_OPERATOR' => ['records.read', 'records.create'],

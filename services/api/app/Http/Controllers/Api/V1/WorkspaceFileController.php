@@ -47,12 +47,16 @@ class WorkspaceFileController extends Controller
                 'message' => 'The file could not be safely processed. Please retry later.',
             ]], 503);
         }
+        if (! in_array($scanResult, [FileSafetyScanner::CLEAN, FileSafetyScanner::INFECTED], true)) {
+            return response()->json(['error' => ['code' => 'FILE_SCAN_UNAVAILABLE', 'message' => 'The file could not be safely processed. Please retry later.']], 503);
+        }
         $infected = $scanResult === FileSafetyScanner::INFECTED;
         $extension = strtolower((string) $file->guessExtension());
         $fileId = (string) Str::uuid();
-        $directory = ($infected ? 'quarantine/workspaces/' : 'workspaces/').$workspaceId.($infected ? '/files' : '/files');
+        $storageDisk = (string) config('filesystems.private_disk', 'private');
+        $directory = ($infected ? 'quarantine/workspaces/' : 'workspaces/').$workspaceId.'/files';
         $storagePath = $directory.'/'.$fileId.'.'.$extension;
-        $stored = Storage::disk('private')->putFileAs(
+        $stored = Storage::disk($storageDisk)->putFileAs(
             $directory,
             $file,
             $fileId.'.'.$extension,
@@ -83,6 +87,8 @@ class WorkspaceFileController extends Controller
                 $sha256,
                 $storagePath,
                 $request,
+                $infected,
+                $storageDisk,
             ): void {
                 DB::table('workspace_files')->insert([
                     'id' => $fileId,
@@ -90,7 +96,7 @@ class WorkspaceFileController extends Controller
                     'business_id' => $data['business_id'] ?? null,
                     'created_by_user_id' => $request->user()->id,
                     'original_name' => $originalName,
-                    'storage_disk' => 'private',
+                    'storage_disk' => $storageDisk,
                     'storage_path' => $storagePath,
                     'mime_type' => $mimeType,
                     'file_size_bytes' => $size,
@@ -109,7 +115,7 @@ class WorkspaceFileController extends Controller
         } catch (Throwable $exception) {
             // Object storage is outside the SQL transaction; compensate if metadata/audit fails.
             try {
-                Storage::disk('private')->delete($storagePath);
+                Storage::disk($storageDisk)->delete($storagePath);
             } catch (Throwable $cleanupException) {
                 Log::critical('Failed to clean up an uncommitted workspace upload.', [
                     'file_id' => $fileId,
@@ -180,7 +186,7 @@ class WorkspaceFileController extends Controller
             return response()->json(['error' => ['code' => 'FILE_NOT_FOUND', 'message' => 'The requested file was not found.']], 404);
         }
 
-        if (! Storage::disk('private')->exists($record->storage_path)) {
+        if (! Storage::disk($record->storage_disk)->exists($record->storage_path)) {
             return response()->json(['error' => [
                 'code' => 'FILE_NOT_FOUND',
                 'message' => 'The requested file was not found.',
@@ -191,7 +197,7 @@ class WorkspaceFileController extends Controller
             'file_id' => $fileId,
         ]);
 
-        return Storage::disk('private')->download($record->storage_path, $record->original_name, [
+        return Storage::disk($record->storage_disk)->download($record->storage_path, $record->original_name, [
             'Content-Type' => $record->mime_type,
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
