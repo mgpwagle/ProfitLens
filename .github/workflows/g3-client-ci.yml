@@ -60,12 +60,12 @@ jobs:
             echo "::error::/dev/kvm is unavailable; the Docker Android Emulator requires host KVM."
             exit 1
           fi
+      - name: Install Android SDK platform tools
+        uses: android-actions/setup-android@v3
       - name: Prepare shared ADB authentication key
         run: |
           mkdir -p "$HOME/.android"
-          adb keygen "$HOME/.android/adbkey" <<'EOF'
-
-          EOF
+          adb keygen "$HOME/.android/adbkey"
           chmod 600 "$HOME/.android/adbkey"
           adb start-server
       - name: Start Android emulator in Docker
