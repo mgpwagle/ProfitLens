@@ -93,7 +93,7 @@ jobs:
           set -euo pipefail
           booted=false
           for attempt in $(seq 1 180); do
-            adb connect 127.0.0.1:5555 >/dev/null 2>&1 || true
+            adb connect localhost:5555 >/dev/null 2>&1 || true
             state="$(adb -s localhost:5555 get-state 2>/dev/null || true)"
             if [ "$state" = "device" ]; then
               completed="$(adb -s localhost:5555 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
