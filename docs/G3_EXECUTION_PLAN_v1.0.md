@@ -6,7 +6,7 @@
 **Repository:** `mgpwagle/ProfitLens`  
 **Architecture:** React web + Flutter Android; PHP 8.3+ Laravel REST API; MySQL 8; modular monolith; private object storage; durable queues.
 
-**Current status — 8 December 2026:** PLAT-T001–T014 are DONE for their defined G3 platform-foundation scope, supported by API workflow #125 and client workflow #39. D1 (file orphan cleanup), D2 (configurable queue health) and D3 (read-only CI permissions) have code changes on `main`; their final API CI verification is pending. D4 documentation reconciliation is in progress. These targeted remediations do not reopen the foundation task IDs. G3 overall remains OPEN; production/pilot gates listed below are not passed.
+**Current status — 8 December 2026:** PLAT-T001–T014 are DONE for their defined G3 platform-foundation scope, supported by API workflow #125 and client workflow #39. D1 (file orphan cleanup) and D2 (configurable queue health) passed API CI run #132. D3 (read-only CI permissions) is implemented and its workflow verification is pending. D4 documentation reconciliation is committed. These targeted remediations do not reopen the foundation task IDs. G3 overall remains OPEN; production/pilot gates listed below are not passed.
 
 ## 1. Gate decision and boundaries
 

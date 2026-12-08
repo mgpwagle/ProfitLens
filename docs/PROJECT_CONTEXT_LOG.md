@@ -306,3 +306,11 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Follow-up accuracy update: PLAT-T005 backlog row corrected to DONE based on client run #39; architecture README OpenAPI status corrected to reflect the G2 CI validation and 40-operation reference coverage. These two small follow-up edits are committed with this log update.
 - D1–D3 remain separate remediation items with final API CI verification pending; their status is not promoted by the documentation cleanup. Latest API runs at time of this log: .
 - No manual app/device testing or production readiness approval is claimed.
+
+
+## 8 December 2026 — D1/D2 verification and D4 closeout status correction
+
+- API workflow run #132 (`48054344397`, commit `ea0dcfd4d0b83159fbf517ed9299cbabf6756a01`) completed SUCCESS. This run includes the D1 compensating private-object cleanup and regression test, plus D2 configured queue/jobs/failed-jobs discovery and its regression tests. D1 and D2 are now VERIFIED DONE for the targeted findings.
+- D3 commit `ba60d655efa0d34c8e75646057a7683d0fa60291` changes the API workflow to `contents: read` and removes its automatic source/lockfile commit-push step. API workflow run #133 (`48054852428`) is still IN PROGRESS at the time of this update; PHPStan, syntax, Pint, feature tests and MySQL migration smoke have passed, while Docker image/Compose checks remain to complete. D3 remains VERIFYING until the full workflow succeeds.
+- D4 documentation reconciliation was committed in `b92ba3f45917b4af524e76176d010702c272c125`, with follow-up accuracy edits in `9024e20e4602ecb47118a13e18d67111edd97d6e`. Canonical README, architecture index, G3 plan and backlog now align on G2 owner approval, G3 authorization, PLAT-T001–T014 foundation completion and the distinction between foundation completion and production readiness. The DOC-01 contradiction finding is addressed; the D4 file edits are committed.
+- G3 overall remains open. Full RBAC/business-branch isolation, outbox/inbox, production storage controls, auth recovery, controlled production migrations, observability/backup/DR, privacy/vendor approvals and independent human reviews remain release gates.
