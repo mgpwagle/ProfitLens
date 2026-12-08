@@ -21,7 +21,7 @@ Capture/upload → extract → validate → owner review → post approved recor
 
 ## Current status
 
-G2 has been approved by the product owner and G3 platform-foundation work is authorized. G3 P0 identity/tenant/audit foundation is implemented; G3 P1 Docker, React, Flutter, API-contract and entitlement foundations are in progress and still require CI/runtime evidence. Production services are not yet complete. See the master task backlog and G3 execution plan.
+G2 is owner-approved and G3 platform-foundation work is authorized. The defined G3 P0/P1 platform foundation tasks PLAT-T001–T014 are recorded DONE against their acceptance scope and CI evidence. Targeted architect findings D1–D3 are undergoing follow-up remediation and CI verification; D4 documentation reconciliation is being completed. This is not G3 overall sign-off or production readiness. Full RBAC/business-branch isolation, outbox/inbox, production object storage/security, auth recovery, controlled production migrations, observability/backup/DR, privacy/legal approvals and independent human reviews remain open release gates. See the master task backlog, G3 execution plan and latest architect review.
 
 Start with [SETUP.md](./SETUP.md), then review [BRD v1.1](./docs/BRD_v1.1.md), the [master task backlog](./docs/TASK_BACKLOG_v1.0.md), and the [P1 mock UI](./docs/mockui/README.md).
 

@@ -1,6 +1,6 @@
 # ProfitLens — Master Task Backlog
 **Version:** 1.0  
-**Status:** Working backlog — G2 owner-approved; G3 authorized (7 December 2026)  
+**Status:** Working backlog — G2 owner-approved; G3 platform foundation PLAT-T001–T014 DONE for defined scope; D1–D3 follow-up verification pending (8 December 2026)  
 **Aligned documents:** `docs/BRD_v1.1.md`, `docs/IMPLEMENTATION_PLAN_v1.1.md`  
 **Repository:** `mgpwagle/ProfitLens`
 
@@ -43,7 +43,7 @@ A task is complete only when its deliverable exists, acceptance criteria are met
 | G5 — Feature releases | F6/F2/F7/F1/F4 then F3/F5/F8 then F9/F10 | Each feature passes its acceptance and evidence tests |
 | G6 — Pilot readiness | Operations, privacy, backup, monitoring, support | Pilot checklist signed off |
 
-**Mandatory sequence:** G1 UX approval precedes production implementation. Architecture design and review can be prepared as a design deliverable, but do not start production application coding before explicit G1 approval. Do not integrate live billing until commercial decisions in BRD §20 are approved.
+**Execution boundary:** The product owner approved the G1 Account & Workspace screen direction and explicitly authorized G3 foundation implementation after G2 approval. The full G1 UX/browser/device/accessibility checklist was not formally signed off; carry those items into the relevant feature and pilot release gates rather than describing G1 as fully passed. Do not integrate live billing until commercial decisions in BRD §20 are approved.
 
 ---
 
@@ -972,10 +972,12 @@ Schema draft: `docs/architecture/G2_ACCOUNT_BUSINESS_FEATURE_PROMPT_EXTENSION_v4
 **Important:** These are requirements and DDL design artifacts only. No production authentication, billing, notification delivery, activity telemetry, error monitoring or prompt runtime is claimed implemented. Reconcile and execute the extension against the canonical MySQL schema in CI before considering it validated.
 
 
-## G3 execution update — 7 December 2026
+## Historical G3 bootstrap snapshot — 7 December 2026 (superseded)
+
+> The status statements in this dated snapshot describe the initial bootstrap moment only. They are retained for audit history and must not be used as current task status. The current PLAT-T001–T014 status and latest evidence are in §12 above and `docs/G3_EXECUTION_PLAN_v1.0.md`.
 
 - PR #1: https://github.com/mgpwagle/ProfitLens/pull/1 (draft; branch `g3/p0-platform-foundation`).
 - Implemented Laravel 12 / PHP 8.3 project skeleton, API liveness/readiness routes, MySQL 8 configuration, first identity/tenant-root migration (workspaces, users, memberships, businesses, branches), PHPUnit feature tests and G3 API CI workflow.
-- PLAT-T001 and PLAT-T002 are IN PROGRESS, not DONE. CI is being corrected and must pass before acceptance.
+- At this historical snapshot PLAT-T001 and PLAT-T002 were IN PROGRESS. They were subsequently accepted DONE after their CI/migration evidence passed.
 - Authentication/session revocation (PLAT-T006), tenant authorization/membership enforcement (PLAT-T007), audit implementation (PLAT-T008), private local object storage (PLAT-T012) and the implemented database queue/retry/health foundation (PLAT-T013) are present; production S3/KMS, malware scanning, outbox/inbox and external alerting remain release hardening.
 - The first migration is a limited foundation baseline; it is not the full 69-table design and has not passed upgrade/rollback or full constraint parity testing.

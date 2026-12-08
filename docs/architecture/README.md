@@ -1,8 +1,8 @@
-> **Current status — 7 December 2026:** G2 approved by the product owner; G3 authorized. The design baseline is accepted for controlled implementation. Remaining technical validation and independent human architecture/security/accounting reviews are carried forward as tracked risks and remain release gates. The canonical SQL draft is not a deployable migration.
+> **Current status — 8 December 2026:** G2 is owner-approved and G3 platform-foundation implementation is authorized and underway. G3 P0/P1 foundation tasks PLAT-T001–T014 are recorded DONE within their defined scope, backed by API/client CI runs #125 and #39. Follow-up architect findings D1–D3 are under remediation/CI verification; D4 reconciles these documents. G3 overall and production/pilot readiness are NOT approved. Full RBAC and business/branch isolation, outbox/inbox, production storage controls, auth recovery, controlled production migrations, observability/backup/DR, privacy/vendor approvals and independent human specialist reviews remain open gates. The canonical SQL draft remains a reference design, not a deployable migration. The canonical SQL draft is not a deployable migration.
 
 # ProfitLens Architecture Pack
 
-G2 status: DESIGN PACK PREPARED — CONDITIONAL REVIEW. Owner approval and independent human specialist reviews remain outstanding. No production code or migrations are authorized.
+G2 status: OWNER-APPROVED FOR CONTROLLED G3 FOUNDATION IMPLEMENTATION. This records product-owner authorization only; it does not mean every G2 technical, accounting, privacy or independent specialist gate is closed. Production deployment and production migrations are not authorized by this approval.
 
 ## Core architecture
 - [Architecture blueprint](./G2_ARCHITECTURE_BLUEPRINT_v1.md)
@@ -30,11 +30,11 @@ The pack includes design-level controls for idempotent posting, immutable moveme
 
 Open owner/specialist decisions include pilot vertical and sample documents; accounting approval of costing/tax/landed-cost/opening stock; currency/precision/language scope; hosting and data region; queue/object-storage providers; privacy/retention and OCR/AI vendor terms; actual workload, SLO/RPO/RTO and budget.
 
-The 100,000 registered-user figure is a target, not proven capacity. No independent human architect/security/accounting review, production browser/device test, migration, penetration test, load test, failover or restore drill has been performed. G3 production implementation remains gated on G1/G2 approvals and review evidence.
+The 100,000 registered-user figure is a target, not proven capacity. The current CI evidence covers the defined API/client foundation, including an Android emulator smoke test; it is not a production browser/device acceptance matrix, penetration test, load test, failover test or restore drill. G3 foundation implementation is authorized; production deployment and pilot remain gated on the outstanding technical, privacy, operational and independent human reviews.
 
 ## Remediation and canonical API contract
 - [Consolidated G2 remediation addendum v2](./G2_REMEDIATION_AND_DESIGN_ADDENDUM_v2.md) — disposition for G2R-001 through G2R-016, proposed policies, table dictionary, RBAC, privacy, lifecycle, operations and release gates.
-- [OpenAPI 3.1 draft](./openapi-v1.yaml) — machine-readable API contract draft; validation and contract tests remain pending.
+- [OpenAPI 3.1 draft](./openapi-v1.yaml) — machine-readable API contract baseline; the G2 validation workflow has passed OpenAPI validation and 40-operation RBAC reference coverage. Full runtime authorization implementation and broader endpoint/feature contracts remain open.
 
 ## G2 second-round remediation pack — 7 December 2026
 - [Execution pack v3](./G2_REMEDIATION_EXECUTION_PACK_v3.md) — consolidated disposition of R2-001–R2-014 and remaining gates.
@@ -48,7 +48,7 @@ The 100,000 registered-user figure is a target, not proven capacity. No independ
 - [Workspace lifecycle](./G2_WORKSPACE_LIFECYCLE_v1.md) — proposed workspace/business/branch state model.
 - [Canonical OpenAPI 3.1 draft](./openapi-v1.yaml) — repaired to one paths section and one components section; formal validation remains pending.
 
-**Current gate:** G2 remains IN PROGRESS / REMEDIATION REQUIRED. No production coding authorization. Owner/accountant/privacy/security decisions and formal validation/tests remain open.
+**Historical snapshot — 7 December 2026:** This paragraph described the gate before the product owner's subsequent G2 approval and G3 authorization. It is retained as chronology only; see the current status at the top of this file.
 
 
 ## Round 3 remediation closure pack v4
@@ -61,7 +61,7 @@ Supporting contract updates:
 - `G2_OUTBOX_INBOX_CONTRACT_v1.md` now specifies persisted event metadata, lease/heartbeat, failure/DLQ and sequence-gap state.
 - Current `openapi-v1.yaml` includes upload abort (DELETE) and goods-receipt draft edit (PATCH); parser/linter validation remains pending.
 
-**Gate:** design reconciliation improved; G2 remains NOT APPROVED. The SQL/ERD, formal API validation, implementations, automated tests, external specialist reviews and owner/accountant/privacy approvals remain outstanding. G3 remains blocked.
+**Historical snapshot — 7 December 2026:** This paragraph records the pre-approval design-review state and is retained as chronology only. It is superseded by the current status at the top of this file.
 
 
 ### Additional schema design artifact — G2 MySQL extension v2
@@ -71,7 +71,7 @@ Created `G2_MYSQL_SCHEMA_EXTENSION_v2.sql` with draft DDL for fulfilments, fulfi
 
 ## Latest expert-lens re-review
 
-See `../reviews/G2_EXPERT_LENS_REREVIEW_ROUND4_v1.md`. Round 4 score: 0 PASS, 3 CONDITIONAL FAIL, 7 FAIL. Critical remaining issues include branch/business FK integrity, partial fulfilment and typed movement modelling, incomplete canonical schema, operationId-level RBAC coverage and outbox/inbox DDL mismatch. Review used simulated AI role lenses, not independent human experts or deployed agents. G2 is not approved; G3 remains blocked.
+See `../reviews/G2_EXPERT_LENS_REREVIEW_ROUND4_v1.md`. Round 4 historical score: 0 PASS, 3 CONDITIONAL FAIL, 7 FAIL at that review point. The review used simulated AI role lenses, not independent human experts or deployed agents. Its technical findings remain tracked in the G2 remediation backlog; the product owner subsequently approved G2 and authorized controlled G3 foundation work. This historical review does not represent the current gate status.
 
 
 ## Current consolidated schema draft

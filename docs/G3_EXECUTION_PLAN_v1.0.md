@@ -1,10 +1,12 @@
 # ProfitLens — G3 Platform Foundation Execution Plan
 
 **Version:** 1.0  
-**Date:** 7 December 2026  
+**Date:** 8 December 2026  
 **Status:** STARTED — owner-authorized after G2 approval  
 **Repository:** `mgpwagle/ProfitLens`  
 **Architecture:** React web + Flutter Android; PHP 8.3+ Laravel REST API; MySQL 8; modular monolith; private object storage; durable queues.
+
+**Current status — 8 December 2026:** PLAT-T001–T014 are DONE for their defined G3 platform-foundation scope, supported by API workflow #125 and client workflow #39. D1 (file orphan cleanup), D2 (configurable queue health) and D3 (read-only CI permissions) have code changes on `main`; their final API CI verification is pending. D4 documentation reconciliation is in progress. These targeted remediations do not reopen the foundation task IDs. G3 overall remains OPEN; production/pilot gates listed below are not passed.
 
 ## 1. Gate decision and boundaries
 
@@ -72,15 +74,15 @@ This does not claim that G2 technical work is fully closed. The MySQL 8 clean-sc
 | 2 | PLAT-T002 | MySQL 8 connection and versioned migration workflow | P0 | DONE — fresh/rollback/forward migration passed |
 | 3 | PLAT-T003 | Docker Compose API/MySQL/worker stack | P1 | DONE — API CI run 47887355561: Compose validation, image build, stack startup, readiness/CORS and cleanup passed |
 | 4 | PLAT-T004 | React/Vite web foundation and API health connectivity | P1 | DONE — web production build and API health/CORS evidence passed |
-| 5 | PLAT-T005 | Flutter Android foundation and emulator smoke | P1 | IN PROGRESS — Flutter analyze/tests pass; latest APK build and Docker emulator boot/ADB/integration smoke are pending client run #39 |
+| 5 | PLAT-T005 | Flutter Android foundation and emulator smoke | P1 | DONE — client run #39 passed Flutter analysis/tests, APK build, Docker emulator boot, app install/launch and integration smoke |
 | 6 | PLAT-T006 | Authentication and session revocation | P0 | DONE — auth/session feature tests passed |
 | 7 | PLAT-T007 | Workspace membership and tenant scoping | P0 | DONE — cross-workspace API/query tests passed; full RBAC tracked in ARCH-T048 |
 | 8 | PLAT-T008 | Audit event foundation | P0 | DONE — identity/session/workspace events and redaction tests passed |
 | 9 | PLAT-T009 | API validation and error envelope | P1 | DONE — API workflow run #109 contract tests passed |
 | 10 | PLAT-T010 | Server-side feature entitlement service (mock plan provider) | P1 | DONE — fail-closed entitlement tests passed; no billing integration |
-| 11 | PLAT-T011 | CI lint/static analysis/test/build gates | P1 | IN PROGRESS — API run #125 pending after queue-health command registration/source correction; client run #39 web job passed, Flutter analyze/tests passed, APK/emulator smoke pending |
-| 12 | PLAT-T012 | Private workspace file storage and tenant authorization | P0 | REVIEW — private disk, metadata, authenticated upload/download, tenant-scoped lookup and negative tests implemented; API run #124 pending final MySQL/CI evidence |
-| 13 | PLAT-T013 | Queue retries and failed-job monitoring | P0 | REVIEW — worker retry/backoff/timeout, failed_jobs persistence and aggregate health command implemented; API run #124 pending final test/CI evidence |
+| 11 | PLAT-T011 | CI lint/static analysis/test/build gates | P1 | DONE — API run #125 and client run #39 passed the defined foundation CI gates. D1–D3 follow-up changes are undergoing separate API CI verification; see current status above and context log. |
+| 12 | PLAT-T012 | Private workspace file storage and tenant authorization | P0 | DONE — private local-disk adapter, workspace-scoped metadata, authenticated upload/download and negative tests passed API run #125. D1 adds compensating cleanup for metadata/audit failure; follow-up CI verification pending. Production S3/KMS, malware scanning and retention remain separate gates. |
+| 13 | PLAT-T013 | Queue retries and failed-job monitoring | P0 | DONE — database queue retry/backoff, failed-job persistence and aggregate health foundation passed API run #125. D2 makes health monitoring honor configured queue/table names; follow-up CI verification pending. Outbox/inbox and production alerting remain separate gates. |
 | 14 | PLAT-T014 | Web/mobile API clients and auth handling | P1 | DONE — both client contract suites pass; local token expiry and 401 session clearing implemented; no refresh-token endpoint |
 
 Task IDs remain stable in `docs/TASK_BACKLOG_v1.0.md`. A task is DONE only with code, tests, passing CI and evidence/commit reference.
