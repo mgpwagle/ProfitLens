@@ -143,6 +143,9 @@ class OutboxInboxTest extends TestCase
             $this->assertSame(1, (int) $row->attempt_count);
         }
 
+        config(['queue.default' => 'database', 'queue.connections.database.driver' => 'database', 'queue.connections.database.connection' => null, 'queue.connections.database.table' => 'jobs', 'queue.connections.database.queue' => 'default', 'queue.failed.driver' => 'database-uuids', 'queue.failed.database' => config('database.default'), 'queue.failed.table' => 'failed_jobs']);
+        $this->assertSame(1, \\Illuminate\\Support\\Facades\\Artisan::call('profitlens:queue-health'));
+
         $this->assertFalse($processor->process('retry-consumer', $event, static fn () => true));
         \Illuminate\Support\Carbon::setTestNow(now()->addSeconds(31));
         $this->assertTrue($processor->process('retry-consumer', $event, static fn () => ['projection_id' => 'p-1']));
