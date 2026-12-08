@@ -388,3 +388,15 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - AUTH-01 is marked **IN PROGRESS** as the first implementation target. Scope requires hashed, expiring, single-use challenges; attempt limits and throttling; enumeration-resistant responses; session revocation after password reset; audit events; provider-neutral mail delivery and automated tests. Live mail-provider selection is not assumed.
 - No implementation or CI pass is claimed by this entry. The next code change must inspect current identity/migration/test conventions, implement AUTH-01, run the API workflow and record actual results.
 - G3 remains not production-approved; no production customer data or public deployment is authorized.
+
+
+## 8 December 2026 — AUTH-01 implementation pushed to main
+
+- Added migration `2026_12_08_000009_create_account_security_challenges.php` for hashed, expiring, single-use verification/reset challenges.
+- Added `AccountRecoveryService` and `AccountSecurityMail`; email links are queued as encrypted jobs. The raw challenge token is not stored in the challenge table or written to audit metadata.
+- Added API routes for authenticated verification notification, email verification, password-reset request and password-reset completion, with rate limits and generic reset-request responses.
+- Password reset revokes all active sessions in the same database transaction as the password update.
+- Added feature tests for reset success, session revocation, token hashing, one-time use, unknown-account response and verification.
+- Added Mailpit to the local Docker stack and documented its inbox at http://localhost:8025. Local SMTP delivery/browser verification is deferred until the owner's system is available.
+- Commits are on main. Latest implementation commit at the time of this entry: `25f5173a13607a9099a97ed35e4c1ded89f711b7`.
+- GitHub Actions run 48082463349 was queued at the time of this entry; no CI pass is claimed. AUTH-01 remains IN PROGRESS pending workflow results, fixes if any, and later owner-local verification.
