@@ -6,6 +6,7 @@ use App\Mail\AccountSecurityMail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Tests\TestCase;
 
 class AccountRecoveryTest extends TestCase
@@ -16,6 +17,7 @@ class AccountRecoveryTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
+        $this->withoutMiddleware(ThrottleRequests::class);
     }
 
     public function test_password_reset_uses_single_use_hashed_challenge_and_revokes_all_sessions(): void
