@@ -62,11 +62,12 @@ jobs:
             echo "::error::/dev/kvm is unavailable; the Docker Android Emulator requires host KVM."
             exit 1
           fi
-      - name: Install Android SDK platform tools
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-          cmdline-tools-version: 16.0
+      - name: Add preinstalled Android SDK platform tools to PATH
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          test -x "$SDK_ROOT/platform-tools/adb"
+          "$SDK_ROOT/platform-tools/adb" version
       - name: Prepare shared ADB authentication key
         run: |
           mkdir -p "$HOME/.android"
