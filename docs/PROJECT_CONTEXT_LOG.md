@@ -204,3 +204,12 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - **Checks/evidence:** GitHub tree API returned a non-truncated recursive tree at reviewed HEAD `bb291df116d54132846ce2ba5235252ffa48e40e`; canonical docs and runtime source fetched from `main`; backlog status rows extracted. Workflow run lookup for that exact HEAD returned no push runs.
 - **Result:** context index created; P1 remains open. No source code or task status changed by this context review.
 - **Next action:** recheck latest HEAD and CI, then continue P1 closure or the next owner-directed task. Update this log with every future implementation/change batch.
+
+
+### 2026-12-08 — Correct Android SDK package installation
+- **Commit:** `572f4c6b758ace98daae3c5f675e6a04500d222a`.
+- **Finding:** client workflow run #21 (`47986230451`) passed the web job and Flutter analyze/widget tests/debug APK/Docker/KVM checks, but `android-actions/setup-android@v3` failed because it attempted to install the obsolete SDK package `tools` (`sdkmanager: Failed to find package 'tools'`). Emulator launch and smoke test were skipped.
+- **Fix:** explicitly configure setup-android to install `platform-tools` and pin command-line tools to 16.0. This should provide ADB without requesting the removed legacy SDK tools package.
+- **Verification:** client workflow run #22 (`47987875157`) triggered from this commit; it was queued at the time of this log entry. No emulator pass is claimed.
+- **Task status:** PLAT-T005 and PLAT-T011 remain IN PROGRESS pending run #22 completion and green Android CI. PLAT-T014 remains IN PROGRESS pending authenticated web and Android API end-to-end coverage.
+- **Next action:** inspect run #22; fix any remaining emulator/network/API test failures and record evidence before closing tasks.
