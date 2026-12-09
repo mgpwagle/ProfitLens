@@ -41,6 +41,9 @@ describe('ProfitLens web API client', () => {
           return jsonResponse({ data: [{ workspace_id: 'w-1', name: 'Retail', base_currency: 'INR' }] });
         }
         if (path.endsWith('/workspace/businesses')) return jsonResponse({ data: [{ id: 'b-1' }] });
+        if (path.endsWith('/workspace/units')) return jsonResponse({ data: [{ id: 'u-1', unit_code: 'EA', display_name: 'Each', dimension_key: 'COUNT' }] });
+        if (path.endsWith('/products/p-1/supplier-prices')) return jsonResponse({ data: { product_id: 'p-1', prices: [], summary: { observation_count: 0, normalized_count: 0, unit_conversion_required_count: 0, lowest_by_tax_basis: [], currency_basis: null, fx_conversion_applied: false, tax_inclusive_and_exclusive_compared_separately: true } } });
+        if (path.endsWith('/products')) return jsonResponse({ data: [{ id: 'p-1', sku: 'SKU-1', name: 'Product One', normalized_name: 'product one', status: 'ACTIVE', base_unit_id: 'u-1', base_unit_code: 'EA' }] });
         if (path.endsWith('/suppliers') && init?.method === 'POST') return jsonResponse({ data: { id: 's-2', code: 'SUP-2', display_name: 'Supplier Two', status: 'ACTIVE' } }, 201);
         if (path.endsWith('/suppliers')) return jsonResponse({ data: [{ id: 's-1', code: 'SUP-1', display_name: 'Supplier One', status: 'ACTIVE' }] });
         if (path.endsWith('/customers') && init?.method === 'POST') return jsonResponse({ data: { id: 'c-2', code: 'CUS-2', display_name: 'Customer Two', status: 'ACTIVE' } }, 201);
@@ -69,6 +72,9 @@ describe('ProfitLens web API client', () => {
     await api.createWorkspace({ name: 'Retail', base_currency: 'INR' });
     api.setActiveWorkspace('w-1');
     expect(await api.getWorkspaceBusinesses()).toEqual([{ id: 'b-1' }]);
+    expect(await api.getWorkspaceUnits()).toMatchObject([{ id: 'u-1' }]);
+    expect(await api.getBusinessProducts('b-1')).toMatchObject([{ id: 'p-1' }]);
+    expect(await api.getSupplierPriceHistory('b-1', 'p-1')).toMatchObject({ summary: { observation_count: 0 } });
     expect(await api.getWorkspaceFiles()).toMatchObject([{ id: 'f-1', status: 'AVAILABLE' }]);
     expect(await api.getSuppliers('b-1')).toMatchObject([{ id: 's-1' }]);
     expect(await api.getCustomers('b-1')).toMatchObject([{ id: 'c-1' }]);
