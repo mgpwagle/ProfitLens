@@ -276,7 +276,7 @@ class CatalogueCoreTest extends TestCase
     {
         [$token, $workspaceId] = $this->createWorkspace('price-source@example.com');
         $headers = ['X-Workspace-ID' => $workspaceId];
-        $userId = (string) DB::table('users')->where('email', 'price-source@example.com')->value('id');
+        $userId = (string) DB::table('workspace_memberships')->where('workspace_id', $workspaceId)->value('user_id');
         $businessId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses', [
             'business_code' => 'MAIN', 'legal_name' => 'Main Store', 'timezone_name' => 'Asia/Kolkata',
         ])->assertCreated()->json('data.id');
