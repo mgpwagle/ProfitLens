@@ -117,6 +117,8 @@ return new class extends Migration
             $table->char('product_id', 36);
             $table->char('unit_id', 36);
             $table->decimal('quoted_price', 20, 4);
+            $table->decimal('quantity', 20, 4)->default(1.0000);
+            $table->decimal('discount_per_unit', 20, 4)->default(0.0000);
             $table->char('request_fingerprint', 64);
             $table->char('currency', 3);
             $table->boolean('tax_inclusive');
