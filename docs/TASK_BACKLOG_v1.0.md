@@ -1082,3 +1082,9 @@ Still required before OPS-02 is DONE:
 - Operational ownership and thresholds approved by the owner.
 
 This addendum is the current OPS-02 status; older historical backlog snapshots remain unchanged.
+
+### SEC-01 / ingestion carry-forward (9 December 2026)
+- API baseline security response headers and API no-store response policy implemented with regression test; HSTS only on secure production requests. Production CORS origins, proxy topology, web-origin CSP, secret/key operations and independent review remain open.
+- Workspace upload allowlist now includes legacy XLS; content parsing, extraction, human review and deterministic posting remain unimplemented.
+- Owner decisions recorded in `docs/CONTINUOUS_EXECUTION_LOG.md`: production origins/TLS proxy, observability provider/on-call, OCR provider and representative redacted input files.
+- These items are IN PROGRESS / BACKLOG as applicable; no security or ingestion gate is marked DONE.
