@@ -61,6 +61,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   final _productSku = TextEditingController();
   final _productName = TextEditingController();
   final _quotedPrice = TextEditingController();
+  final _aliasName = TextEditingController();
+  final _conversionFactor = TextEditingController();
 
   _OnboardingStage _stage = _OnboardingStage.account;
   bool _registerMode = false;
@@ -69,6 +71,9 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   String _unitDimension = 'COUNT';
   String? _selectedProductId;
   String? _productUnitId;
+  String? _priceUnitId;
+  String? _conversionFromUnitId;
+  String? _conversionToUnitId;
   String? _priceSupplierId;
   bool _taxInclusive = true;
   String? _userName;
@@ -168,6 +173,9 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       _products = [];
       _selectedProductId = null;
       _productUnitId = null;
+      _priceUnitId = null;
+      _conversionFromUnitId = null;
+      _conversionToUnitId = null;
       _priceSupplierId = null;
       _priceHistory = null;
     });
@@ -218,6 +226,9 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       _products = products;
       _selectedProductId = products.isEmpty ? null : products.first['id'] as String;
       _productUnitId = units.isEmpty ? null : units.first['id'] as String;
+      _priceUnitId = products.isEmpty ? (units.isEmpty ? null : units.first['id'] as String) : products.first['base_unit_id'] as String;
+      _conversionFromUnitId = units.isEmpty ? null : units.first['id'] as String;
+      _conversionToUnitId = products.isEmpty ? (units.isEmpty ? null : units.first['id'] as String) : products.first['base_unit_id'] as String;
       _priceSupplierId = _suppliers.isEmpty ? null : _suppliers.first['id'] as String;
       _priceHistory = null;
     });
@@ -237,6 +248,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       setState(() {
         _units = [..._units, created];
         _productUnitId = created['id'] as String;
+        _conversionFromUnitId = created['id'] as String;
         _unitCode.clear();
         _unitName.clear();
       });
@@ -259,6 +271,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       setState(() {
         _products = [..._products, product];
         _selectedProductId = created['id'] as String;
+        _priceUnitId = created['base_unit_id'] as String;
+        _conversionToUnitId = created['base_unit_id'] as String;
         _productSku.clear();
         _productName.clear();
       });
@@ -271,6 +285,9 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
     if (_businessId == null) return;
     setState(() {
       _selectedProductId = productId;
+      final product = _products.firstWhere((item) => item['id'] == productId);
+      _priceUnitId = product['base_unit_id'] as String;
+      _conversionToUnitId = product['base_unit_id'] as String;
       _priceHistory = null;
     });
     await _run(() async {
@@ -287,7 +304,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
         _businessId!,
         _selectedProductId!,
         supplierId: _priceSupplierId!,
-        unitId: product['base_unit_id'] as String,
+        unitId: _priceUnitId ?? product['base_unit_id'] as String,
         quotedPrice: _quotedPrice.text.trim(),
         currency: _currency,
         taxInclusive: _taxInclusive,
@@ -463,6 +480,9 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             _products = [];
             _selectedProductId = null;
             _productUnitId = null;
+            _priceUnitId = null;
+            _conversionFromUnitId = null;
+            _conversionToUnitId = null;
             _priceSupplierId = null;
             _priceHistory = null;
             _selectedFilePath = null;
@@ -492,6 +512,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
     _productSku.dispose();
     _productName.dispose();
     _quotedPrice.dispose();
+    _aliasName.dispose();
+    _conversionFactor.dispose();
     super.dispose();
   }
 
