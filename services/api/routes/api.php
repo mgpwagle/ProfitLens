@@ -48,6 +48,7 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::post('/workspace/businesses', [BusinessController::class, 'store'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/files', [WorkspaceFileController::class, 'index'])->middleware('workspace.permission:records.read');
         Route::post('/workspace/files', [WorkspaceFileController::class, 'store'])->middleware('workspace.permission:records.create');
+        Route::get('/workspace/files/{fileId}/csv-preview', [WorkspaceFileController::class, 'csvPreview'])->middleware('workspace.permission:records.read');
         Route::get('/workspace/files/{fileId}', [WorkspaceFileController::class, 'download'])->middleware('workspace.permission:records.read');
         Route::delete('/workspace/files/{fileId}', [WorkspaceFileController::class, 'destroy'])->middleware('workspace.permission:records.delete');
         Route::post('/workspace/members/{userId}/business-access', [WorkspaceScopeController::class, 'grantBusinessAccess'])->middleware('workspace.permission:business.manage');
