@@ -302,9 +302,9 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| F2-T001 | Define comparable price basis (unit, pack, tax, discount, freight) | P0 | PROD-T004, LED-T002 | Normalization policy and examples approved | BACKLOG |
-| F2-T002 | Build supplier-product purchase price history | P1 | LED-T005 | History includes quantity, date and source invoice | BACKLOG |
-| F2-T003 | Implement normalized supplier price comparison | P0 | F2-T001, F2-T002 | Only confirmed comparable products/units are ranked | BACKLOG |
+| F2-T001 | Define comparable price basis (unit, pack, tax, discount, freight) | P0 | PROD-T004, LED-T002 | Normalization policy and examples approved | IN PROGRESS |
+| F2-T002 | Build supplier-product purchase price history | P1 | LED-T005 | History includes quantity, date and source invoice | IN PROGRESS |
+| F2-T003 | Implement normalized supplier price comparison | P0 | F2-T001, F2-T002 | Only confirmed comparable products/units are ranked | IN PROGRESS |
 | F2-T004 | Detect supplier price changes and outliers | P1 | F2-T002 | Percentage and absolute movement are reproducible | BACKLOG |
 | F2-T005 | Build supplier comparison dashboard and trend views | P1 | F2-T003, F2-T004 | Owner can filter by product, supplier and period | BACKLOG |
 | F2-T006 | Add supplier notes, review and follow-up status | P2 | F2-T005 | Notes and status changes are auditable | BACKLOG |
@@ -1128,3 +1128,16 @@ This addendum is the current OPS-02 status; older historical backlog snapshots r
 - `LED-T001` remains IN PROGRESS: workspace units, business products, manual aliases, supplier/customer masters and confirmed unit conversions are implemented with API tests; latest combined CI still pending.
 - Supplier/customer contact PII is intentionally deferred. Unit conversions require explicit owner confirmation and are revocable/audited; no automatic conversion inference.
 - Next dependent work: supplier-product association and price history, purchase/receipt/return workflow, sales/fulfilment/return workflow, immutable stock movement ledger and costing. These are not implemented yet.
+
+
+### 2026-12-09 — F2 supplier price intelligence foundation (IN PROGRESS)
+- Added immutable supplier price observation records linked to workspace, business, supplier, product and measurement unit.
+- Price observations require positive decimal-string prices, workspace base currency, explicit tax-inclusive flag, matching measurement dimension and a non-future observation timestamp (5-minute clock-skew allowance).
+- Added request fingerprint uniqueness so exact duplicate submissions return the existing observation rather than duplicating price history.
+- Added history endpoint with normalization to product base unit only when a confirmed unit conversion exists. Prices with no conversion are marked `UNIT_CONVERSION_REQUIRED`, not ranked as comparable.
+- Lowest observed prices are grouped separately by tax-inclusive and tax-exclusive basis. FX conversion is explicitly not applied.
+- Added web and Android unit/product setup and manual supplier price observation/history screens. Current client UI records prices in the product base unit; unit conversions are available via API and still need a polished UI workflow.
+- Added API regression coverage for conversion-based price normalization, tax-basis separation, currency rejection, tenant isolation and duplicate idempotency. Web/mobile API client tests cover the new endpoints.
+- Latest combined API and client CI are running. Prior client candidate web build exposed two TypeScript issues; both were corrected and a new workflow was started. The previous Android APK build was blocked by Maven Central HTTP 429; retry is pending.
+- Not yet complete: supplier invoice linkage, quantity/pack history, freight/discount/tax treatment policy, trend/outlier detection, feature entitlement enforcement and independent acceptance review.
+
