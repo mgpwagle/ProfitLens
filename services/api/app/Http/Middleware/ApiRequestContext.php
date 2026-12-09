@@ -32,7 +32,8 @@ class ApiRequestContext
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
 
-            Log::withoutContext();
+            // The exception response is created outside this middleware. Keep context
+            // until the exception response callback adds the response header and clears it.
             throw $exception;
         }
 
