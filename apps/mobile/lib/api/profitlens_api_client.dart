@@ -349,6 +349,77 @@ class ProfitLensApiClient {
     return response['data'] as List<dynamic>;
   }
 
+  Future<List<dynamic>> units() async {
+    final response = await _request('/workspace/units', workspace: true);
+    return response['data'] as List<dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createUnit({required String code, required String displayName, required String dimensionKey}) async {
+    final response = await _request(
+      '/workspace/units',
+      method: 'POST',
+      workspace: true,
+      body: {'unit_code': code, 'display_name': displayName, 'dimension_key': dimensionKey},
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> products(String businessId) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/products',
+      workspace: true,
+    );
+    return response['data'] as List<dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createProduct(
+    String businessId, {
+    String? sku,
+    required String name,
+    required String baseUnitId,
+  }) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/products',
+      method: 'POST',
+      workspace: true,
+      body: {'sku': sku, 'name': name, 'base_unit_id': baseUnitId},
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> supplierPriceHistory(String businessId, String productId) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/products/${Uri.encodeComponent(productId)}/supplier-prices',
+      workspace: true,
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createSupplierPrice(
+    String businessId,
+    String productId, {
+    required String supplierId,
+    required String unitId,
+    required String quotedPrice,
+    required String currency,
+    required bool taxInclusive,
+  }) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/products/${Uri.encodeComponent(productId)}/supplier-prices',
+      method: 'POST',
+      workspace: true,
+      body: {
+        'supplier_id': supplierId,
+        'unit_id': unitId,
+        'quoted_price': quotedPrice,
+        'currency': currency,
+        'tax_inclusive': taxInclusive,
+        'observed_at': DateTime.now().toUtc().toIso8601String(),
+      },
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
   Future<List<dynamic>> suppliers(String businessId) async {
     final response = await _request(
       '/workspace/businesses/${Uri.encodeComponent(businessId)}/suppliers',
