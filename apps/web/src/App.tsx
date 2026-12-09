@@ -112,7 +112,6 @@ export default function App() {
     setUnits(unitRows);
     setProducts(productRows);
     setProductUnitId(unitRows[0]?.id ?? '');
-    setPriceUnitId(productRows[0]?.base_unit_id ?? unitRows[0]?.id ?? '');
     setSelectedProductId(productRows[0]?.id ?? '');
     setPriceSupplierId(availableSuppliers[0]?.id ?? '');
     if (productRows[0]) {
@@ -234,7 +233,6 @@ export default function App() {
     if (!business) return;
     void runAction(async () => {
       setSelectedProductId(productId);
-      const selected = products.find((item) => item.id === productId);
       setPriceHistory(null);
       setPriceHistory(await getSupplierPriceHistory(business.id, productId));
     });
