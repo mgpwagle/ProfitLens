@@ -426,3 +426,10 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - TENANT-02 commits: `0b62cb8d`, `dea557f1`, `c501da1a`, `bd8cf670`; API workflow run #210 (`48364131404`) pending at log time. No CI pass is claimed for TENANT-02 yet.
 - Cache, export and analytics resource paths are not yet implemented; they must adopt tenant-scoped keys/queries and explicit policies before being exposed. Do not infer coverage from the absence of those routes.
 - P1 owner-local Docker/web/MySQL smoke testing remains deferred. No production-readiness claim is made.
+
+
+## 9 December 2026 — TENANT-02 transaction-lock refinement
+
+- Refined the TENANT-02 active-workspace checks to use row-locking reads inside the producer/inbox transactions rather than a pre-transaction existence check. This reduces the race window where workspace suspension could occur between validation and event append/effect execution.
+- Final code commits: `f2f31f0b61045d06732f9d26c459ab2c258ae04b` (outbox) and `5482d89e3841671390c9e5c16c9f95cdd51ed176` (inbox). The route-policy and suspended-workspace tests remain in the same pending CI batch.
+- API run #207 (`48364106411`) was still executing feature tests; final code run #214 (`48364368834`) was queued at the time of this entry. Intermediate runs were superseded during sequential direct-to-main commits. No TENANT-02 CI pass is claimed.
