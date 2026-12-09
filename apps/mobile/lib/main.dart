@@ -68,6 +68,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   String _currency = 'INR';
   String _unitDimension = 'COUNT';
   String? _selectedProductId;
+  String? _productUnitId;
   String? _priceSupplierId;
   bool _taxInclusive = true;
   String? _userName;
@@ -166,6 +167,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       _units = [];
       _products = [];
       _selectedProductId = null;
+      _productUnitId = null;
       _priceSupplierId = null;
       _priceHistory = null;
     });
@@ -214,6 +216,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       _units = units;
       _products = products;
       _selectedProductId = products.isEmpty ? null : products.first['id'] as String;
+      _productUnitId = units.isEmpty ? null : units.first['id'] as String;
       _priceSupplierId = _suppliers.isEmpty ? null : _suppliers.first['id'] as String;
       _priceHistory = null;
     });
@@ -232,6 +235,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       );
       setState(() {
         _units = [..._units, created];
+        _productUnitId = created['id'] as String;
         _unitCode.clear();
         _unitName.clear();
       });
@@ -239,17 +243,17 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   }
 
   Future<void> _createProduct() async {
-    if (_businessId == null || _units.isEmpty) return;
+    if (_businessId == null || _productUnitId == null) return;
     await _run(() async {
       final created = await _api.createProduct(
         _businessId!,
         sku: _productSku.text.trim().isEmpty ? null : _productSku.text.trim().toUpperCase(),
         name: _productName.text.trim(),
-        baseUnitId: _units.first['id'] as String,
+        baseUnitId: _productUnitId!,
       );
       final product = {
         ...created,
-        'base_unit_code': _units.first['unit_code'],
+        'base_unit_code': _units.firstWhere((unit) => unit['id'] == _productUnitId)['unit_code'],
       };
       setState(() {
         _products = [..._products, product];
