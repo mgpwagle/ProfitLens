@@ -2,14 +2,14 @@
 
 **Canonical index:** this file is the navigation entry point for project documentation.  
 **Repository:** `mgpwagle/ProfitLens`  
-**Last updated:** 7 December 2026
+**Last updated:** 9 December 2026
 
 ## Current project state
 
 - G0 requirements direction: owner-approved.
 - G1: Account & Workspace screen direction approved; the full G1 exit checklist remains incomplete. The owner explicitly authorized G3 to start, with remaining UX/browser/device/accessibility work carried forward before feature release/pilot.
 - G2 architecture: owner-approved on 7 December 2026. Technical, legal, security, accounting and operational validation gaps remain explicitly tracked.
-- G3 platform foundation: started and authorized. See [G3 execution plan](G3_EXECUTION_PLAN_v1.0.md).
+- G3 platform foundation: started and authorized. TENANT-02 corrected-code CI passed; OPS-01 encrypted MySQL backup/restore work is in progress. See [G3 execution plan](G3_EXECUTION_PLAN_v1.0.md) and [G3 operational runbooks](operations/MYSQL_BACKUP_RESTORE.md).
 
 ## Project operating context
 
@@ -42,6 +42,12 @@
 
 - [Account, business, feature and prompt requirements](requirements/ACCOUNT_BUSINESS_FEATURE_PROMPT_REQUIREMENTS_v1.md)
 - [Account/business/feature/prompt SQL extension v4](architecture/G2_ACCOUNT_BUSINESS_FEATURE_PROMPT_EXTENSION_v4.sql) — schema extension draft; not yet a Laravel migration.
+
+## Operations and runbooks
+
+- [MySQL backup and restore](operations/MYSQL_BACKUP_RESTORE.md) — encrypted logical database backup, isolated restore procedure, verification and recovery limitations.
+- [Private file storage operations](operations/FILE_STORAGE_OPERATIONS.md)
+- [Queue operations](operations/QUEUE_OPERATIONS.md)
 
 ## Reviews
 
