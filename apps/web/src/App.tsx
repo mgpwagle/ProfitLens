@@ -492,8 +492,11 @@ export default function App() {
                   </form>
                   <p className="form-footnote">Price is recorded in the product base unit and workspace currency. Tax-inclusive and tax-exclusive observations are compared separately; no FX conversion is applied.</p>
                   {priceHistory && <div className="price-history">
-                    <div className="price-summary"><span>{priceHistory.summary.observation_count} observations</span><span>{priceHistory.summary.normalized_count} normalized</span></div>
+                    <div className="price-summary"><span>{priceHistory.summary.observation_count} observations</span><span>{priceHistory.summary.normalized_count} normalized</span><span>{priceHistory.summary.latest_comparable_supplier_count} latest comparable supplier prices</span></div>
                     {priceHistory.summary.lowest_by_tax_basis.map((item) => <div className="price-lowest" key={item.tax_basis}><strong>Lowest {item.tax_basis === 'TAX_INCLUSIVE' ? 'tax-inclusive' : 'tax-exclusive'}: {item.normalized_unit_price} {item.currency}</strong><span>{item.supplier_name} · {new Date(item.observed_at).toLocaleDateString()}</span></div>)}
+                    {priceHistory.summary.supplier_trends.map((item) => <div className="price-row" key={item.supplier_id + item.tax_basis}><div><strong>{item.supplier_name} · {item.tax_basis.replace('_', ' ')}</strong><span>Previous {item.previous_price} → latest {item.latest_price}</span></div><span>{item.direction} {item.change_percent}%</span></div>)}
+                    {priceHistory.summary.outlier_status === 'INSUFFICIENT_DATA' && <p className="form-footnote">Outlier screening needs at least five comparable suppliers in the same tax basis.</p>}
+                    {priceHistory.summary.outlier_flags.map((item) => <div className="price-lowest" key={item.supplier_id + item.tax_basis}><strong>Potential price outlier: {item.supplier_name}</strong><span>{item.normalized_unit_price} vs median {item.median_price} · {item.tax_basis.replace('_', ' ')}</span></div>)}
                     {priceHistory.prices.map((item) => <div className="price-row" key={item.id}><div><strong>{item.supplier_name}</strong><span>{item.quoted_price} {item.currency} / {item.unit_code} · {item.tax_inclusive ? 'tax incl.' : 'tax excl.'}</span></div><span>{item.normalized_unit_price === null ? 'Conversion needed' : item.normalized_unit_price + ' / base unit'}</span></div>)}
                   </div>}
                 </div>}
