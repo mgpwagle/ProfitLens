@@ -465,11 +465,27 @@ export default function App() {
                     <ul>{products.map((item) => <li key={item.id}><strong>{item.name}</strong><span>{item.sku ?? 'No SKU'} · {item.base_unit_code ?? ''}</span></li>)}</ul>
                   </form>
                 </div>
+                {products.length > 0 && <div className="party-columns">
+                  <form className="party-form" onSubmit={handleCreateConversion}>
+                    <h3>Confirm pack/unit conversion</h3>
+                    <label>From unit<select value={conversionFromUnitId} onChange={(event) => setConversionFromUnitId(event.target.value)}>{units.map((item) => <option key={item.id} value={item.id}>{item.unit_code} · {item.display_name}</option>)}</select></label>
+                    <label>To unit<select value={conversionToUnitId} onChange={(event) => setConversionToUnitId(event.target.value)}>{units.map((item) => <option key={item.id} value={item.id}>{item.unit_code} · {item.display_name}</option>)}</select></label>
+                    <label>How many target units in one source unit?<input required type="number" min="0.00000001" step="0.00000001" value={conversionFactor} onChange={(event) => setConversionFactor(event.target.value)} /></label>
+                    <button className="button-quiet" type="submit" disabled={busy || !conversionFactor.trim() || !conversionFromUnitId || !conversionToUnitId || conversionFromUnitId === conversionToUnitId}>Confirm conversion</button>
+                    <p className="form-footnote">Example: 1 case = 12 each. A confirmed conversion is audited and can be revoked before replacement.</p>
+                  </form>
+                  <div className="party-form">
+                    <h3>Product aliases</h3>
+                    <label>Alternate name from bills or supplier files<input value={aliasDraft} onChange={(event) => setAliasDraft(event.target.value)} maxLength={200} /></label>
+                    <button className="button-quiet" type="button" onClick={handleCreateAlias} disabled={busy || !aliasDraft.trim() || !selectedProductId}>Add alias to selected product</button>
+                  </div>
+                </div>}
                 {products.length > 0 && <div className="price-intelligence">
                   <div className="file-list-heading"><strong>Supplier price intelligence</strong><span>Manual confirmed observations</span></div>
                   <label>Product<select value={selectedProductId} onChange={(event) => handleSelectProduct(event.target.value)}>{products.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.sku ?? 'No SKU'}</option>)}</select></label>
                   <form className="price-entry" onSubmit={handleCreatePrice}>
                     <label>Supplier<select required value={priceSupplierId} onChange={(event) => setPriceSupplierId(event.target.value)}><option value="">Choose supplier</option>{suppliers.map((item) => <option key={item.id} value={item.id}>{item.display_name} · {item.code}</option>)}</select></label>
+                    <label>Quoted unit<select value={priceUnitId} onChange={(event) => setPriceUnitId(event.target.value)}>{units.map((item) => <option key={item.id} value={item.id}>{item.unit_code} · {item.display_name}</option>)}</select></label>
                     <label>Quoted price ({workspace?.base_currency ?? 'INR'})<input required type="number" min="0.0001" step="0.0001" value={quotedPrice} onChange={(event) => setQuotedPrice(event.target.value)} /></label>
                     <label className="checkbox-label"><input type="checkbox" checked={taxInclusive} onChange={(event) => setTaxInclusive(event.target.checked)} /> Tax inclusive</label>
                     <button className="button-quiet" type="submit" disabled={busy || !priceSupplierId || !quotedPrice.trim()}>Record price</button>
