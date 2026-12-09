@@ -83,6 +83,8 @@ export default function App() {
     setWorkspace(selected);
     setBusinesses([]);
     setBusiness(null);
+    setFiles([]);
+    setCsvPreview(null);
     const records = await getWorkspaceBusinesses();
     setBusinesses(records);
     setFiles(await getWorkspaceFiles());
