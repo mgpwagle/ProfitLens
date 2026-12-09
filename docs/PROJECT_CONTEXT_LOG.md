@@ -440,3 +440,10 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - API workflow #214 (`48364368834`) failed at PHPStan before feature tests. The reported parse errors were caused by an incorrectly escaped `InvalidArgumentException` namespace in `InboxProcessor.php`.
 - Code review found a second defect in both async workspace guards: the null check was negated incorrectly, which would reject valid active workspaces. Corrected both guards to reject only when the active workspace lookup returns null, and corrected the exception namespace syntax.
 - Fix commits pushed directly to main: `79226f55` (OutboxService) and `215eb687` (InboxProcessor). Existing positive-path outbox/inbox tests exercise active workspace processing; suspended-workspace tests cover rejection. Awaiting fresh CI on the final fix commit. No TENANT-02 pass is claimed yet.
+
+
+## 9 December 2026 — TENANT-02 route-policy test repair and file-delete isolation
+
+- API run #218 (`48365204161`) reached PHPStan successfully but failed the PHP syntax sweep on `WorkspaceRoutePolicyCoverageTest.php`. The prior edit had literal escaped newline sequences and missing middleware imports. Rebuilt the test file with proper line breaks and imports in commit `cace84ece0644e579a41f8cf3a0c49f64499bba1`.
+- Added a negative cross-tenant deletion test in `WorkspaceFileAuthorizationTest.php`: a second workspace's authenticated user receives 404 when attempting to delete the first workspace's file; the test verifies file metadata remains AVAILABLE and the stored object still exists. Commit `3e101d000a39e45ac678567f88be771a4b1365ef`.
+- The earlier active-workspace guard and exception namespace fixes remain in commits `79226f55` and `215eb687`. Fresh CI must run on the final route-test repair commit before any pass is claimed. TENANT-02 remains IN PROGRESS.
