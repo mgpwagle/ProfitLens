@@ -67,6 +67,8 @@ export default function App() {
   const [conversionFactor, setConversionFactor] = useState('');
   const [priceSupplierId, setPriceSupplierId] = useState('');
   const [quotedPrice, setQuotedPrice] = useState('');
+  const [priceSourceFileId, setPriceSourceFileId] = useState('');
+  const [priceSourceRowNumber, setPriceSourceRowNumber] = useState('');
   const [taxInclusive, setTaxInclusive] = useState(true);
   const [supplierCode, setSupplierCode] = useState('');
   const [supplierName, setSupplierName] = useState('');
@@ -290,8 +292,11 @@ export default function App() {
         currency: workspace?.base_currency ?? 'INR',
         tax_inclusive: taxInclusive,
         observed_at: new Date().toISOString(),
+        ...(priceSourceFileId ? { source_file_id: priceSourceFileId, source_row_number: Number(priceSourceRowNumber) } : {}),
       });
       setQuotedPrice('');
+      setPriceSourceFileId('');
+      setPriceSourceRowNumber('');
       setPriceHistory(await getSupplierPriceHistory(business.id, selectedProductId));
       setNotice('Supplier price observation recorded and included in the comparison.');
     });
