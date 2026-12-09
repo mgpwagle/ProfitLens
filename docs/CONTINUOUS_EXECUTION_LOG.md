@@ -157,3 +157,17 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - Product aliases linked to supplier scope, confirmed unit conversion factors, supplier/customer master, purchase/receipt/return, sales/fulfilment/return, inventory movement ledger and weighted-average cost.
 - No product/purchase/sales/inventory ledger postings are implemented by this slice.
 
+
+### 2026-12-09 — Catalogue extension: supplier/customer masters and confirmed unit conversions
+- Added business-scoped supplier and customer master tables and APIs. The initial records contain code and display name only; contact email/phone are intentionally not collected in this first slice.
+- Supplier/customer creation normalizes codes, serializes writes under active workspace/business locks, checks duplicate codes transactionally and emits audit events.
+- List responses normalize code field names and expose only active business-scoped records.
+- Added product unit conversion history with explicit owner confirmation: one `from_unit` equals a positive decimal factor of `to_unit`; both units must belong to the workspace and share the same measurement dimension. Conversion factor is accepted as a decimal string (up to 8 decimal places) to avoid float precision loss.
+- Conversion replacement is audited: confirmed conversions cannot be overwritten; owner must revoke the existing conversion and add a replacement. Revoked records remain in history.
+- Added tests for supplier/customer creation/listing, duplicate code rejection, cross-workspace business isolation, data minimization, conversion dimension checks, duplicate prevention, revoke/replacement and audit records.
+- Added web and Android supplier/customer master setup forms and API clients; client regression tests cover list/create operations.
+- **CI evidence:** API candidate commit `e7ee3557` passed the complete G3 API workflow, including PHP/static checks, feature tests, MySQL migrations/integration, API image build, Docker Compose startup/readiness and corrected actual-response CORS check. This candidate predates supplier/customer/unit-conversion extensions. Latest API workflow for the extensions is pending.
+- **Android CI:** web job passed; Flutter analyze and widget tests passed on the latest client candidate. Android APK build failed during Gradle dependency download because Maven Central returned HTTP 429 (rate limit); not a source compilation error. Retry after rate-limit cooldown is required. The file-picker/secure-storage dependency conflict was resolved by upgrading file_picker to 12.3.0 and flutter_secure_storage to 11.2.0.
+- Current extension status: implementation + tests added; latest API/client CI pending. Do not mark catalogue task DONE until current workflows pass.
+- Owner input still needed later: approve canonical unit vocabulary, whether supplier/customer contact fields are needed, and any sector-specific supplier/customer identifiers. Safe interim: manually maintained code/name only, no personal contact data.
+
