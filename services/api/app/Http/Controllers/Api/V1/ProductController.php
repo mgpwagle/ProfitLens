@@ -22,6 +22,9 @@ class ProductController extends Controller
             404
         );
 
+        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)
+            ->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
+
         $products = DB::table('products')
             ->join('units', function ($join): void {
                 $join->on('units.id', '=', 'products.base_unit_id')
@@ -123,6 +126,7 @@ class ProductController extends Controller
             404
         );
 
+        $request->merge(['alias' => trim((string) $request->input('alias'))]);
         $data = $request->validate(['alias' => ['required', 'string', 'min:1', 'max:200']]);
         $alias = trim($data['alias']);
         $normalizedAlias = mb_strtolower(preg_replace('/\s+/u', ' ', $alias) ?? $alias);
