@@ -84,6 +84,16 @@ export type Workspace = { workspace_id: string; name: string; base_currency: str
 export type Business = { id: string; business_code: string; legal_name: string; timezone_name: string; status: string };
 export type UploadedWorkspaceFile = { id: string; business_id: string | null; file_name: string; mime_type: string; file_size_bytes: number; sha256: string; created_at: string };
 export type WorkspaceFile = UploadedWorkspaceFile & { status: string };
+export type CsvPreview = {
+  file_id: string;
+  file_name: string;
+  columns: string[];
+  rows: Array<{ row_number: number; values: Record<string, string | null>; validation_state: string; errors: string[] }>;
+  preview_row_count: number;
+  has_more: boolean;
+  preview_only: true;
+  posting_enabled: false;
+};
 
 export async function register(input: { email: string; display_name: string; password: string }): Promise<UserProfile> {
   const result = await apiRequest<ApiEnvelope<{ user: UserProfile }>>('/auth/register', { method: 'POST', body: input });
@@ -181,6 +191,14 @@ export async function uploadWorkspaceFile(file: File, businessId?: string): Prom
 
 export async function getWorkspaceFiles(): Promise<WorkspaceFile[]> {
   const result = await apiRequest<ApiEnvelope<WorkspaceFile[]>>('/workspace/files', { workspace: true });
+  return result.data;
+}
+
+export async function previewWorkspaceCsv(fileId: string): Promise<CsvPreview> {
+  const result = await apiRequest<ApiEnvelope<CsvPreview>>(
+    `/workspace/files/${encodeURIComponent(fileId)}/csv-preview`,
+    { workspace: true },
+  );
   return result.data;
 }
 
