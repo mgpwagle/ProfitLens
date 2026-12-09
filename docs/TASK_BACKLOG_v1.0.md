@@ -1045,3 +1045,11 @@ These tasks are separate from the P1 local owner smoke test. P1 remains IN PROGR
 
 
 **TENANT-02 follow-up — 9 December 2026:** Workflow #218 (`48365204161`) passed PHPStan but failed the repository PHP syntax sweep because the earlier route-policy test edit contained literal escaped newline text and omitted middleware imports. Rebuilt `WorkspaceRoutePolicyCoverageTest.php` with valid PHP and explicit imports (commit `cace84ec`). Also added a cross-workspace file deletion regression test proving another tenant cannot mark a file for deletion or remove its stored object (commit `3e101d00`). A new final-code CI run is required; TENANT-02 remains IN PROGRESS.
+
+
+### TENANT-02 CI verification — 9 December 2026
+
+- Final corrected-code API workflow #220 (`48365561401`, commit `cace84ec`) completed SUCCESS. This run includes PHP/static checks, formatting, feature tests, MySQL migration smoke, MySQL feature/transactional integration tests, API container build, and Docker Compose API readiness validation.
+- This closes the earlier syntax/namespace/guard defects for the tested code and validates the route-policy coverage test plus cross-workspace file-delete regression test in CI.
+- TENANT-02 remains IN PROGRESS pending final scope review and additional tests for any implemented async/resource paths. Cache, export and analytics resource APIs are not present; their tenant-scoped policy/key/query requirements remain release gates before those features are exposed. Do not claim coverage for absent endpoints.
+- P1 owner-local Docker/web/MySQL smoke testing remains deferred. AUTH-02 web/Android session lifecycle integration and replay/concurrency coverage remain separately open. No production-readiness claim is made.
