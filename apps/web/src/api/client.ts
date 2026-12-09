@@ -84,6 +84,7 @@ export type Workspace = { workspace_id: string; name: string; base_currency: str
 export type Business = { id: string; business_code: string; legal_name: string; timezone_name: string; status: string };
 export type UploadedWorkspaceFile = { id: string; business_id: string | null; file_name: string; mime_type: string; file_size_bytes: number; sha256: string; created_at: string };
 export type WorkspaceFile = UploadedWorkspaceFile & { status: string };
+export type BusinessParty = { id: string; code: string; display_name: string; status: string };
 export type CsvPreview = {
   file_id: string;
   file_name: string;
@@ -191,6 +192,38 @@ export async function uploadWorkspaceFile(file: File, businessId?: string): Prom
 
 export async function getWorkspaceFiles(): Promise<WorkspaceFile[]> {
   const result = await apiRequest<ApiEnvelope<WorkspaceFile[]>>('/workspace/files', { workspace: true });
+  return result.data;
+}
+
+export async function getSuppliers(businessId: string): Promise<BusinessParty[]> {
+  const result = await apiRequest<ApiEnvelope<BusinessParty[]>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/suppliers`,
+    { workspace: true },
+  );
+  return result.data;
+}
+
+export async function createSupplier(businessId: string, input: { code: string; display_name: string }): Promise<BusinessParty> {
+  const result = await apiRequest<ApiEnvelope<BusinessParty>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/suppliers`,
+    { method: 'POST', body: input, workspace: true },
+  );
+  return result.data;
+}
+
+export async function getCustomers(businessId: string): Promise<BusinessParty[]> {
+  const result = await apiRequest<ApiEnvelope<BusinessParty[]>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/customers`,
+    { workspace: true },
+  );
+  return result.data;
+}
+
+export async function createCustomer(businessId: string, input: { code: string; display_name: string }): Promise<BusinessParty> {
+  const result = await apiRequest<ApiEnvelope<BusinessParty>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/customers`,
+    { method: 'POST', body: input, workspace: true },
+  );
   return result.data;
 }
 
