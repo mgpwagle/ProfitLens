@@ -349,6 +349,14 @@ class ProfitLensApiClient {
     return response['data'] as List<dynamic>;
   }
 
+  Future<Map<String, dynamic>> csvPreview(String fileId) async {
+    final response = await _request(
+      '/workspace/files/${Uri.encodeComponent(fileId)}/csv-preview',
+      workspace: true,
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> featureAccess(String featureKey) async {
     final response = await _request(
       '/workspace/features/${Uri.encodeComponent(featureKey)}',
