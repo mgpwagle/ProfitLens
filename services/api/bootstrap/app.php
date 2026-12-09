@@ -40,6 +40,20 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->report(function (\Throwable $exception): ?bool {
+            if (! app()->environment('production')) {
+                return null;
+            }
+
+            Log::error('api.exception.reported', [
+                'exception_class' => $exception::class,
+            ]);
+
+            // Prevent Laravel's default reporter from emitting exception messages or traces
+            // that may contain customer data, credentials or uploaded document content.
+            return false;
+        });
+
         $exceptions->respond(function ($response) {
             $correlationId = request()->attributes->get('correlation_id');
             if (is_string($correlationId)) {
