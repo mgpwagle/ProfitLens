@@ -53,7 +53,7 @@ jobs:
         run: |
           bash -n scripts/backup-mysql.sh scripts/restore-mysql.sh
           sudo apt-get update
-          sudo apt-get install --yes shellcheck
+          sudo apt-get install --yes shellcheck age
           shellcheck scripts/backup-mysql.sh scripts/restore-mysql.sh
       - uses: shivammathur/setup-php@v2
         with:
@@ -118,6 +118,24 @@ jobs:
           curl --silent --show-error --output /dev/null --dump-header /tmp/profitlens-cors-headers.txt -X OPTIONS http://127.0.0.1:8000/api/v1/auth/login -H 'Origin: http://localhost:5173' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type'
           grep -qi 'access-control-allow-origin: http://localhost:5173' /tmp/profitlens-cors-headers.txt
           docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml ps
+      - name: Exercise encrypted MySQL backup and isolated restore
+        working-directory: .
+        run: |
+          set -euo pipefail
+          age-keygen -o /tmp/profitlens-ci-age-identity 2>/tmp/profitlens-age-keygen.log
+          export AGE_RECIPIENT="$(age-keygen -y /tmp/profitlens-ci-age-identity)"
+          export AGE_IDENTITY=/tmp/profitlens-ci-age-identity
+          export BACKUP_DIR=/tmp/profitlens-ci-backups
+          export TARGET_DATABASE=profitlens_restore_drill
+          docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml exec -T mysql sh -ec 'mysql --user=root --password="$MYSQL_ROOT_PASSWORD" profitlens -e "CREATE TABLE backup_roundtrip_probe (id INT PRIMARY KEY, marker VARCHAR(64)); INSERT INTO backup_roundtrip_probe VALUES (1, '''backup-restore-ok''');"'
+          bash scripts/backup-mysql.sh
+          archive="$(find "$BACKUP_DIR" -maxdepth 1 -name '*.sql.gz.age' -print -quit)"
+          test -n "$archive"
+          bash scripts/restore-mysql.sh "$archive" --confirm
+          actual="$(docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml exec -T mysql sh -ec 'mysql --batch --skip-column-names --user=root --password="$MYSQL_ROOT_PASSWORD" profitlens_restore_drill -e "SELECT marker FROM backup_roundtrip_probe WHERE id=1"')"
+          test "$actual" = "backup-restore-ok"
+          sha256sum --check "$archive.sha256"
+          rm -rf "$BACKUP_DIR" /tmp/profitlens-ci-age-identity /tmp/profitlens-age-keygen.log
       - name: Diagnose Docker Compose startup failures
         if: failure()
         working-directory: .
