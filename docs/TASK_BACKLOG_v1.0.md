@@ -1039,3 +1039,6 @@ These tasks are separate from the P1 local owner smoke test. P1 remains IN PROGR
 
 
 **TENANT-02 execution note — 9 December 2026 (latest):** Added row-locking reads for active workspace context inside producer/inbox transactions to reduce suspension-vs-processing race windows. The final code commits are `f2f31f0b61045d06732f9d26c459ab2c258ae04b` (outbox) and `5482d89e3841671390c9e5c16c9f95cdd51ed176` (inbox). API run #207 (`48364106411`) was still executing feature tests; final code run #214 (`48364368834`) was queued. Intermediate runs were superseded while commits were being pushed. Do not treat TENANT-02 as CI-passed until the final run completes.
+
+
+**TENANT-02 correction — 9 December 2026:** Final run #214 (`48364368834`) failed PHPStan parsing in `InboxProcessor.php` (incorrectly escaped `InvalidArgumentException` namespace); review also found the active-workspace guard condition had an incorrect negation. Corrected the active-workspace null checks and exception namespace in `OutboxService.php` and `InboxProcessor.php`. Fix commits: `79226f55` and `215eb687`. A new API CI run is expected from the final fix commit; TENANT-02 remains IN PROGRESS pending green CI and remaining scope review.
