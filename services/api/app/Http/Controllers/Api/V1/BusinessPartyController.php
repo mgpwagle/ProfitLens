@@ -23,7 +23,7 @@ class BusinessPartyController extends Controller
             ->where('status', 'ACTIVE')
             ->orderBy('display_name')
             ->limit(500)
-            ->get(['id', 'supplier_code', 'display_name', 'status'])]);
+            ->get(['id', 'display_name', 'status', DB::raw('supplier_code as code')])]);
     }
 
     public function storeSupplier(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
@@ -42,7 +42,7 @@ class BusinessPartyController extends Controller
             ->where('status', 'ACTIVE')
             ->orderBy('display_name')
             ->limit(500)
-            ->get(['id', 'customer_code', 'display_name', 'status'])]);
+            ->get(['id', 'display_name', 'status', DB::raw('customer_code as code')])]);
     }
 
     public function storeCustomer(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
