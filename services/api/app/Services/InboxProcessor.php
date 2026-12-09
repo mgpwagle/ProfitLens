@@ -20,10 +20,6 @@ class InboxProcessor
             }
         }
 
-        if (! DB::table('workspaces')->where('id', $event['workspace_id'])->where('status', 'ACTIVE')->exists()) {
-            throw new \\InvalidArgumentException('Inbox events require an active workspace context.');
-        }
-
         if ($consumerName === '') {
             throw new \InvalidArgumentException('Inbox consumer name is required.');
         }
@@ -40,6 +36,9 @@ class InboxProcessor
 
         try {
             return DB::transaction(function () use ($consumerName, $event, $effect, $cursorKey): bool {
+                if (! DB::table('workspaces')->where('id', $event['workspace_id'])->where('status', 'ACTIVE')->lockForUpdate()->exists()) {
+                    throw new \\InvalidArgumentException('Inbox events require an active workspace context.');
+                }
                 DB::table('inbox_cursors')->insertOrIgnore($cursorKey + [
                     'last_sequence' => 0,
                     'updated_at' => now(),
@@ -119,6 +118,9 @@ class InboxProcessor
 
                 return true;
             });
+        } catch (\\InvalidArgumentException $exception) {
+            // Invalid or suspended tenant context is a hard rejection, not a retryable consumer failure.
+            throw $exception;
         } catch (Throwable $exception) {
             // Persist only a sanitized class/code after the failed effect transaction rolls back.
             $previous = DB::table('inbox_events')->where('consumer_name', $consumerName)->where('event_id', $event['event_id'])->first();
