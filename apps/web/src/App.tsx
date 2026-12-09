@@ -8,6 +8,8 @@ import {
   createCustomer,
   createWorkspaceUnit,
   createBusinessProduct,
+  createProductAlias,
+  createProductUnitConversion,
   createSupplierPriceObservation,
   getWorkspaceUnits,
   getBusinessProducts,
@@ -58,6 +60,11 @@ export default function App() {
   const [productSku, setProductSku] = useState('');
   const [productName, setProductName] = useState('');
   const [productUnitId, setProductUnitId] = useState('');
+  const [priceUnitId, setPriceUnitId] = useState('');
+  const [aliasDraft, setAliasDraft] = useState('');
+  const [conversionFromUnitId, setConversionFromUnitId] = useState('');
+  const [conversionToUnitId, setConversionToUnitId] = useState('');
+  const [conversionFactor, setConversionFactor] = useState('');
   const [priceSupplierId, setPriceSupplierId] = useState('');
   const [quotedPrice, setQuotedPrice] = useState('');
   const [taxInclusive, setTaxInclusive] = useState(true);
@@ -112,6 +119,9 @@ export default function App() {
     setUnits(unitRows);
     setProducts(productRows);
     setProductUnitId(unitRows[0]?.id ?? '');
+    setPriceUnitId(productRows[0]?.base_unit_id ?? unitRows[0]?.id ?? '');
+    setConversionFromUnitId(unitRows[0]?.id ?? '');
+    setConversionToUnitId(productRows[0]?.base_unit_id ?? unitRows[0]?.id ?? '');
     setSelectedProductId(productRows[0]?.id ?? '');
     setPriceSupplierId(availableSuppliers[0]?.id ?? '');
     if (productRows[0]) {
@@ -233,19 +243,46 @@ export default function App() {
     if (!business) return;
     void runAction(async () => {
       setSelectedProductId(productId);
+      const product = products.find((item) => item.id === productId);
+      setPriceUnitId(product?.base_unit_id ?? '');
+      setConversionToUnitId(product?.base_unit_id ?? '');
       setPriceHistory(null);
       setPriceHistory(await getSupplierPriceHistory(business.id, productId));
+    });
+  };
+
+  const handleCreateAlias = () => {
+    if (!business || !selectedProductId || !aliasDraft.trim()) return;
+    void runAction(async () => {
+      await createProductAlias(business.id, selectedProductId, aliasDraft);
+      setAliasDraft('');
+      setNotice('Product alias saved for this business.');
+    });
+  };
+
+  const handleCreateConversion = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!business || !selectedProductId || !conversionFromUnitId || !conversionToUnitId) return;
+    void runAction(async () => {
+      await createProductUnitConversion(business.id, selectedProductId, {
+        from_unit_id: conversionFromUnitId,
+        to_unit_id: conversionToUnitId,
+        conversion_factor: conversionFactor,
+      });
+      setConversionFactor('');
+      setNotice('Unit conversion confirmed and saved. One selected source unit equals the factor of target units.');
+      setPriceHistory(await getSupplierPriceHistory(business.id, selectedProductId));
     });
   };
 
   const handleCreatePrice = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const selectedProduct = products.find((item) => item.id === selectedProductId);
-    if (!business || !selectedProduct || !priceSupplierId) return;
+    if (!business || !selectedProduct || !priceSupplierId || !priceUnitId) return;
     void runAction(async () => {
       await createSupplierPriceObservation(business.id, selectedProductId, {
         supplier_id: priceSupplierId,
-        unit_id: selectedProduct.base_unit_id,
+        unit_id: priceUnitId,
         quoted_price: quotedPrice,
         currency: workspace?.base_currency ?? 'INR',
         tax_inclusive: taxInclusive,
