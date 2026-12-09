@@ -62,3 +62,17 @@ G2_MYSQL_SCHEMA_CONTRACT_v1.sql is the companion relational contract for the cor
 
 ## G2 schema v3 additions
 The consolidated MySQL draft now includes customers and aliases, expenses/categories, supplier returns/lines, subscriptions/items, entitlements, usage events, user sessions, refresh-token families, MFA secrets/recovery codes, password reset/email change requests, document review revisions/extraction fields, credit-note allocations, chargebacks, opening stock lines, inventory projection state, in-transit inventory and transfer disposition rows. These tables are design DDL in the canonical file; the MySQL CI workflow is the execution gate. Service-level aggregate invariants still require Laravel integration/concurrency tests.
+
+
+## Implemented catalogue and supplier-price slice (9 December 2026)
+The following API-backed tables now exist in migration `2026_12_09_000010_create_catalogue_core_tables.php`:
+- `units`: workspace-scoped measurement codes and dimensions.
+- `products`: business-scoped product identity, optional SKU and base unit.
+- `product_aliases`: manually confirmed business-scoped alternate bill/supplier names.
+- `product_unit_conversions`: explicitly confirmed source-to-target factors, with audited revocation/replacement history.
+- `suppliers` and `customers`: business-scoped code/name masters only; contact PII is intentionally not collected in this slice.
+- `supplier_product_prices`: immutable manual price observations with currency, tax basis, source unit, confirmer and idempotency fingerprint.
+
+Composite foreign keys constrain products, aliases, conversions, suppliers, customers and price observations to the same workspace/business. Unit conversions require equal measurement dimensions. A conversion factor means **one source unit equals the stated number of target units**. Supplier-price normalization to product base unit occurs only when a matching confirmed conversion exists. Tax-inclusive and tax-exclusive observations are compared separately; currency must equal workspace base currency and no FX conversion is applied.
+
+This slice does **not** yet implement purchase invoices, goods receipts, returns, sales fulfilment, inventory movements, stock balances, source-invoice linkage, freight/discount/tax calculation policy or complete F2 analytics. The migration is the implementation source of truth; this logical model remains a living design reference.
