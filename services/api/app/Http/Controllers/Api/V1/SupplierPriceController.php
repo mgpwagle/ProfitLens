@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -110,11 +111,12 @@ class SupplierPriceController extends Controller
             'quoted_price' => ['required', 'string', 'numeric', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,4})?$/', 'gt:0'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'tax_inclusive' => ['required', 'boolean'],
-            'observed_at' => ['required', 'date'],
+            'observed_at' => ['required', 'date', 'before_or_equal:now'],
         ]);
 
         $priceId = (string) Str::uuid();
-        DB::transaction(function () use ($workspaceId, $businessId, $productId, $priceId, $data, $request, $audit): void {
+        $observedAt = Carbon::parse($data['observed_at'])->utc()->format('Y-m-d H:i:s.u');
+        DB::transaction(function () use ($workspaceId, $businessId, $productId, $priceId, $observedAt, $data, $request, $audit): void {
             $workspace = DB::table('workspaces')->where('id', $workspaceId)
                 ->where('status', 'ACTIVE')->lockForUpdate()->first();
             abort_unless($workspace !== null, 403, 'Workspace access denied.');
@@ -148,7 +150,7 @@ class SupplierPriceController extends Controller
                 'quoted_price' => $data['quoted_price'],
                 'currency' => $data['currency'],
                 'tax_inclusive' => (bool) $data['tax_inclusive'],
-                'observed_at' => $data['observed_at'],
+                'observed_at' => $observedAt,
                 'source_type' => 'MANUAL',
                 'status' => 'CONFIRMED',
                 'confirmed_by_user_id' => $request->user()->id,
