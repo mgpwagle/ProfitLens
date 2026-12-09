@@ -272,6 +272,59 @@ class CatalogueCoreTest extends TestCase
         $this->assertDatabaseHas('audit_events', ['workspace_id' => $workspaceA, 'event_type' => 'SUPPLIER_PRICE_OBSERVED']);
     }
 
+    public function test_supplier_price_observation_keeps_business_scoped_csv_row_provenance(): void
+    {
+        [$token, $workspaceId] = $this->createWorkspace('price-source@example.com');
+        $headers = ['X-Workspace-ID' => $workspaceId];
+        $userId = (string) DB::table('users')->where('email', 'price-source@example.com')->value('id');
+        $businessId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses', [
+            'business_code' => 'MAIN', 'legal_name' => 'Main Store', 'timezone_name' => 'Asia/Kolkata',
+        ])->assertCreated()->json('data.id');
+        $unitId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/units', [
+            'unit_code' => 'EA', 'display_name' => 'Each', 'dimension_key' => 'COUNT',
+        ])->assertCreated()->json('data.id');
+        $productId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products', [
+            'sku' => 'SOURCE-1', 'name' => 'Sourced Product', 'base_unit_id' => $unitId,
+        ])->assertCreated()->json('data.id');
+        $supplierId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/suppliers', [
+            'code' => 'SUP-1', 'display_name' => 'Source Supplier',
+        ])->assertCreated()->json('data.id');
+
+        $sourceFileId = (string) \Illuminate\Support\Str::uuid();
+        DB::table('workspace_files')->insert([
+            'id' => $sourceFileId,
+            'workspace_id' => $workspaceId,
+            'business_id' => $businessId,
+            'created_by_user_id' => $userId,
+            'original_name' => 'supplier-invoice.csv',
+            'storage_disk' => 'private',
+            'storage_path' => 'test/'.$sourceFileId.'.csv',
+            'mime_type' => 'text/csv',
+            'file_size_bytes' => 128,
+            'sha256' => hash('sha256', 'supplier-invoice-csv'),
+            'status' => 'AVAILABLE',
+            'created_at' => now(),
+        ]);
+
+        $pricePath = '/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/supplier-prices';
+        $this->withToken($token)->withHeaders($headers)->postJson($pricePath, [
+            'supplier_id' => $supplierId, 'unit_id' => $unitId, 'quoted_price' => '25.50',
+            'currency' => 'INR', 'tax_inclusive' => true, 'observed_at' => '2026-12-08 10:00:00',
+            'source_file_id' => $sourceFileId, 'source_row_number' => 7,
+        ])->assertCreated();
+
+        $history = $this->withToken($token)->withHeaders($headers)->getJson($pricePath)->assertOk();
+        $this->assertSame($sourceFileId, $history->json('data.prices.0.source_file_id'));
+        $this->assertSame(7, $history->json('data.prices.0.source_row_number'));
+        $this->assertSame('supplier-invoice.csv', $history->json('data.prices.0.source_file_name'));
+
+        $this->withToken($token)->withHeaders($headers)->postJson($pricePath, [
+            'supplier_id' => $supplierId, 'unit_id' => $unitId, 'quoted_price' => '26.00',
+            'currency' => 'INR', 'tax_inclusive' => true, 'observed_at' => '2026-12-08 11:00:00',
+            'source_file_id' => $sourceFileId,
+        ])->assertUnprocessable();
+    }
+
     private function createWorkspace(string $email): array
     {
         $this->postJson('/api/v1/auth/register', [
