@@ -276,6 +276,14 @@ class WorkspaceFileController extends Controller
             return response()->json(['error' => ['code' => 'FILE_NOT_FOUND', 'message' => 'The requested file was not found.']], 404);
         }
 
+        if (DB::table('supplier_product_prices')->where('workspace_id', $workspaceId)
+            ->where('source_file_id', $fileId)->exists()) {
+            return response()->json(['error' => [
+                'code' => 'FILE_REFERENCED',
+                'message' => 'This source file is linked to supplier price evidence and cannot be deleted while the record is retained.',
+            ]], 409);
+        }
+
         DB::transaction(function () use ($record, $workspaceId, $request, $audit): void {
             DB::table('workspace_files')->where('id', $record->id)->where('workspace_id', $workspaceId)
                 ->whereNull('deleted_at')->update([
