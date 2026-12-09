@@ -183,3 +183,14 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - Latest combined API and client CI are running. Prior client candidate web build exposed two TypeScript issues; both were corrected and a new workflow was started. The previous Android APK build was blocked by Maven Central HTTP 429; retry is pending.
 - Not yet complete: supplier invoice linkage, quantity/pack history, freight/discount/tax treatment policy, trend/outlier detection, feature entitlement enforcement and independent acceptance review.
 
+
+### 2026-12-09 — F2 trend, outlier and source-evidence extension
+- Supplier price comparison now ranks the **latest observation per supplier and tax basis**, rather than selecting the lowest historical observation. Historical observations remain visible.
+- Added per-supplier previous/latest normalized price and percentage direction (UP/DOWN/UNCHANGED).
+- Added robust outlier screening using median absolute deviation (3× MAD), evaluated separately by tax basis and only when at least five comparable suppliers exist in that basis. Otherwise API explicitly returns `INSUFFICIENT_DATA`.
+- Supplier price observations may optionally reference an AVAILABLE CSV source file and row number. The API validates workspace, business, file state, CSV type and row number; file identity and row are included in the idempotency fingerprint and audit metadata.
+- Added composite workspace/file foreign key and file deletion guard: a CSV source file referenced by retained supplier price evidence cannot be deleted. History returns file name and source row, never storage paths.
+- Web and Android supplier-price screens now support selecting a CSV source and row and show trend/outlier evidence. These are user-entered/confirmed observations; CSV values are not yet automatically extracted into prices.
+- Regression tests added for source row provenance, cross-business file rejection, source-file retention, latest supplier ranking, trend calculation, tax-basis separation and outlier data sufficiency.
+- Current implementation remains IN PROGRESS pending latest API/client CI. F2 acceptance still requires source invoice line extraction, quantity and pack-size history, discounts/freight/landed-cost basis, review notes/status and full BRD evidence drill-down.
+
