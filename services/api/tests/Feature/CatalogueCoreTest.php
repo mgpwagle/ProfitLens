@@ -225,10 +225,15 @@ class CatalogueCoreTest extends TestCase
         ])->assertCreated();
 
         $basePath = '/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/supplier-prices';
-        $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
+        $firstObservation = $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
             'supplier_id' => $supplierA, 'unit_id' => $caseId, 'quoted_price' => '120.0000',
             'currency' => 'INR', 'tax_inclusive' => true, 'observed_at' => '2026-12-08 10:00:00',
         ])->assertCreated();
+        $duplicateObservation = $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
+            'supplier_id' => $supplierA, 'unit_id' => $caseId, 'quoted_price' => '120',
+            'currency' => 'INR', 'tax_inclusive' => true, 'observed_at' => '2026-12-08 10:00:00',
+        ])->assertOk();
+        $this->assertSame($firstObservation->json('data.id'), $duplicateObservation->json('data.id'));
         $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
             'supplier_id' => $supplierB, 'unit_id' => $eachId, 'quoted_price' => '11.0000',
             'currency' => 'INR', 'tax_inclusive' => true, 'observed_at' => '2026-12-08 11:00:00',
