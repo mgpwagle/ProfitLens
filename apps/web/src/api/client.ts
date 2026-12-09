@@ -85,6 +85,10 @@ export type Business = { id: string; business_code: string; legal_name: string; 
 export type UploadedWorkspaceFile = { id: string; business_id: string | null; file_name: string; mime_type: string; file_size_bytes: number; sha256: string; created_at: string };
 export type WorkspaceFile = UploadedWorkspaceFile & { status: string };
 export type BusinessParty = { id: string; code: string; display_name: string; status: string };
+export type Unit = { id: string; unit_code: string; display_name: string; dimension_key: string };
+export type Product = { id: string; sku: string | null; name: string; normalized_name: string; status: string; base_unit_id: string; base_unit_code?: string };
+export type SupplierPrice = { id: string; supplier_id: string; supplier_code: string; supplier_name: string; unit_id: string; unit_code: string; quoted_price: string; currency: string; tax_inclusive: boolean; observed_at: string; normalized_unit_price: string | number | null; normalization_state: string };
+export type SupplierPriceHistory = { product_id: string; prices: SupplierPrice[]; summary: { observation_count: number; normalized_count: number; unit_conversion_required_count: number; lowest_by_tax_basis: Array<{ supplier_id: string; supplier_name: string; normalized_unit_price: string | number; currency: string; tax_basis: string; observed_at: string }>; currency_basis: string | null; fx_conversion_applied: false; tax_inclusive_and_exclusive_compared_separately: true } };
 export type CsvPreview = {
   file_id: string;
   file_name: string;
@@ -231,6 +235,69 @@ export async function previewWorkspaceCsv(fileId: string): Promise<CsvPreview> {
   const result = await apiRequest<ApiEnvelope<CsvPreview>>(
     `/workspace/files/${encodeURIComponent(fileId)}/csv-preview`,
     { workspace: true },
+  );
+  return result.data;
+}
+
+
+export async function getWorkspaceUnits(): Promise<Unit[]> {
+  const result = await apiRequest<ApiEnvelope<Unit[]>>('/workspace/units', { workspace: true });
+  return result.data;
+}
+
+export async function createWorkspaceUnit(input: { unit_code: string; display_name: string; dimension_key: string }): Promise<Unit> {
+  const result = await apiRequest<ApiEnvelope<Unit>>('/workspace/units', { method: 'POST', body: input, workspace: true });
+  return result.data;
+}
+
+export async function getBusinessProducts(businessId: string): Promise<Product[]> {
+  const result = await apiRequest<ApiEnvelope<Product[]>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/products`,
+    { workspace: true },
+  );
+  return result.data;
+}
+
+export async function createBusinessProduct(businessId: string, input: { sku?: string; name: string; base_unit_id: string }): Promise<Product> {
+  const result = await apiRequest<ApiEnvelope<Product>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/products`,
+    { method: 'POST', body: input, workspace: true },
+  );
+  return result.data;
+}
+
+export async function createProductAlias(businessId: string, productId: string, alias: string): Promise<{ id: string; product_id: string; alias: string; normalized_alias: string }> {
+  const result = await apiRequest<ApiEnvelope<{ id: string; product_id: string; alias: string; normalized_alias: string }>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/products/${encodeURIComponent(productId)}/aliases`,
+    { method: 'POST', body: { alias }, workspace: true },
+  );
+  return result.data;
+}
+
+export async function createProductUnitConversion(businessId: string, productId: string, input: { from_unit_id: string; to_unit_id: string; conversion_factor: string }): Promise<{ id: string; status: string }> {
+  const result = await apiRequest<ApiEnvelope<{ id: string; status: string }>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/products/${encodeURIComponent(productId)}/unit-conversions`,
+    { method: 'POST', body: input, workspace: true },
+  );
+  return result.data;
+}
+
+export async function getSupplierPriceHistory(businessId: string, productId: string): Promise<SupplierPriceHistory> {
+  const result = await apiRequest<ApiEnvelope<SupplierPriceHistory>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/products/${encodeURIComponent(productId)}/supplier-prices`,
+    { workspace: true },
+  );
+  return result.data;
+}
+
+export async function createSupplierPriceObservation(
+  businessId: string,
+  productId: string,
+  input: { supplier_id: string; unit_id: string; quoted_price: string; currency: string; tax_inclusive: boolean; observed_at: string },
+): Promise<{ id: string; status: string }> {
+  const result = await apiRequest<ApiEnvelope<{ id: string; status: string }>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/products/${encodeURIComponent(productId)}/supplier-prices`,
+    { method: 'POST', body: input, workspace: true },
   );
   return result.data;
 }
