@@ -29,6 +29,19 @@ class ApiRequestContextTest extends TestCase
             ->assertHeader('X-Request-ID', 'owner-test-123');
     }
 
+    public function test_unhandled_api_errors_also_return_the_correlation_id(): void
+    {
+        \\Illuminate\\Support\\Facades\\Route::get('/api/v1/testing/request-context-failure', static function () {
+            throw new \\RuntimeException('sensitive internal detail');
+        });
+
+        $this->withHeader('X-Request-ID', 'failure-trace-42')
+            ->getJson('/api/v1/testing/request-context-failure')
+            ->assertStatus(500)
+            ->assertHeader('X-Request-ID', 'failure-trace-42')
+            ->assertJsonPath('error.code', 'INTERNAL_ERROR');
+    }
+
     public function test_invalid_request_id_is_replaced_with_a_safe_generated_id(): void
     {
         Log::shouldReceive('withContext')->once()->with(\Mockery::on(
