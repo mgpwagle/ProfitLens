@@ -96,3 +96,15 @@ footer { padding: 24px 0; color: #71849a; font-size: 11px; border-top: 1px solid
 .csv-table-wrap th, .csv-table-wrap td { padding: 8px 9px; border-bottom: 1px solid rgba(171, 193, 214, .1); text-align: left; }
 .csv-table-wrap th { color: #91d6c8; font-weight: 750; }
 .csv-table-wrap td { color: #c2d0dc; }
+
+
+.catalogue-card { display: flex; flex-direction: column; gap: 14px; padding: 15px; border: 1px solid rgba(171, 193, 214, .13); border-radius: 13px; background: rgba(6, 15, 26, .28); }
+.party-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.party-form { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.party-form h3 { margin: 0; color: #9bd8cc; font-size: 12px; }
+.party-form label { display: flex; flex-direction: column; gap: 6px; color: #b8c8d7; font-size: 10px; }
+.party-form input { width: 100%; min-height: 38px; border: 1px solid rgba(171, 193, 214, .17); border-radius: 8px; padding: 0 10px; color: #eaf1f8; background: rgba(5, 13, 24, .55); font: inherit; font-size: 11px; }
+.party-form ul { display: flex; flex-direction: column; gap: 6px; max-height: 130px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.party-form li { display: flex; justify-content: space-between; gap: 8px; color: #c8d7e3; font-size: 10px; }
+.party-form li span { color: #8097aa; }
+@media (max-width: 520px) { .party-columns { grid-template-columns: 1fr; } }
