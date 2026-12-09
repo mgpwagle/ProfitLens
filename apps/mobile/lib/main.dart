@@ -787,6 +787,49 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             )).toList(),
             onChanged: _busy ? null : (value) { if (value != null) _selectProduct(value); },
           ),
+          Text('Product aliases', style: Theme.of(context).textTheme.labelLarge),
+          _InputField(controller: _aliasName, label: 'Alternate name from a bill or supplier file'),
+          FilledButton.tonal(
+            onPressed: _busy ? null : _createProductAlias,
+            child: const Text('Add alias to selected product'),
+          ),
+          const Divider(height: 20),
+          Text('Confirm pack/unit conversion', style: Theme.of(context).textTheme.labelLarge),
+          DropdownButtonFormField<String>(
+            value: _conversionFromUnitId,
+            decoration: const InputDecoration(labelText: 'From unit'),
+            items: _units.map((item) => DropdownMenuItem(
+              value: item['id'] as String,
+              child: Text('${item['unit_code']} · ${item['display_name']}'),
+            )).toList(),
+            onChanged: (value) => setState(() => _conversionFromUnitId = value),
+          ),
+          DropdownButtonFormField<String>(
+            value: _conversionToUnitId,
+            decoration: const InputDecoration(labelText: 'To unit'),
+            items: _units.map((item) => DropdownMenuItem(
+              value: item['id'] as String,
+              child: Text('${item['unit_code']} · ${item['display_name']}'),
+            )).toList(),
+            onChanged: (value) => setState(() => _conversionToUnitId = value),
+          ),
+          _InputField(controller: _conversionFactor, label: 'Target units in one source unit'),
+          FilledButton.tonal(
+            onPressed: _busy || _conversionFromUnitId == null || _conversionToUnitId == null || _conversionFromUnitId == _conversionToUnitId ? null : _createUnitConversion,
+            child: const Text('Confirm conversion'),
+          ),
+          const Text('Example: 1 case = 12 each. Confirmed conversions are audited and can be revoked before replacement.', style: TextStyle(fontSize: 11, color: Color(0xFF91A8BD))),
+          const Divider(height: 20),
+          Text('Supplier price intelligence', style: Theme.of(context).textTheme.labelLarge),
+          DropdownButtonFormField<String>(
+            value: _priceUnitId,
+            decoration: const InputDecoration(labelText: 'Quoted unit'),
+            items: _units.map((item) => DropdownMenuItem(
+              value: item['id'] as String,
+              child: Text('${item['unit_code']} · ${item['display_name']}'),
+            )).toList(),
+            onChanged: (value) => setState(() => _priceUnitId = value),
+          ),
           DropdownButtonFormField<String>(
             value: _priceSupplierId,
             decoration: const InputDecoration(labelText: 'Supplier'),
