@@ -433,3 +433,10 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Refined the TENANT-02 active-workspace checks to use row-locking reads inside the producer/inbox transactions rather than a pre-transaction existence check. This reduces the race window where workspace suspension could occur between validation and event append/effect execution.
 - Final code commits: `f2f31f0b61045d06732f9d26c459ab2c258ae04b` (outbox) and `5482d89e3841671390c9e5c16c9f95cdd51ed176` (inbox). The route-policy and suspended-workspace tests remain in the same pending CI batch.
 - API run #207 (`48364106411`) was still executing feature tests; final code run #214 (`48364368834`) was queued at the time of this entry. Intermediate runs were superseded during sequential direct-to-main commits. No TENANT-02 CI pass is claimed.
+
+
+## 9 December 2026 — TENANT-02 CI failure and correction
+
+- API workflow #214 (`48364368834`) failed at PHPStan before feature tests. The reported parse errors were caused by an incorrectly escaped `InvalidArgumentException` namespace in `InboxProcessor.php`.
+- Code review found a second defect in both async workspace guards: the null check was negated incorrectly, which would reject valid active workspaces. Corrected both guards to reject only when the active workspace lookup returns null, and corrected the exception namespace syntax.
+- Fix commits pushed directly to main: `79226f55` (OutboxService) and `215eb687` (InboxProcessor). Existing positive-path outbox/inbox tests exercise active workspace processing; suspended-workspace tests cover rejection. Awaiting fresh CI on the final fix commit. No TENANT-02 pass is claimed yet.
