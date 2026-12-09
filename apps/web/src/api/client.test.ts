@@ -41,6 +41,8 @@ describe('ProfitLens web API client', () => {
           return jsonResponse({ data: [{ workspace_id: 'w-1', name: 'Retail', base_currency: 'INR' }] });
         }
         if (path.endsWith('/workspace/businesses')) return jsonResponse({ data: [{ id: 'b-1' }] });
+        if (path.endsWith('/suppliers')) return jsonResponse({ data: [{ id: 's-1', code: 'SUP-1', display_name: 'Supplier One', status: 'ACTIVE' }] });
+        if (path.endsWith('/customers')) return jsonResponse({ data: [{ id: 'c-1', code: 'CUS-1', display_name: 'Customer One', status: 'ACTIVE' }] });
         if (path.endsWith('/workspace/files') && init?.method !== 'POST') return jsonResponse({ data: [{ id: 'f-1', file_name: 'invoice.pdf', status: 'AVAILABLE' }] });
         if (path.endsWith('/workspace/files/f-1/csv-preview')) return jsonResponse({ data: { file_id: 'f-1', file_name: 'stock.csv', columns: ['SKU', 'Quantity'], rows: [{ row_number: 2, values: { SKU: 'A-1', Quantity: '5' }, validation_state: 'REVIEW_REQUIRED', errors: [] }], preview_row_count: 1, has_more: false, preview_only: true, posting_enabled: false } });
         if (path.endsWith('/workspace/features/F1')) {
@@ -66,6 +68,8 @@ describe('ProfitLens web API client', () => {
     api.setActiveWorkspace('w-1');
     expect(await api.getWorkspaceBusinesses()).toEqual([{ id: 'b-1' }]);
     expect(await api.getWorkspaceFiles()).toMatchObject([{ id: 'f-1', status: 'AVAILABLE' }]);
+    expect(await api.getSuppliers('b-1')).toMatchObject([{ id: 's-1' }]);
+    expect(await api.getCustomers('b-1')).toMatchObject([{ id: 'c-1' }]);
     expect(await api.previewWorkspaceCsv('f-1')).toMatchObject({ preview_only: true, posting_enabled: false, rows: [{ values: { SKU: 'A-1' } }] });
     expect(await api.getWorkspaceFeature('F1')).toMatchObject({ enabled: true });
     expect(await api.getSessions()).toHaveLength(1);
