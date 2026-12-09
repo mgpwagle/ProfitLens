@@ -523,3 +523,8 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Added optional CSV source-file/row provenance with tenant/business validation, idempotency fingerprint inclusion and deletion protection while retained price evidence references the file.
 - Web and Android screens show trends, outlier data sufficiency and source file row references. Source rows are manually selected; no OCR/CSV extraction-to-price posting exists yet.
 - Latest combined CI is pending after these changes. F2 remains IN PROGRESS pending source invoice line linkage, quantities, freight/discount/tax comparability and full acceptance criteria.
+
+## 9 December 2026 — F2 quote quantity and discount refinement
+- Supplier price observations now store gross unit price, observed quantity and per-unit discount. Net comparable price is calculated from gross less per-unit discount, then normalized by confirmed pack conversion.
+- Exact decimal strings, idempotency fingerprinting, CSV row provenance and tax-basis separation remain enforced.
+- Web/Android capture quantity and discount. F2 remains IN PROGRESS; invoice line extraction, freight/landed cost, purchase workflow and owner acceptance remain open.
