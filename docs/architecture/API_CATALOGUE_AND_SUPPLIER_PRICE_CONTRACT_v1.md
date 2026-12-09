@@ -47,7 +47,9 @@ Meaning: **one source unit equals conversion_factor target units** (e.g. one cas
 
 Required fields:
 - `supplier_id`, `unit_id`
-- `quoted_price` — positive decimal string, maximum 4 fractional digits
+- `quoted_price` — gross per-unit price as a positive decimal string, maximum 4 fractional digits
+- `quantity` — optional positive decimal string (defaults to 1), retained as source context
+- `discount_per_unit` — optional non-negative decimal string (defaults to 0); must be lower than gross quoted unit price
 - `currency` — must equal workspace base currency; no FX conversion is applied
 - `tax_inclusive` — explicit boolean; tax-inclusive and tax-exclusive observations are never mixed
 - `observed_at` — date/time; server allows at most five minutes of client clock skew into the future
@@ -64,8 +66,9 @@ Price observations are append-only. An exact request fingerprint (including norm
 
 - `prices`: last 500 observations, newest first, including source file name/row when supplied.
 - `normalization_state`: `NORMALIZED` when quote unit is product base unit or a confirmed conversion exists; otherwise `UNIT_CONVERSION_REQUIRED`.
-- `normalized_unit_price`: quoted price divided by confirmed number of base units in the quoted unit; null when conversion is missing.
+- `normalized_unit_price`: (gross quoted unit price − per-unit discount) divided by confirmed number of base units in the quoted unit; null when conversion is missing.
 - `lowest_by_tax_basis`: lowest **latest observation per supplier** for each tax basis, not the lowest historical price.
+- `supplier_trends`: previous/latest normalized net price and percentage change per supplier/tax basis where at least two observations exist.
 - `supplier_trends`: previous/latest normalized price and percentage change per supplier and tax basis where at least two observations exist.
 - `outlier_flags`: median absolute deviation (3× MAD) flags, evaluated separately by tax basis only when at least five comparable suppliers exist in that basis. Otherwise `outlier_status=INSUFFICIENT_DATA`.
 - `fx_conversion_applied=false`; no FX assumptions are hidden.
