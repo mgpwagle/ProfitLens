@@ -429,6 +429,8 @@ class ProfitLensApiClient {
     required String quotedPrice,
     required String currency,
     required bool taxInclusive,
+    String? sourceFileId,
+    int? sourceRowNumber,
   }) async {
     final response = await _request(
       '/workspace/businesses/${Uri.encodeComponent(businessId)}/products/${Uri.encodeComponent(productId)}/supplier-prices',
@@ -441,6 +443,8 @@ class ProfitLensApiClient {
         'currency': currency,
         'tax_inclusive': taxInclusive,
         'observed_at': DateTime.now().toUtc().toIso8601String(),
+        if (sourceFileId != null) 'source_file_id': sourceFileId,
+        if (sourceRowNumber != null) 'source_row_number': sourceRowNumber,
       },
     );
     return response['data'] as Map<String, dynamic>;
