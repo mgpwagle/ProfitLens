@@ -57,8 +57,8 @@ class SupplierPriceController extends Controller
             ->get([
                 'prices.id', 'prices.supplier_id', 'suppliers.supplier_code', 'suppliers.display_name as supplier_name',
                 'prices.unit_id', 'units.unit_code', 'products.base_unit_id', 'prices.quoted_price',
-                'prices.currency', 'prices.tax_inclusive', 'prices.observed_at', 'prices.source_file_id', 'prices.source_row_number', 'source_files.original_name as source_file_name',
-                DB::raw('CASE WHEN prices.unit_id = products.base_unit_id THEN CAST(prices.quoted_price AS DECIMAL(20,4)) WHEN conversions.id IS NOT NULL THEN CAST(prices.quoted_price / conversions.conversion_factor AS DECIMAL(20,4)) ELSE NULL END AS normalized_unit_price'),
+                'prices.currency', 'prices.tax_inclusive', 'prices.quantity', 'prices.discount_per_unit', 'prices.observed_at', 'prices.source_file_id', 'prices.source_row_number', 'source_files.original_name as source_file_name',
+                DB::raw('CASE WHEN prices.unit_id = products.base_unit_id THEN CAST((prices.quoted_price - prices.discount_per_unit) AS DECIMAL(20,4)) WHEN conversions.id IS NOT NULL THEN CAST((prices.quoted_price - prices.discount_per_unit) / conversions.conversion_factor AS DECIMAL(20,4)) ELSE NULL END AS normalized_unit_price'),
                 DB::raw("CASE WHEN prices.unit_id = products.base_unit_id OR conversions.id IS NOT NULL THEN 'NORMALIZED' ELSE 'UNIT_CONVERSION_REQUIRED' END AS normalization_state"),
             ]);
 
@@ -191,6 +191,8 @@ class SupplierPriceController extends Controller
             'supplier_id' => ['required', 'string', 'size:36'],
             'unit_id' => ['required', 'string', 'size:36'],
             'quoted_price' => ['required', 'string', 'numeric', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,4})?$/', 'gt:0'],
+            'quantity' => ['nullable', 'string', 'numeric', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,4})?$/', 'gt:0'],
+            'discount_per_unit' => ['nullable', 'string', 'numeric', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,4})?$/', 'gte:0'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'tax_inclusive' => ['required', 'boolean'],
             'source_file_id' => ['nullable', 'string', 'size:36', Rule::exists('workspace_files', 'id')->where('workspace_id', $workspaceId)],
@@ -204,12 +206,14 @@ class SupplierPriceController extends Controller
         $observedAt = $observedAtValue->utc()->format('Y-m-d H:i:s.u');
         [$integerPart, $fractionPart] = array_pad(explode('.', $data['quoted_price'], 2), 2, '');
         $canonicalPrice = $integerPart.'.'.str_pad($fractionPart, 4, '0');
+        $canonicalQuantity = $this->canonicalDecimal((string) ($data['quantity'] ?? '1'));
+        $canonicalDiscount = $this->canonicalDecimal((string) ($data['discount_per_unit'] ?? '0'));
         $fingerprint = hash('sha256', json_encode([
             $workspaceId, $businessId, $data['supplier_id'], $productId, $data['unit_id'],
-            $canonicalPrice, $data['currency'], (bool) $data['tax_inclusive'], $data['source_file_id'] ?? null, $data['source_row_number'] ?? null, $observedAt,
+            $canonicalPrice, $canonicalQuantity, $canonicalDiscount, $data['currency'], (bool) $data['tax_inclusive'], $data['source_file_id'] ?? null, $data['source_row_number'] ?? null, $observedAt,
         ], JSON_THROW_ON_ERROR));
         $duplicate = false;
-        DB::transaction(function () use ($workspaceId, $businessId, $productId, &$priceId, &$duplicate, $observedAt, $canonicalPrice, $fingerprint, $data, $request, $audit): void {
+        DB::transaction(function () use ($workspaceId, $businessId, $productId, &$priceId, &$duplicate, $observedAt, $canonicalPrice, $canonicalQuantity, $canonicalDiscount, $fingerprint, $data, $request, $audit): void {
             $workspace = DB::table('workspaces')->where('id', $workspaceId)
                 ->where('status', 'ACTIVE')->lockForUpdate()->first();
             abort_unless($workspace !== null, 403, 'Workspace access denied.');
@@ -232,6 +236,11 @@ class SupplierPriceController extends Controller
             $baseUnit = DB::table('units')->where('workspace_id', $workspaceId)
                 ->where('id', $product->base_unit_id)->first();
             abort_unless($baseUnit !== null && $baseUnit->dimension_key === $unit->dimension_key, 422, 'The quoted unit must match the product measurement dimension.');
+            $discountCheck = DB::selectOne(
+                'SELECT CAST(? AS DECIMAL(20,4)) >= CAST(? AS DECIMAL(20,4)) AS discount_exceeds_price',
+                [$canonicalDiscount, $canonicalPrice]
+            );
+            abort_unless((int) ($discountCheck->discount_exceeds_price ?? 0) === 0, 422, 'Per-unit discount must be lower than the quoted unit price.');
 
             $sourceFile = null;
             if (($data['source_file_id'] ?? null) !== null) {
@@ -274,6 +283,8 @@ class SupplierPriceController extends Controller
                 'product_id' => $productId,
                 'unit_id' => $data['unit_id'],
                 'quoted_price' => $canonicalPrice,
+                'quantity' => $canonicalQuantity,
+                'discount_per_unit' => $canonicalDiscount,
                 'request_fingerprint' => $fingerprint,
                 'currency' => $data['currency'],
                 'tax_inclusive' => (bool) $data['tax_inclusive'],
@@ -302,6 +313,8 @@ class SupplierPriceController extends Controller
             'product_id' => $productId,
             'unit_id' => $data['unit_id'],
             'quoted_price' => $canonicalPrice,
+            'quantity' => $canonicalQuantity,
+            'discount_per_unit' => $canonicalDiscount,
             'currency' => $data['currency'],
             'tax_inclusive' => (bool) $data['tax_inclusive'],
             'source_file_id' => $data['source_file_id'] ?? null,
@@ -310,4 +323,11 @@ class SupplierPriceController extends Controller
             'status' => 'CONFIRMED',
         ]], $duplicate ? 200 : 201);
     }
+    private function canonicalDecimal(string $value): string
+    {
+        [$integerPart, $fractionPart] = array_pad(explode('.', $value, 2), 2, '');
+
+        return $integerPart.'.'.str_pad($fractionPart, 4, '0');
+    }
+
 }
