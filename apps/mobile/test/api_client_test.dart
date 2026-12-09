@@ -177,5 +177,68 @@ void main() {
       api.close();
     });
 
+
+    test('creates a business profile and uploads a file as multipart with workspace authorization', () async {
+      final storage = MemorySessionStore()
+        ..values['profitlens_access_token'] = 'test-token'
+        ..values['profitlens_access_token_expires_at'] = '2099-01-01T00:00:00Z'
+        ..values['profitlens_active_workspace'] = 'w-1';
+      final requests = <http.BaseRequest>[];
+      final mock = MockClient((request) async {
+        requests.add(request);
+        if (request.url.path.endsWith('/workspace/businesses')) {
+          return jsonResponse({
+            'data': {
+              'id': 'b-1',
+              'business_code': 'MAIN',
+              'legal_name': 'Main Store',
+              'timezone_name': 'Asia/Kolkata',
+              'status': 'ACTIVE',
+            }
+          }, 201);
+        }
+        if (request.url.path.endsWith('/workspace/files')) {
+          return jsonResponse({
+            'data': {
+              'id': 'f-1',
+              'business_id': 'b-1',
+              'file_name': 'inventory.csv',
+              'mime_type': 'text/csv',
+              'file_size_bytes': 12,
+              'sha256': 'a' * 64,
+            }
+          }, 201);
+        }
+        return jsonResponse({'error': {'code': 'NOT_FOUND', 'message': 'Not found'}}, 404);
+      });
+      final api = ProfitLensApiClient(
+        baseUrl: 'https://api.test/api/v1',
+        httpClient: mock,
+        sessionStore: storage,
+      );
+      final business = await api.createBusiness(
+        businessCode: 'MAIN',
+        legalName: 'Main Store',
+        timezoneName: 'Asia/Kolkata',
+      );
+      expect(business['id'], 'b-1');
+
+      final temp = await Directory.systemTemp.createTemp('profitlens-upload-test-');
+      final source = File('${temp.path}/inventory.csv');
+      await source.writeAsString('sku,quantity\nA1,5\n');
+      try {
+        final uploaded = await api.uploadWorkspaceFile(source, businessId: 'b-1');
+        expect(uploaded['id'], 'f-1');
+        final request = requests.whereType<http.MultipartRequest>().single;
+        expect(request.headers['X-Workspace-ID'], 'w-1');
+        expect(request.headers['Authorization'], 'Bearer test-token');
+        expect(request.fields['business_id'], 'b-1');
+        expect(request.files.single.filename, 'inventory.csv');
+      } finally {
+        await temp.delete(recursive: true);
+        api.close();
+      }
+    });
+
   });
 }
