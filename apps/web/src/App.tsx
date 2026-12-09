@@ -153,15 +153,18 @@ export default function App() {
 
   const handleLogout = () => {
     void runAction(async () => {
-      await logout();
-      clearClientSession();
-      setUser(null);
-      setWorkspace(null);
-      setBusiness(null);
-      setWorkspaces([]);
-      setBusinesses([]);
-      setPhase('account');
-      setPassword('');
+      try {
+        await logout();
+      } finally {
+        clearClientSession();
+        setUser(null);
+        setWorkspace(null);
+        setBusiness(null);
+        setWorkspaces([]);
+        setBusinesses([]);
+        setPhase('account');
+        setPassword('');
+      }
     });
   };
 
