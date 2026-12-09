@@ -32,7 +32,7 @@ class OutboxService
         if (DB::transactionLevel() < 1) {
             throw new LogicException('Outbox events must be appended inside the producer database transaction.');
         }
-        if (! DB::table('workspaces')->where('id', $workspaceId)->where('status', 'ACTIVE')->lockForUpdate()->first() === null) {
+        if (DB::table('workspaces')->where('id', $workspaceId)->where('status', 'ACTIVE')->lockForUpdate()->first() === null) {
             throw new InvalidArgumentException('Outbox events require an active workspace context.');
         }
         if ($aggregateVersion < 1 || $schemaVersion < 1 || $aggregateType === '' || $aggregateId === '' || $eventType === '') {
