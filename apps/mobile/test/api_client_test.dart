@@ -78,7 +78,10 @@ void main() {
             ]
           });
         }
-        if (path.endsWith('/workspace/files')) {\n          return jsonResponse({'data': [{'id': 'f-1', 'file_name': 'invoice.pdf', 'status': 'AVAILABLE'}]});\n        }\n        if (path.endsWith('/workspace/features/F1')) {
+        if (path.endsWith('/workspace/files')) {
+          return jsonResponse({'data': [{'id': 'f-1', 'file_name': 'invoice.pdf', 'status': 'AVAILABLE'}]});
+        }
+        if (path.endsWith('/workspace/features/F1')) {
           return jsonResponse({
             'data': {'feature_key': 'F1', 'enabled': true}
           });
