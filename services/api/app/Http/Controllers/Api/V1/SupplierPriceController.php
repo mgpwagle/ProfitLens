@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class SupplierPriceController extends Controller
 {
@@ -34,6 +35,7 @@ class SupplierPriceController extends Controller
                 $join->on('products.id', '=', 'prices.product_id')
                     ->on('products.workspace_id', '=', 'prices.workspace_id');
             })
+            ->leftJoin('workspace_files as source_files', 'source_files.id', '=', 'prices.source_file_id')
             ->join('units', function ($join): void {
                 $join->on('units.id', '=', 'prices.unit_id')
                     ->on('units.workspace_id', '=', 'prices.workspace_id');
@@ -55,7 +57,7 @@ class SupplierPriceController extends Controller
             ->get([
                 'prices.id', 'prices.supplier_id', 'suppliers.supplier_code', 'suppliers.display_name as supplier_name',
                 'prices.unit_id', 'units.unit_code', 'products.base_unit_id', 'prices.quoted_price',
-                'prices.currency', 'prices.tax_inclusive', 'prices.observed_at',
+                'prices.currency', 'prices.tax_inclusive', 'prices.observed_at', 'prices.source_file_id', 'prices.source_row_number', 'source_files.original_name as source_file_name',
                 DB::raw('CASE WHEN prices.unit_id = products.base_unit_id THEN CAST(prices.quoted_price AS DECIMAL(20,4)) WHEN conversions.id IS NOT NULL THEN CAST(prices.quoted_price / conversions.conversion_factor AS DECIMAL(20,4)) ELSE NULL END AS normalized_unit_price'),
                 DB::raw("CASE WHEN prices.unit_id = products.base_unit_id OR conversions.id IS NOT NULL THEN 'NORMALIZED' ELSE 'UNIT_CONVERSION_REQUIRED' END AS normalization_state"),
             ]);
@@ -191,6 +193,8 @@ class SupplierPriceController extends Controller
             'quoted_price' => ['required', 'string', 'numeric', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,4})?$/', 'gt:0'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'tax_inclusive' => ['required', 'boolean'],
+            'source_file_id' => ['nullable', 'string', 'size:36', Rule::exists('workspace_files', 'id')->where('workspace_id', $workspaceId)],
+            'source_row_number' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'observed_at' => ['required', 'date'],
         ]);
 
@@ -202,7 +206,7 @@ class SupplierPriceController extends Controller
         $canonicalPrice = $integerPart.'.'.str_pad($fractionPart, 4, '0');
         $fingerprint = hash('sha256', json_encode([
             $workspaceId, $businessId, $data['supplier_id'], $productId, $data['unit_id'],
-            $canonicalPrice, $data['currency'], (bool) $data['tax_inclusive'], $observedAt,
+            $canonicalPrice, $data['currency'], (bool) $data['tax_inclusive'], $data['source_file_id'] ?? null, $data['source_row_number'] ?? null, $observedAt,
         ], JSON_THROW_ON_ERROR));
         $duplicate = false;
         DB::transaction(function () use ($workspaceId, $businessId, $productId, &$priceId, &$duplicate, $observedAt, $canonicalPrice, $fingerprint, $data, $request, $audit): void {
@@ -229,6 +233,24 @@ class SupplierPriceController extends Controller
                 ->where('id', $product->base_unit_id)->first();
             abort_unless($baseUnit !== null && $baseUnit->dimension_key === $unit->dimension_key, 422, 'The quoted unit must match the product measurement dimension.');
 
+            $sourceFile = null;
+            if (($data['source_file_id'] ?? null) !== null) {
+                $sourceFile = DB::table('workspace_files')->where('workspace_id', $workspaceId)
+                    ->where('id', $data['source_file_id'])->where('status', 'AVAILABLE')
+                    ->lockForUpdate()->first();
+                abort_unless($sourceFile !== null, 404);
+                abort_unless($sourceFile->business_id === null || $sourceFile->business_id === $businessId, 404);
+                abort_unless(
+                    strtolower((string) $sourceFile->mime_type) === 'text/csv'
+                        || str_ends_with(strtolower((string) $sourceFile->original_name), '.csv'),
+                    422,
+                    'Supplier price evidence must be a CSV source file.'
+                );
+                abort_unless(($data['source_row_number'] ?? null) !== null, 422, 'A source row number is required when a CSV file is attached.');
+            } else {
+                abort_if(($data['source_row_number'] ?? null) !== null, 422, 'A source row number requires a source file.');
+            }
+
             $existing = DB::table('supplier_product_prices')
                 ->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)
@@ -252,8 +274,10 @@ class SupplierPriceController extends Controller
                 'request_fingerprint' => $fingerprint,
                 'currency' => $data['currency'],
                 'tax_inclusive' => (bool) $data['tax_inclusive'],
+                'source_file_id' => $data['source_file_id'] ?? null,
+                'source_row_number' => $data['source_row_number'] ?? null,
                 'observed_at' => $observedAt,
-                'source_type' => 'MANUAL',
+                'source_type' => ($data['source_file_id'] ?? null) !== null ? 'CSV_REVIEWED' : 'MANUAL',
                 'status' => 'CONFIRMED',
                 'confirmed_by_user_id' => $request->user()->id,
                 'confirmed_at' => now(),
@@ -264,6 +288,8 @@ class SupplierPriceController extends Controller
                 'business_id' => $businessId,
                 'product_id' => $productId,
                 'supplier_id' => $data['supplier_id'],
+                'source_file_id' => $data['source_file_id'] ?? null,
+                'source_row_number' => $data['source_row_number'] ?? null,
             ]);
         });
 
@@ -275,6 +301,8 @@ class SupplierPriceController extends Controller
             'quoted_price' => $canonicalPrice,
             'currency' => $data['currency'],
             'tax_inclusive' => (bool) $data['tax_inclusive'],
+            'source_file_id' => $data['source_file_id'] ?? null,
+            'source_row_number' => $data['source_row_number'] ?? null,
             'observed_at' => $data['observed_at'],
             'status' => 'CONFIRMED',
         ]], $duplicate ? 200 : 201);
