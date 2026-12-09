@@ -20,6 +20,10 @@ class InboxProcessor
             }
         }
 
+        if (! DB::table('workspaces')->where('id', $event['workspace_id'])->where('status', 'ACTIVE')->exists()) {
+            throw new \\InvalidArgumentException('Inbox events require an active workspace context.');
+        }
+
         if ($consumerName === '') {
             throw new \InvalidArgumentException('Inbox consumer name is required.');
         }
