@@ -31,6 +31,7 @@
 - [G2 Closure Pack v4](architecture/G2_REMEDIATION_CLOSURE_PACK_v4.md) — remediation dispositions and remaining conditions.
 - [Canonical MySQL schema draft](architecture/G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql) — design/CI reference, not a deployable migration.
 - [OpenAPI 3.1 contract](architecture/openapi-v1.yaml) — API contract baseline.
+- [Catalogue and Supplier Price API Contract v1](architecture/API_CATALOGUE_AND_SUPPLIER_PRICE_CONTRACT_v1.md) — units, products, suppliers/customers, confirmed conversions, supplier price history and evidence rules.
 - [Transactional invariants and tests](architecture/G2_TRANSACTIONAL_INVARIANTS_AND_TESTS_v2.md) — financial/inventory consistency requirements.
 - [RBAC permission matrix](architecture/G2_RBAC_PERMISSION_MATRIX_v1.yaml) — route-level policy reference.
 - [Privacy data inventory](architecture/G2_PRIVACY_DATA_INVENTORY_v1.md) — data classes and legal/provider controls.
