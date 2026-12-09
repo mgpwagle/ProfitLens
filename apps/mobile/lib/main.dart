@@ -135,13 +135,15 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   Future<void> _activateWorkspace(Map<String, dynamic> workspace) async {
     final id = workspace['workspace_id'] as String;
     await _api.selectWorkspace(id);
-    _workspaceId = id;
-    _workspaceLabel = workspace['name'] as String? ?? 'Workspace';
-    _currency = workspace['base_currency'] as String? ?? 'INR';
-    _files = [];
-    _businesses = [];
-    _businessId = null;
-    _businessLabel = null;
+    setState(() {
+      _workspaceId = id;
+      _workspaceLabel = workspace['name'] as String? ?? 'Workspace';
+      _currency = workspace['base_currency'] as String? ?? 'INR';
+      _files = [];
+      _businesses = [];
+      _businessId = null;
+      _businessLabel = null;
+    });
     _businesses = (await _api.businesses()).whereType<Map<String, dynamic>>().toList();
     _files = (await _api.files()).whereType<Map<String, dynamic>>().toList();
     if (_businesses.isEmpty) {
