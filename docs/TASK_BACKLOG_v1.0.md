@@ -1061,3 +1061,24 @@ These tasks are separate from the P1 local owner smoke test. P1 remains IN PROGR
 - Added `scripts/restore-mysql.sh`: checksum-required, age-decrypted streaming restore into a validated target database name, guarded by explicit `--confirm`; operator must target an isolated database/instance.
 - Added `docs/operations/MYSQL_BACKUP_RESTORE.md` with prerequisites, backup, isolated restore, verification, limitations and recovery safety rules. It explicitly excludes private object storage and key material from the database-only backup.
 - Extended API CI triggers and added Bash syntax plus ShellCheck validation for both scripts. CI and an isolated MySQL restore drill are still pending; OPS-01 remains IN PROGRESS. Production off-site replication, retention, key escrow and approved RPO/RTO are not claimed.
+
+
+---
+
+## Continuous execution addendum — 9 December 2026
+
+### OPS-02 observability implementation (IN PROGRESS)
+Implemented in the current execution slice:
+- API request correlation middleware with safe caller ID validation, generated fallback UUID, response `X-Request-ID`, sanitized completion/failure events and per-request log-context cleanup.
+- JSON stderr logging default.
+- Structured queue-health events, unsupported-configuration critical events, threshold-based failure exit and five-minute scheduler check.
+- Operations runbook: `docs/operations/OBSERVABILITY.md`.
+- Regression tests cover correlation ID validation/response propagation/context cleanup and JSON formatter configuration; queue health tests cover queue configuration and payload non-disclosure.
+
+Still required before OPS-02 is DONE:
+- Latest API CI run must pass against the final code.
+- Production log/metrics destination, alert routing, paging/on-call ownership and alert acknowledgement workflow.
+- Production-like alert delivery and incident drill, including worker/scheduler absence, queue backlog, dead letters, storage/backup signals.
+- Operational ownership and thresholds approved by the owner.
+
+This addendum is the current OPS-02 status; older historical backlog snapshots remain unchanged.
