@@ -41,6 +41,7 @@ describe('ProfitLens web API client', () => {
           return jsonResponse({ data: [{ workspace_id: 'w-1', name: 'Retail', base_currency: 'INR' }] });
         }
         if (path.endsWith('/workspace/businesses')) return jsonResponse({ data: [{ id: 'b-1' }] });
+        if (path.endsWith('/workspace/files') && init?.method !== 'POST') return jsonResponse({ data: [{ id: 'f-1', file_name: 'invoice.pdf', status: 'AVAILABLE' }] });
         if (path.endsWith('/workspace/features/F1')) {
           return jsonResponse({ data: { feature_key: 'F1', enabled: true } });
         }
@@ -63,6 +64,7 @@ describe('ProfitLens web API client', () => {
     await api.createWorkspace({ name: 'Retail', base_currency: 'INR' });
     api.setActiveWorkspace('w-1');
     expect(await api.getWorkspaceBusinesses()).toEqual([{ id: 'b-1' }]);
+    expect(await api.getWorkspaceFiles()).toMatchObject([{ id: 'f-1', status: 'AVAILABLE' }]);
     expect(await api.getWorkspaceFeature('F1')).toMatchObject({ enabled: true });
     expect(await api.getSessions()).toHaveLength(1);
     expect(await api.revokeSession('s-1')).toBe(true);
