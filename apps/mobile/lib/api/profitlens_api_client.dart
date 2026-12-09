@@ -242,6 +242,108 @@ class ProfitLensApiClient {
     return response['data'] as List<dynamic>;
   }
 
+
+  Future<Map<String, dynamic>> createBusiness({
+    required String businessCode,
+    required String legalName,
+    required String timezoneName,
+  }) async {
+    final response = await _request('/workspace/businesses', method: 'POST', workspace: true, body: {
+      'business_code': businessCode,
+      'legal_name': legalName,
+      'timezone_name': timezoneName,
+    });
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> uploadWorkspaceFile(
+    File file, {
+    String? businessId,
+  }) async {
+    final token = await _storage.read(key: _tokenKey);
+    final expiryText = await _storage.read(key: _expiresAtKey);
+    if (token != null) {
+      final expiry = expiryText == null ? null : DateTime.tryParse(expiryText)?.toUtc();
+      if (expiry == null || !expiry.isAfter(DateTime.now().toUtc())) {
+        await clearSession();
+        throw const ProfitLensApiException(
+          'Your session has expired. Please sign in again.',
+          401,
+          code: 'SESSION_EXPIRED',
+        );
+      }
+    }
+    final workspaceId = await _storage.read(key: _workspaceKey);
+    if (workspaceId == null || workspaceId.isEmpty) {
+      throw const ProfitLensApiException(
+        'Select a workspace before uploading a file.',
+        400,
+        code: 'WORKSPACE_REQUIRED',
+      );
+    }
+
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/workspace/files'));
+    request.headers['Accept'] = 'application/json';
+    request.headers['X-Workspace-ID'] = workspaceId;
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
+    if (businessId != null && businessId.isNotEmpty) request.fields['business_id'] = businessId;
+    request.files.add(await http.MultipartFile.fromPath('file', file.path));
+
+    late final http.Response response;
+    try {
+      final streamed = await _http.send(request).timeout(const Duration(seconds: 60));
+      response = await http.Response.fromStream(streamed);
+    } on TimeoutException {
+      throw const ProfitLensApiException(
+        'The upload timed out. Check your connection and retry.',
+        0,
+        code: 'REQUEST_TIMEOUT',
+      );
+    } on SocketException {
+      throw const ProfitLensApiException(
+        'The upload could not reach the API. Check your connection and retry.',
+        0,
+        code: 'NETWORK_UNAVAILABLE',
+      );
+    } catch (_) {
+      throw const ProfitLensApiException(
+        'The upload could not be completed.',
+        0,
+        code: 'UPLOAD_FAILED',
+      );
+    }
+
+    Map<String, dynamic> decoded = {};
+    if (response.body.isNotEmpty) {
+      try {
+        final parsed = jsonDecode(response.body);
+        if (parsed is Map<String, dynamic>) {
+          decoded = parsed;
+        } else {
+          throw const FormatException('Expected JSON object.');
+        }
+      } on FormatException {
+        throw ProfitLensApiException(
+          'The API returned an invalid upload response.',
+          response.statusCode,
+          code: 'INVALID_RESPONSE',
+        );
+      }
+    }
+    if (response.statusCode == 401) await clearSession();
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final error = decoded['error'];
+      throw ProfitLensApiException(
+        error is Map<String, dynamic>
+            ? (error['message'] as String? ?? 'The file could not be uploaded.')
+            : 'The file could not be uploaded.',
+        response.statusCode,
+        code: error is Map<String, dynamic> ? error['code'] as String? : null,
+      );
+    }
+    return decoded['data'] as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> featureAccess(String featureKey) async {
     final response = await _request(
       '/workspace/features/${Uri.encodeComponent(featureKey)}',
