@@ -12,7 +12,7 @@ return [
             'level' => env('LOG_LEVEL', 'info'),
             'handler' => StreamHandler::class,
             'handler_with' => ['stream' => 'php://stderr'],
-            'formatter' => env('LOG_STDERR_FORMATTER'),
+            'formatter' => env('LOG_STDERR_FORMATTER', JsonFormatter::class),
             'processors' => [],
         ],
         'null' => ['driver' => 'monolog', 'handler' => NullHandler::class],
