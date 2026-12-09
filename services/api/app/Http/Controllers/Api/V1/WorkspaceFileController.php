@@ -45,6 +45,86 @@ class WorkspaceFileController extends Controller
         return response()->json(['data' => $files]);
     }
 
+    public function csvPreview(Request $request, string $fileId, WorkspaceBusinessAccess $businessAccess)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $membership = $request->attributes->get('workspace_membership');
+        $file = DB::table('workspace_files')
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $fileId)
+            ->whereNull('deleted_at')
+            ->first();
+
+        abort_if($file === null, 404);
+        abort_unless(
+            $businessAccess->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $file->business_id),
+            404
+        );
+        abort_unless(strtolower(pathinfo($file->original_name, PATHINFO_EXTENSION)) === 'csv', 415, 'Only CSV files can be previewed by this parser.');
+        abort_unless($file->status === 'AVAILABLE', 409, 'The source file is not available for preview.');
+
+        $stream = Storage::disk($file->storage_disk)->readStream($file->storage_path);
+        abort_unless(is_resource($stream), 422, 'The source file could not be read.');
+
+        try {
+            $header = fgetcsv($stream, null, ',', '"', '');
+            abort_if($header === false || $header === [null], 422, 'The CSV file is empty.');
+            if (isset($header[0]) && is_string($header[0])) {
+                $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]) ?? $header[0];
+            }
+            $columns = array_map(static fn ($value): string => trim((string) $value), $header);
+            abort_if(count($columns) > 100, 422, 'The CSV contains too many columns.');
+            $normalizedColumns = array_map(static fn (string $value): string => mb_strtolower($value), $columns);
+            abort_if(
+                in_array('', $normalizedColumns, true) || count(array_unique($normalizedColumns)) !== count($normalizedColumns),
+                422,
+                'CSV headers must be non-empty and unique.'
+            );
+
+            $rows = [];
+            $rowNumber = 1;
+            $hasMore = false;
+            while (($values = fgetcsv($stream, null, ',', '"', '')) !== false) {
+                $rowNumber++;
+                if ($values === [null] || (count($values) === 1 && trim((string) $values[0]) === '')) {
+                    continue;
+                }
+                if (count($rows) >= 25) {
+                    $hasMore = true;
+                    break;
+                }
+
+                $errors = [];
+                if (count($values) > count($columns)) {
+                    $errors[] = 'ROW_HAS_MORE_VALUES_THAN_HEADERS';
+                }
+                $mapped = [];
+                foreach ($columns as $index => $column) {
+                    $mapped[$column] = array_key_exists($index, $values) ? trim((string) $values[$index]) : null;
+                }
+                $rows[] = [
+                    'row_number' => $rowNumber,
+                    'values' => $mapped,
+                    'validation_state' => $errors === [] ? 'REVIEW_REQUIRED' : 'INVALID_ROW',
+                    'errors' => $errors,
+                ];
+            }
+
+            return response()->json(['data' => [
+                'file_id' => $file->id,
+                'file_name' => $file->original_name,
+                'columns' => $columns,
+                'rows' => $rows,
+                'preview_row_count' => count($rows),
+                'has_more' => $hasMore,
+                'preview_only' => true,
+                'posting_enabled' => false,
+            ]]);
+        } finally {
+            fclose($stream);
+        }
+    }
+
     public function store(Request $request, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess, FileSafetyScanner $scanner, FileStorageGuard $storageGuard)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
