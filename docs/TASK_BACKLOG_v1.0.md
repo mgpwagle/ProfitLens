@@ -305,10 +305,10 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 | F2-T001 | Define comparable price basis (unit, pack, tax, discount, freight) | P0 | PROD-T004, LED-T002 | Normalization policy and examples approved | IN PROGRESS |
 | F2-T002 | Build supplier-product purchase price history | P1 | LED-T005 | History includes quantity, date and source invoice | IN PROGRESS |
 | F2-T003 | Implement normalized supplier price comparison | P0 | F2-T001, F2-T002 | Only confirmed comparable products/units are ranked | IN PROGRESS |
-| F2-T004 | Detect supplier price changes and outliers | P1 | F2-T002 | Percentage and absolute movement are reproducible | BACKLOG |
-| F2-T005 | Build supplier comparison dashboard and trend views | P1 | F2-T003, F2-T004 | Owner can filter by product, supplier and period | BACKLOG |
+| F2-T004 | Detect supplier price changes and outliers | P1 | F2-T002 | Percentage and absolute movement are reproducible | IN PROGRESS |
+| F2-T005 | Build supplier comparison dashboard and trend views | P1 | F2-T003, F2-T004 | Owner can filter by product, supplier and period | IN PROGRESS |
 | F2-T006 | Add supplier notes, review and follow-up status | P2 | F2-T005 | Notes and status changes are auditable | BACKLOG |
-| F2-T007 | Test pack-size, tax, discount and product-matching edge cases | P0 | F2-T001–T006 | Non-comparable lines are clearly excluded, not falsely ranked | BACKLOG |
+| F2-T007 | Test pack-size, tax, discount and product-matching edge cases | P0 | F2-T001–T006 | Non-comparable lines are clearly excluded, not falsely ranked | IN PROGRESS |
 
 ## 17. F3 — Customer Retention Analysis
 
