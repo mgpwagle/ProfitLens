@@ -108,14 +108,14 @@ export default function App() {
     }
   };
 
-  const loadCatalogue = async (businessId: string) => {
+  const loadCatalogue = async (businessId: string, availableSuppliers: BusinessParty[] = suppliers) => {
     const [unitRows, productRows] = await Promise.all([getWorkspaceUnits(), getBusinessProducts(businessId)]);
     setUnits(unitRows);
     setProducts(productRows);
     setProductUnitId(unitRows[0]?.id ?? '');
-    setPriceUnitId(unitRows[0]?.id ?? '');
+    setPriceUnitId(productRows[0]?.base_unit_id ?? unitRows[0]?.id ?? '');
     setSelectedProductId(productRows[0]?.id ?? '');
-    setPriceSupplierId(suppliers[0]?.id ?? '');
+    setPriceSupplierId(availableSuppliers[0]?.id ?? '');
     if (productRows[0]) {
       setPriceHistory(await getSupplierPriceHistory(businessId, productRows[0].id));
     } else {
@@ -148,7 +148,7 @@ export default function App() {
       const [supplierRows, customerRows] = await Promise.all([getSuppliers(records[0].id), getCustomers(records[0].id)]);
       setSuppliers(supplierRows);
       setCustomers(customerRows);
-      await loadCatalogue(records[0].id);
+      await loadCatalogue(records[0].id, supplierRows);
     }
   };
 
@@ -198,7 +198,7 @@ export default function App() {
       const [supplierRows, customerRows] = await Promise.all([getSuppliers(created.id), getCustomers(created.id)]);
       setSuppliers(supplierRows);
       setCustomers(customerRows);
-      await loadCatalogue(created.id);
+      await loadCatalogue(created.id, supplierRows);
       setNotice('Business profile created. You can now upload source documents.');
     });
   };
@@ -234,6 +234,8 @@ export default function App() {
     if (!business) return;
     void runAction(async () => {
       setSelectedProductId(productId);
+      const selected = products.find((item) => item.id === productId);
+      setPriceUnitId(selected?.base_unit_id ?? '');
       setPriceHistory(null);
       setPriceHistory(await getSupplierPriceHistory(business.id, productId));
     });
@@ -263,6 +265,7 @@ export default function App() {
     void runAction(async () => {
       const created = await createSupplier(business.id, { code: supplierCode, display_name: supplierName });
       setSuppliers((current) => [...current, created]);
+      if (!priceSupplierId) setPriceSupplierId(created.id);
       setSupplierCode('');
       setSupplierName('');
       setNotice('Supplier saved to this business.');
@@ -401,7 +404,7 @@ export default function App() {
             <div className="form-stack">
               {workspaces.length > 1 && <label>Workspace<select value={workspace?.workspace_id ?? ''} onChange={(event) => { const selected = workspaces.find((item) => item.workspace_id === event.target.value); if (selected) void runAction(async () => activateWorkspace(selected)); }}>{workspaces.map((item) => <option key={item.workspace_id} value={item.workspace_id}>{item.name}</option>)}</select></label>}
               <div className="context-card"><span className="context-label">ACTIVE WORKSPACE</span><strong>{workspace?.name}</strong><span>{workspace?.base_currency} base currency</span></div>
-              {businesses.length > 1 && <label>Business<select value={business?.id ?? ''} onChange={(event) => { const selected = businesses.find((item) => item.id === event.target.value); if (selected) void runAction(async () => { setBusiness(selected); setSuppliers([]); setCustomers([]); setUnits([]); setProducts([]); setSelectedProductId(''); setPriceHistory(null); const [supplierRows, customerRows] = await Promise.all([getSuppliers(selected.id), getCustomers(selected.id)]); setSuppliers(supplierRows); setCustomers(customerRows); await loadCatalogue(selected.id); }); }}>{businesses.map((item) => <option key={item.id} value={item.id}>{item.legal_name}</option>)}</select></label>}
+              {businesses.length > 1 && <label>Business<select value={business?.id ?? ''} onChange={(event) => { const selected = businesses.find((item) => item.id === event.target.value); if (selected) void runAction(async () => { setBusiness(selected); setSuppliers([]); setCustomers([]); setUnits([]); setProducts([]); setSelectedProductId(''); setPriceHistory(null); const [supplierRows, customerRows] = await Promise.all([getSuppliers(selected.id), getCustomers(selected.id)]); setSuppliers(supplierRows); setCustomers(customerRows); await loadCatalogue(selected.id, supplierRows); }); }}>{businesses.map((item) => <option key={item.id} value={item.id}>{item.legal_name}</option>)}</select></label>}
               <div className="context-card"><span className="context-label">BUSINESS PROFILE</span><strong>{business?.legal_name}</strong><span>{business?.business_code} · {business?.timezone_name}</span></div>
               <section className="catalogue-card">
                 <div className="file-list-heading"><strong>Business relationships</strong><span>Business-scoped master records</span></div>
