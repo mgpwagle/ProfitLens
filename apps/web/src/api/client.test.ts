@@ -106,4 +106,38 @@ describe('ProfitLens web API client', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+
+  it('creates a business profile and uploads a file with tenant context using multipart form data', async () => {
+    const requests: Array<{ url: string; init?: RequestInit }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      requests.push({ url, init });
+      if (new URL(url).pathname.endsWith('/auth/login')) {
+        return jsonResponse({ data: { token: 'test-access-token', expires_at: '2099-01-01T00:00:00Z', user: { id: 'u-1', email: 'owner@example.com', display_name: 'Owner' } } });
+      }
+      if (new URL(url).pathname.endsWith('/workspace/businesses') && init?.method === 'POST') {
+        return jsonResponse({ data: { id: 'b-1', business_code: 'MAIN', legal_name: 'Main Store', timezone_name: 'Asia/Kolkata', status: 'ACTIVE' } }, 201);
+      }
+      if (new URL(url).pathname.endsWith('/workspace/files')) {
+        return jsonResponse({ data: { id: 'f-1', business_id: 'b-1', file_name: 'invoice.pdf', mime_type: 'application/pdf', file_size_bytes: 100, sha256: 'a'.repeat(64), created_at: '2026-12-09T00:00:00Z' } }, 201);
+      }
+      return jsonResponse({ error: { code: 'NOT_FOUND', message: 'Not found' } }, 404);
+    }));
+
+    const api = await import('./client');
+    await api.login({ email: 'owner@example.com', password: 'a-very-long-secret' });
+    api.setActiveWorkspace('w-1');
+    await expect(api.createBusiness({ business_code: 'MAIN', legal_name: 'Main Store', timezone_name: 'Asia/Kolkata' }))
+      .resolves.toMatchObject({ id: 'b-1' });
+    const file = new File(['invoice'], 'invoice.pdf', { type: 'application/pdf' });
+    await expect(api.uploadWorkspaceFile(file, 'b-1')).resolves.toMatchObject({ id: 'f-1' });
+
+    const upload = requests.find((request) => new URL(request.url).pathname.endsWith('/workspace/files'));
+    expect(upload?.init?.method).toBe('POST');
+    expect(new Headers(upload?.init?.headers).get('X-Workspace-ID')).toBe('w-1');
+    expect(new Headers(upload?.init?.headers).get('Authorization')).toBe('Bearer test-access-token');
+    expect(upload?.init?.body).toBeInstanceOf(FormData);
+    expect(new Headers(upload?.init?.headers).has('Content-Type')).toBe(false);
+  });
+
 });
