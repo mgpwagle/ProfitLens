@@ -447,3 +447,12 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - API run #218 (`48365204161`) reached PHPStan successfully but failed the PHP syntax sweep on `WorkspaceRoutePolicyCoverageTest.php`. The prior edit had literal escaped newline sequences and missing middleware imports. Rebuilt the test file with proper line breaks and imports in commit `cace84ece0644e579a41f8cf3a0c49f64499bba1`.
 - Added a negative cross-tenant deletion test in `WorkspaceFileAuthorizationTest.php`: a second workspace's authenticated user receives 404 when attempting to delete the first workspace's file; the test verifies file metadata remains AVAILABLE and the stored object still exists. Commit `3e101d000a39e45ac678567f88be771a4b1365ef`.
 - The earlier active-workspace guard and exception namespace fixes remain in commits `79226f55` and `215eb687`. Fresh CI must run on the final route-test repair commit before any pass is claimed. TENANT-02 remains IN PROGRESS.
+
+
+## 9 December 2026 — TENANT-02 corrected-code CI passed
+
+- API workflow #220 (`48365561401`) completed SUCCESS on corrected route-policy test commit `cace84ece0644e579a41f8cf3a0c49f64499bba1`.
+- The successful workflow completed PHP/static checks, formatting, feature tests, MySQL migration smoke, MySQL feature and transactional integration tests, API container image build, and Docker Compose startup/API readiness validation.
+- This verifies the repaired workspace-route policy coverage test and the cross-workspace file deletion negative test, along with the active-workspace guards in OutboxService and InboxProcessor.
+- TENANT-02 is not declared complete: further scope review remains, and cache/export/analytics APIs are not yet implemented. Tenant isolation requirements must be applied before those routes/jobs are introduced.
+- Owner-local Docker/web/MySQL smoke test remains deferred; AUTH-02 client integration and replay/concurrency tests also remain open. No production-readiness claim is made.
