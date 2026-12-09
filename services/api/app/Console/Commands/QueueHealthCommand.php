@@ -51,7 +51,7 @@ class QueueHealthCommand extends Command
             $failedTable = $failedConfig['table'] ?? 'failed_jobs';
             $failed = DB::connection($failedConnection)->table($failedTable)->count();
         } else {
-            $this->line(json_encode([
+            $unsupported = [
                 'queue_connection' => $connectionName,
                 'queue_driver' => $driver,
                 'queue' => $queueName,
@@ -60,7 +60,9 @@ class QueueHealthCommand extends Command
                 'monitor_supported' => false,
                 'reason' => 'Configured failed-job driver is not supported by this health command.',
                 'checked_at' => now()->toISOString(),
-            ], JSON_THROW_ON_ERROR));
+            ];
+            Log::critical('ops.queue_health.unsupported_configuration', $unsupported);
+            $this->line(json_encode($unsupported, JSON_THROW_ON_ERROR));
 
             return self::FAILURE;
         }
