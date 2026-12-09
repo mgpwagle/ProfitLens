@@ -3,11 +3,55 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class BusinessController extends Controller
 {
+
+    public function store(Request $request, AuditLogger $audit)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $data = $request->validate([
+            'business_code' => [
+                'required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9][A-Za-z0-9_-]*$/',
+                Rule::unique('businesses', 'business_code')->where('workspace_id', $workspaceId),
+            ],
+            'legal_name' => ['required', 'string', 'min:2', 'max:200'],
+            'timezone_name' => ['required', 'string', 'timezone'],
+        ]);
+
+        $businessId = (string) Str::uuid();
+        $businessCode = strtoupper(trim($data['business_code']));
+        $legalName = trim($data['legal_name']);
+        DB::transaction(function () use ($workspaceId, $businessId, $businessCode, $legalName, $data, $request, $audit): void {
+            DB::table('businesses')->insert([
+                'id' => $businessId,
+                'workspace_id' => $workspaceId,
+                'business_code' => $businessCode,
+                'legal_name' => $legalName,
+                'timezone_name' => $data['timezone_name'],
+                'status' => 'ACTIVE',
+                'created_at' => now(),
+            ]);
+            $audit->record('BUSINESS_CREATED', $workspaceId, $request->user()->id, [
+                'business_id' => $businessId,
+                'business_code' => $businessCode,
+            ]);
+        });
+
+        return response()->json(['data' => [
+            'id' => $businessId,
+            'business_code' => $businessCode,
+            'legal_name' => $legalName,
+            'timezone_name' => $data['timezone_name'],
+            'status' => 'ACTIVE',
+        ]], 201);
+    }
+
     public function index(Request $request)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
