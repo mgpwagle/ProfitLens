@@ -105,10 +105,10 @@ export default function App() {
       setPhase('business');
     } else {
       setBusiness(records[0]);
+      setPhase('documents');
       const [supplierRows, customerRows] = await Promise.all([getSuppliers(records[0].id), getCustomers(records[0].id)]);
       setSuppliers(supplierRows);
       setCustomers(customerRows);
-      setPhase('documents');
     }
   };
 
@@ -154,10 +154,10 @@ export default function App() {
       });
       setBusinesses((current) => [...current, created]);
       setBusiness(created);
+      setPhase('documents');
       const [supplierRows, customerRows] = await Promise.all([getSuppliers(created.id), getCustomers(created.id)]);
       setSuppliers(supplierRows);
       setCustomers(customerRows);
-      setPhase('documents');
       setNotice('Business profile created. You can now upload source documents.');
     });
   };
