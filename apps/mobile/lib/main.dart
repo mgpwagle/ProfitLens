@@ -56,11 +56,20 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   final _supplierName = TextEditingController();
   final _customerCode = TextEditingController();
   final _customerName = TextEditingController();
+  final _unitCode = TextEditingController(text: 'EA');
+  final _unitName = TextEditingController(text: 'Each');
+  final _productSku = TextEditingController();
+  final _productName = TextEditingController();
+  final _quotedPrice = TextEditingController();
 
   _OnboardingStage _stage = _OnboardingStage.account;
   bool _registerMode = false;
   bool _busy = false;
   String _currency = 'INR';
+  String _unitDimension = 'COUNT';
+  String? _selectedProductId;
+  String? _priceSupplierId;
+  bool _taxInclusive = true;
   String? _userName;
   String? _workspaceId;
   String? _workspaceLabel;
@@ -75,6 +84,9 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   List<Map<String, dynamic>> _files = [];
   List<Map<String, dynamic>> _suppliers = [];
   List<Map<String, dynamic>> _customers = [];
+  List<Map<String, dynamic>> _units = [];
+  List<Map<String, dynamic>> _products = [];
+  Map<String, dynamic>? _priceHistory;
   late Future<String> _apiStatus;
 
   @override
@@ -158,6 +170,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       _selectBusiness(_businesses.first);
       setState(() => _stage = _OnboardingStage.documents);
       await _loadParties(_businessId!);
+      await _loadCatalogue(_businessId!);
     }
   }
 
@@ -167,6 +180,11 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       _businessLabel = business['legal_name'] as String? ?? 'Business';
       _suppliers = [];
       _customers = [];
+      _units = [];
+      _products = [];
+      _priceHistory = null;
+      _selectedProductId = null;
+      _priceSupplierId = null;
     });
   }
 
@@ -181,6 +199,93 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
     }
   }
 
+  Future<void> _loadCatalogue(String businessId) async {
+    final units = (await _api.units()).whereType<Map<String, dynamic>>().toList();
+    final products = (await _api.products(businessId)).whereType<Map<String, dynamic>>().toList();
+    if (!mounted) return;
+    setState(() {
+      _units = units;
+      _products = products;
+      _selectedProductId = products.isEmpty ? null : products.first['id'] as String;
+      _priceSupplierId = _suppliers.isEmpty ? null : _suppliers.first['id'] as String;
+      _priceHistory = null;
+    });
+    if (products.isNotEmpty) {
+      final history = await _api.supplierPriceHistory(businessId, products.first['id'] as String);
+      if (mounted) setState(() => _priceHistory = history);
+    }
+  }
+
+  Future<void> _createUnit() async {
+    await _run(() async {
+      final created = await _api.createUnit(
+        code: _unitCode.text.trim().toUpperCase(),
+        displayName: _unitName.text.trim(),
+        dimensionKey: _unitDimension,
+      );
+      setState(() {
+        _units = [..._units, created];
+        _unitCode.clear();
+        _unitName.clear();
+      });
+    });
+  }
+
+  Future<void> _createProduct() async {
+    if (_businessId == null || _units.isEmpty) return;
+    await _run(() async {
+      final created = await _api.createProduct(
+        _businessId!,
+        sku: _productSku.text.trim().isEmpty ? null : _productSku.text.trim().toUpperCase(),
+        name: _productName.text.trim(),
+        baseUnitId: _units.first['id'] as String,
+      );
+      final product = {
+        ...created,
+        'base_unit_code': _units.first['unit_code'],
+      };
+      setState(() {
+        _products = [..._products, product];
+        _selectedProductId = created['id'] as String;
+        _productSku.clear();
+        _productName.clear();
+      });
+      _priceHistory = await _api.supplierPriceHistory(_businessId!, created['id'] as String);
+      if (mounted) setState(() {});
+    });
+  }
+
+  Future<void> _selectProduct(String productId) async {
+    if (_businessId == null) return;
+    setState(() {
+      _selectedProductId = productId;
+      _priceHistory = null;
+    });
+    await _run(() async {
+      final history = await _api.supplierPriceHistory(_businessId!, productId);
+      if (mounted) setState(() => _priceHistory = history);
+    });
+  }
+
+  Future<void> _createSupplierPrice() async {
+    if (_businessId == null || _selectedProductId == null || _priceSupplierId == null) return;
+    final product = _products.firstWhere((item) => item['id'] == _selectedProductId);
+    await _run(() async {
+      await _api.createSupplierPrice(
+        _businessId!,
+        _selectedProductId!,
+        supplierId: _priceSupplierId!,
+        unitId: product['base_unit_id'] as String,
+        quotedPrice: _quotedPrice.text.trim(),
+        currency: _currency,
+        taxInclusive: _taxInclusive,
+      );
+      _quotedPrice.clear();
+      _priceHistory = await _api.supplierPriceHistory(_businessId!, _selectedProductId!);
+      if (mounted) setState(() {});
+    });
+  }
+
   Future<void> _createSupplier() async {
     if (_businessId == null) return;
     await _run(() async {
@@ -191,6 +296,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       );
       setState(() {
         _suppliers = [..._suppliers, created];
+        _priceSupplierId ??= created['id'] as String;
         _supplierCode.clear();
         _supplierName.clear();
       });
@@ -237,6 +343,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
         _notice = 'Business profile created. You can now upload source documents.';
       });
       await _loadParties(created['id'] as String);
+      await _loadCatalogue(created['id'] as String);
     });
   }
 
@@ -360,6 +467,11 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
     _supplierName.dispose();
     _customerCode.dispose();
     _customerName.dispose();
+    _unitCode.dispose();
+    _unitName.dispose();
+    _productSku.dispose();
+    _productName.dispose();
+    _quotedPrice.dispose();
     super.dispose();
   }
 
@@ -543,6 +655,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
               _run(() async {
                 _selectBusiness(selected);
                 await _loadParties(selected['id'] as String);
+                await _loadCatalogue(selected['id'] as String);
               });
             },
           ),
