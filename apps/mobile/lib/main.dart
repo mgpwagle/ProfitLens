@@ -52,6 +52,10 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   final _businessCode = TextEditingController(text: 'MAIN');
   final _businessName = TextEditingController();
   final _timezone = TextEditingController(text: 'Asia/Kolkata');
+  final _supplierCode = TextEditingController();
+  final _supplierName = TextEditingController();
+  final _customerCode = TextEditingController();
+  final _customerName = TextEditingController();
 
   _OnboardingStage _stage = _OnboardingStage.account;
   bool _registerMode = false;
@@ -69,6 +73,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   List<Map<String, dynamic>> _workspaces = [];
   List<Map<String, dynamic>> _businesses = [];
   List<Map<String, dynamic>> _files = [];
+  List<Map<String, dynamic>> _suppliers = [];
+  List<Map<String, dynamic>> _customers = [];
   late Future<String> _apiStatus;
 
   @override
@@ -150,6 +156,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       setState(() => _stage = _OnboardingStage.business);
     } else {
       _selectBusiness(_businesses.first);
+      await _loadParties(_businessId!);
       setState(() => _stage = _OnboardingStage.documents);
     }
   }
@@ -157,6 +164,51 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   void _selectBusiness(Map<String, dynamic> business) {
     _businessId = business['id'] as String;
     _businessLabel = business['legal_name'] as String? ?? 'Business';
+    _suppliers = [];
+    _customers = [];
+  }
+
+  Future<void> _loadParties(String businessId) async {
+    final suppliers = (await _api.suppliers(businessId)).whereType<Map<String, dynamic>>().toList();
+    final customers = (await _api.customers(businessId)).whereType<Map<String, dynamic>>().toList();
+    if (mounted) {
+      setState(() {
+        _suppliers = suppliers;
+        _customers = customers;
+      });
+    }
+  }
+
+  Future<void> _createSupplier() async {
+    if (_businessId == null) return;
+    await _run(() async {
+      final created = await _api.createSupplier(
+        _businessId!,
+        code: _supplierCode.text.trim().toUpperCase(),
+        displayName: _supplierName.text.trim(),
+      );
+      setState(() {
+        _suppliers = [..._suppliers, created];
+        _supplierCode.clear();
+        _supplierName.clear();
+      });
+    });
+  }
+
+  Future<void> _createCustomer() async {
+    if (_businessId == null) return;
+    await _run(() async {
+      final created = await _api.createCustomer(
+        _businessId!,
+        code: _customerCode.text.trim().toUpperCase(),
+        displayName: _customerName.text.trim(),
+      );
+      setState(() {
+        _customers = [..._customers, created];
+        _customerCode.clear();
+        _customerName.clear();
+      });
+    });
   }
 
   Future<void> _createWorkspace() async {
@@ -178,6 +230,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       );
       _businesses = [created];
       _selectBusiness(created);
+      await _loadParties(created['id'] as String);
       setState(() {
         _stage = _OnboardingStage.documents;
         _notice = 'Business profile created. You can now upload source documents.';
@@ -301,6 +354,10 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
     _businessCode.dispose();
     _businessName.dispose();
     _timezone.dispose();
+    _supplierCode.dispose();
+    _supplierName.dispose();
+    _customerCode.dispose();
+    _customerName.dispose();
     super.dispose();
   }
 
@@ -481,11 +538,41 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             )).toList(),
             onChanged: (value) {
               final selected = _businesses.firstWhere((item) => item['id'] == value);
-              setState(() => _selectBusiness(selected));
+              _run(() async {
+                _selectBusiness(selected);
+                await _loadParties(selected['id'] as String);
+              });
             },
           ),
         _ContextTile(label: 'ACTIVE WORKSPACE', value: _workspaceLabel ?? 'Workspace', detail: _currency),
         _ContextTile(label: 'BUSINESS PROFILE', value: _businessLabel ?? 'Business', detail: _businessCode.text),
+        const SizedBox(height: 16),
+        Text('Suppliers', style: Theme.of(context).textTheme.titleSmall),
+        _InputField(controller: _supplierCode, label: 'Supplier code'),
+        _InputField(controller: _supplierName, label: 'Supplier name'),
+        FilledButton.tonal(onPressed: _busy ? null : _createSupplier, child: const Text('Add supplier')),
+        ..._suppliers.take(10).map((item) => ListTile(
+          dense: true,
+          leading: const Icon(Icons.storefront_outlined),
+          title: Text(item['display_name'] as String? ?? 'Supplier'),
+          subtitle: Text(item['code'] as String? ?? ''),
+        )),
+        const Divider(height: 28),
+        Text('Customers', style: Theme.of(context).textTheme.titleSmall),
+        _InputField(controller: _customerCode, label: 'Customer code'),
+        _InputField(controller: _customerName, label: 'Customer name'),
+        FilledButton.tonal(onPressed: _busy ? null : _createCustomer, child: const Text('Add customer')),
+        ..._customers.take(10).map((item) => ListTile(
+          dense: true,
+          leading: const Icon(Icons.person_outline),
+          title: Text(item['display_name'] as String? ?? 'Customer'),
+          subtitle: Text(item['code'] as String? ?? ''),
+        )),
+        Text(
+          'Contact details are intentionally not collected in this initial master-data step.',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF91A8BD)),
+        ),
+
         if (_files.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text('Recent source files', style: Theme.of(context).textTheme.titleSmall),
