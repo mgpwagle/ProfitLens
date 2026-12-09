@@ -177,6 +177,8 @@ export default function App() {
         setBusiness(null);
         setWorkspaces([]);
         setBusinesses([]);
+        setFiles([]);
+        setCsvPreview(null);
         setPhase('account');
         setPassword('');
       }
