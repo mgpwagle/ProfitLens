@@ -39,8 +39,7 @@ class WorkspaceFileController extends Controller
             ->get([
                 'id', 'business_id', 'mime_type',
                 'file_size_bytes', 'sha256', 'status', 'created_at',
-            ])
-            ->addSelect(DB::raw('original_name as file_name'));
+                DB::raw('original_name as file_name'),
             ]);
 
         return response()->json(['data' => $files]);
