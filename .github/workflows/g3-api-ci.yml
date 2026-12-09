@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'services/api/**'
+      - 'apps/web/**'
       - 'infra/docker/**'
       - 'SETUP.md'
       - 'scripts/**'
