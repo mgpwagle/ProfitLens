@@ -62,6 +62,34 @@ return new class extends Migration
                 ->references(['workspace_id', 'id'])->on('products');
             $table->foreign('created_by_user_id', 'fk_product_alias_creator')->references('id')->on('users');
         });
+        Schema::create('product_unit_conversions', function (Blueprint $table): void {
+            $table->char('id', 36)->primary();
+            $table->char('workspace_id', 36);
+            $table->char('business_id', 36);
+            $table->char('product_id', 36);
+            $table->char('from_unit_id', 36);
+            $table->char('to_unit_id', 36);
+            $table->decimal('conversion_factor', 20, 8);
+            $table->string('status', 20)->default('CONFIRMED');
+            $table->char('confirmed_by_user_id', 36);
+            $table->dateTime('confirmed_at', 6);
+            $table->dateTime('created_at', 6);
+            $table->unique(['workspace_id', 'id'], 'uq_product_conversions_workspace_id');
+            $table->unique(
+                ['workspace_id', 'business_id', 'product_id', 'from_unit_id', 'to_unit_id'],
+                'uq_product_conversion_pair'
+            );
+            $table->foreign(['workspace_id', 'business_id'], 'fk_product_conversion_business')
+                ->references(['workspace_id', 'id'])->on('businesses');
+            $table->foreign(['workspace_id', 'product_id'], 'fk_product_conversion_product')
+                ->references(['workspace_id', 'id'])->on('products');
+            $table->foreign(['workspace_id', 'from_unit_id'], 'fk_product_conversion_from_unit')
+                ->references(['workspace_id', 'id'])->on('units');
+            $table->foreign(['workspace_id', 'to_unit_id'], 'fk_product_conversion_to_unit')
+                ->references(['workspace_id', 'id'])->on('units');
+            $table->foreign('confirmed_by_user_id', 'fk_product_conversion_confirmer')->references('id')->on('users');
+        });
+
         Schema::create('suppliers', function (Blueprint $table): void {
             $table->char('id', 36)->primary();
             $table->char('workspace_id', 36);
@@ -99,6 +127,7 @@ return new class extends Migration
     {
         Schema::dropIfExists('customers');
         Schema::dropIfExists('suppliers');
+        Schema::dropIfExists('product_unit_conversions');
         Schema::dropIfExists('product_aliases');
         Schema::dropIfExists('products');
         Schema::dropIfExists('units');
