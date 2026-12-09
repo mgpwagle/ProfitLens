@@ -1010,8 +1010,8 @@ These tasks are separate from the P1 local owner smoke test. P1 remains IN PROGR
 |---|---|---:|---|---|---|
 | AUTH-01 | Email verification and password recovery challenges | P0 | Existing identity/session foundation | Hashed, short-lived, single-use challenges; enumeration-resistant responses; attempt limits/throttling; session revocation after reset; audit events; provider-neutral mail adapter; feature and MySQL tests | IN PROGRESS — automated CI pass; owner-local email-flow verification deferred |
 | AUTH-02 | Harden session lifecycle and client expiry handling | P1 | AUTH-01, approved session design | Explicit revocation/rotation policy; replay/concurrency tests; web and Android behavior documented; no refresh token without rotation design | IN PROGRESS — API CI pass; client implementation and replay/concurrency verification pending |
-| TENANT-02 | Extend authorization coverage to new resources and async paths | P0 | Existing D5 scope middleware | Deny-by-default coverage for resource APIs, jobs, cache, exports and analytics; automated route and cross-scope negative tests | IN PROGRESS — async workspace guards and route-policy tests committed; final CI queued |
-| OPS-01 | Backup/restore runbook and isolated restore drill | P0 | Environment and key-management decisions | Encrypted backup procedure, isolated restore evidence, integrity checks, RPO/RTO assumptions | BACKLOG |
+| TENANT-02 | Extend authorization coverage to new resources and async paths | P0 | Existing D5 scope middleware | Deny-by-default coverage for resource APIs, jobs, cache, exports and analytics; automated route and cross-scope negative tests | IN PROGRESS — corrected-code API CI #220 passed; final scope review and future resource-family controls remain open |
+| OPS-01 | Backup/restore runbook and isolated restore drill | P0 | Environment and key-management decisions | Encrypted backup procedure, isolated restore evidence, integrity checks, RPO/RTO assumptions | IN PROGRESS — encrypted MySQL scripts and runbook added; shell CI and isolated restore drill pending |
 | OPS-02 | Operational observability and alert routing | P1 | Queue/file health foundations | Redacted structured logs, correlation IDs, queue/file/health alert signals, actionable runbooks | BACKLOG |
 | SEC-01 | Production security configuration and independent review | P0 | AUTH-01, TENANT-02, OPS-02, cloud deployment choices | Security headers/CORS/CSRF/rate-limit review, key rotation and storage controls, independent human review with findings disposition | BACKLOG |
 
@@ -1053,3 +1053,11 @@ These tasks are separate from the P1 local owner smoke test. P1 remains IN PROGR
 - This closes the earlier syntax/namespace/guard defects for the tested code and validates the route-policy coverage test plus cross-workspace file-delete regression test in CI.
 - TENANT-02 remains IN PROGRESS pending final scope review and additional tests for any implemented async/resource paths. Cache, export and analytics resource APIs are not present; their tenant-scoped policy/key/query requirements remain release gates before those features are exposed. Do not claim coverage for absent endpoints.
 - P1 owner-local Docker/web/MySQL smoke testing remains deferred. AUTH-02 web/Android session lifecycle integration and replay/concurrency coverage remain separately open. No production-readiness claim is made.
+
+
+### OPS-01 implementation start — 9 December 2026
+
+- Added `scripts/backup-mysql.sh`: consistent logical MySQL dump streamed through gzip and age encryption, temporary-file handling, restrictive local permissions and SHA-256 sidecar. Requires an operator-provided age recipient; no keys are committed.
+- Added `scripts/restore-mysql.sh`: checksum-required, age-decrypted streaming restore into a validated target database name, guarded by explicit `--confirm`; operator must target an isolated database/instance.
+- Added `docs/operations/MYSQL_BACKUP_RESTORE.md` with prerequisites, backup, isolated restore, verification, limitations and recovery safety rules. It explicitly excludes private object storage and key material from the database-only backup.
+- Extended API CI triggers and added Bash syntax plus ShellCheck validation for both scripts. CI and an isolated MySQL restore drill are still pending; OPS-01 remains IN PROGRESS. Production off-site replication, retention, key escrow and approved RPO/RTO are not claimed.
