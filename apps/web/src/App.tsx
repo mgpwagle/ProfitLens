@@ -67,6 +67,8 @@ export default function App() {
   const [conversionFactor, setConversionFactor] = useState('');
   const [priceSupplierId, setPriceSupplierId] = useState('');
   const [quotedPrice, setQuotedPrice] = useState('');
+  const [priceQuantity, setPriceQuantity] = useState('1');
+  const [discountPerUnit, setDiscountPerUnit] = useState('0');
   const [priceSourceFileId, setPriceSourceFileId] = useState('');
   const [priceSourceRowNumber, setPriceSourceRowNumber] = useState('');
   const [taxInclusive, setTaxInclusive] = useState(true);
@@ -289,12 +291,16 @@ export default function App() {
         supplier_id: priceSupplierId,
         unit_id: priceUnitId,
         quoted_price: quotedPrice,
+        quantity: priceQuantity,
+        discount_per_unit: discountPerUnit,
         currency: workspace?.base_currency ?? 'INR',
         tax_inclusive: taxInclusive,
         observed_at: new Date().toISOString(),
         ...(priceSourceFileId ? { source_file_id: priceSourceFileId, source_row_number: Number(priceSourceRowNumber) } : {}),
       });
       setQuotedPrice('');
+      setPriceQuantity('1');
+      setDiscountPerUnit('0');
       setPriceSourceFileId('');
       setPriceSourceRowNumber('');
       setPriceHistory(await getSupplierPriceHistory(business.id, selectedProductId));
@@ -491,7 +497,9 @@ export default function App() {
                   <form className="price-entry" onSubmit={handleCreatePrice}>
                     <label>Supplier<select required value={priceSupplierId} onChange={(event) => setPriceSupplierId(event.target.value)}><option value="">Choose supplier</option>{suppliers.map((item) => <option key={item.id} value={item.id}>{item.display_name} · {item.code}</option>)}</select></label>
                     <label>Quoted unit<select value={priceUnitId} onChange={(event) => setPriceUnitId(event.target.value)}>{units.map((item) => <option key={item.id} value={item.id}>{item.unit_code} · {item.display_name}</option>)}</select></label>
-                    <label>Quoted price ({workspace?.base_currency ?? 'INR'})<input required type="number" min="0.0001" step="0.0001" value={quotedPrice} onChange={(event) => setQuotedPrice(event.target.value)} /></label>
+                    <label>Gross quoted unit price ({workspace?.base_currency ?? 'INR'})<input required type="number" min="0.0001" step="0.0001" value={quotedPrice} onChange={(event) => setQuotedPrice(event.target.value)} /></label>
+                    <label>Observed quantity<input required type="number" min="0.0001" step="0.0001" value={priceQuantity} onChange={(event) => setPriceQuantity(event.target.value)} /></label>
+                    <label>Discount per unit ({workspace?.base_currency ?? 'INR'})<input type="number" min="0" step="0.0001" value={discountPerUnit} onChange={(event) => setDiscountPerUnit(event.target.value)} /></label>
                     <label>CSV source file (optional)<select value={priceSourceFileId} onChange={(event) => { setPriceSourceFileId(event.target.value); setPriceSourceRowNumber(''); }}><option value="">Manual observation</option>{files.filter((file) => file.file_name.toLowerCase().endsWith('.csv') && (file.business_id === null || file.business_id === business?.id)).map((file) => <option key={file.id} value={file.id}>{file.file_name}</option>)}</select></label>
                     {priceSourceFileId && <label>Source row number<input required type="number" min="1" max="1000000" step="1" value={priceSourceRowNumber} onChange={(event) => setPriceSourceRowNumber(event.target.value)} /></label>}
                     <label className="checkbox-label"><input type="checkbox" checked={taxInclusive} onChange={(event) => setTaxInclusive(event.target.checked)} /> Tax inclusive</label>
@@ -504,7 +512,7 @@ export default function App() {
                     {priceHistory.summary.supplier_trends.map((item) => <div className="price-row" key={item.supplier_id + item.tax_basis}><div><strong>{item.supplier_name} · {item.tax_basis.replace('_', ' ')}</strong><span>Previous {item.previous_price} → latest {item.latest_price}</span></div><span>{item.direction} {item.change_percent}%</span></div>)}
                     {priceHistory.summary.outlier_status === 'INSUFFICIENT_DATA' && <p className="form-footnote">Outlier screening needs at least five comparable suppliers in the same tax basis.</p>}
                     {priceHistory.summary.outlier_flags.map((item) => <div className="price-lowest" key={item.supplier_id + item.tax_basis}><strong>Potential price outlier: {item.supplier_name}</strong><span>{item.normalized_unit_price} vs median {item.median_price} · {item.tax_basis.replace('_', ' ')}</span></div>)}
-                    {priceHistory.prices.map((item) => <div className="price-row" key={item.id}><div><strong>{item.supplier_name}</strong><span>{item.quoted_price} {item.currency} / {item.unit_code} · {item.tax_inclusive ? 'tax incl.' : 'tax excl.'}{item.source_file_name ? ` · ${item.source_file_name} row ${item.source_row_number}` : ' · Manual'}</span></div><span>{item.normalized_unit_price === null ? 'Conversion needed' : item.normalized_unit_price + ' / base unit'}</span></div>)}
+                    {priceHistory.prices.map((item) => <div className="price-row" key={item.id}><div><strong>{item.supplier_name}</strong><span>{item.quoted_price} {item.currency} / {item.unit_code} · net {item.normalized_unit_price ?? 'n/a'} · qty {item.quantity} · discount {item.discount_per_unit} · {item.tax_inclusive ? 'tax incl.' : 'tax excl.'}{item.source_file_name ? ` · ${item.source_file_name} row ${item.source_row_number}` : ' · Manual'}</span></div><span>{item.normalized_unit_price === null ? 'Conversion needed' : item.normalized_unit_price + ' / base unit'}</span></div>)}
                   </div>}
                 </div>}
               </section>
