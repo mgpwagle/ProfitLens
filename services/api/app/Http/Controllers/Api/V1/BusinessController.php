@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class BusinessController extends Controller
 {
@@ -29,6 +30,14 @@ class BusinessController extends Controller
         $businessCode = strtoupper(trim($data['business_code']));
         $legalName = trim($data['legal_name']);
         DB::transaction(function () use ($workspaceId, $businessId, $businessCode, $legalName, $data, $request, $audit): void {
+            $workspace = DB::table('workspaces')->where('id', $workspaceId)
+                ->where('status', 'ACTIVE')->lockForUpdate()->first();
+            abort_unless($workspace !== null, 403, 'Workspace access denied.');
+
+            if (DB::table('businesses')->where('workspace_id', $workspaceId)->where('business_code', $businessCode)->exists()) {
+                throw ValidationException::withMessages(['business_code' => 'This business code is already in use in this workspace.']);
+            }
+
             DB::table('businesses')->insert([
                 'id' => $businessId,
                 'workspace_id' => $workspaceId,
