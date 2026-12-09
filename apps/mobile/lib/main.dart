@@ -156,8 +156,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       setState(() => _stage = _OnboardingStage.business);
     } else {
       _selectBusiness(_businesses.first);
-      await _loadParties(_businessId!);
       setState(() => _stage = _OnboardingStage.documents);
+      await _loadParties(_businessId!);
     }
   }
 
@@ -232,11 +232,11 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       );
       _businesses = [created];
       _selectBusiness(created);
-      await _loadParties(created['id'] as String);
       setState(() {
         _stage = _OnboardingStage.documents;
         _notice = 'Business profile created. You can now upload source documents.';
       });
+      await _loadParties(created['id'] as String);
     });
   }
 
