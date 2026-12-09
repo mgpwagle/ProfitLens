@@ -367,9 +367,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
         _InputField(controller: _password, label: 'Password', hint: 'At least 12 characters', obscure: true),
         const SizedBox(height: 8),
         FilledButton(
-          onPressed: _busy || _password.text.length < 12 || _email.text.trim().isEmpty || (_registerMode && _displayName.text.trim().isEmpty)
-              ? null
-              : _submitAccount,
+          onPressed: _busy ? null : _submitAccount,
           child: Text(_busy ? 'Please wait…' : _registerMode ? 'Create account and continue' : 'Sign in securely'),
         ),
         TextButton(
@@ -458,7 +456,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
         ),
         TextButton(
           onPressed: _busy ? null : () => setState(() => _stage = _OnboardingStage.business),
-          child: const Text('Add or update business profile'),
+          child: const Text('Add another business profile'),
         ),
       ];
 }
