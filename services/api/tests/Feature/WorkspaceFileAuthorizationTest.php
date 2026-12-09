@@ -60,6 +60,32 @@ class WorkspaceFileAuthorizationTest extends TestCase
         Storage::disk('private')->assertExists($record->storage_path);
     }
 
+
+    public function test_workspace_file_list_is_scoped_and_never_exposes_storage_paths(): void
+    {
+        Storage::fake('private');
+        [$ownerToken, $ownerWorkspace] = $this->createWorkspace('file-list-owner@example.com');
+        [$otherToken, $otherWorkspace] = $this->createWorkspace('file-list-other@example.com');
+
+        $upload = $this->withToken($ownerToken)->withHeader('X-Workspace-ID', $ownerWorkspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->create('monthly-report.csv', 10, 'text/csv'),
+            ])->assertCreated();
+        $fileId = $upload->json('data.id');
+
+        $this->withToken($ownerToken)->withHeader('X-Workspace-ID', $ownerWorkspace)
+            ->getJson('/api/v1/workspace/files')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $fileId)
+            ->assertJsonMissingPath('data.0.storage_path')
+            ->assertJsonMissingPath('data.0.storage_disk');
+
+        $this->withToken($otherToken)->withHeader('X-Workspace-ID', $otherWorkspace)
+            ->getJson('/api/v1/workspace/files')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
     public function test_file_upload_rejects_unsupported_type_and_cross_workspace_business(): void
     {
         Storage::fake('private');
