@@ -242,17 +242,24 @@ class CatalogueCoreTest extends TestCase
             'supplier_id' => $supplierA, 'unit_id' => $eachId, 'quoted_price' => '9.5000',
             'currency' => 'INR', 'tax_inclusive' => false, 'observed_at' => '2026-12-08 12:00:00',
         ])->assertCreated();
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
+            'supplier_id' => $supplierA, 'unit_id' => $caseId, 'quoted_price' => '132.0000',
+            'currency' => 'INR', 'tax_inclusive' => true, 'observed_at' => '2026-12-08 13:00:00',
+        ])->assertCreated();
 
         $history = $this->withToken($tokenA)->withHeaders($headersA)->getJson($basePath)
             ->assertOk()
-            ->assertJsonPath('data.summary.observation_count', 3)
-            ->assertJsonPath('data.summary.normalized_count', 3)
+            ->assertJsonPath('data.summary.observation_count', 4)
+            ->assertJsonPath('data.summary.normalized_count', 4)
+            ->assertJsonPath('data.summary.latest_comparable_supplier_count', 3)
             ->assertJsonPath('data.summary.fx_conversion_applied', false);
         $prices = $history->json('data.prices');
         $this->assertSame('NORMALIZED', $prices[0]['normalization_state']);
-        $this->assertEqualsWithDelta(10.0, (float) $prices[2]['normalized_unit_price'], 0.0001);
+        $this->assertEqualsWithDelta(10.0, (float) $prices[3]['normalized_unit_price'], 0.0001);
         $lowest = collect($history->json('data.summary.lowest_by_tax_basis'))->keyBy('tax_basis');
-        $this->assertEqualsWithDelta(10.0, (float) $lowest['TAX_INCLUSIVE']['normalized_unit_price'], 0.0001);
+        $this->assertEqualsWithDelta(11.0, (float) $lowest['TAX_INCLUSIVE']['normalized_unit_price'], 0.0001);
+        $trend = collect($history->json('data.summary.supplier_trends'))->firstWhere('supplier_id', $supplierA);
+        $this->assertEqualsWithDelta(10.0, (float) $trend['change_percent'], 0.01);
         $this->assertEqualsWithDelta(9.5, (float) $lowest['TAX_EXCLUSIVE']['normalized_unit_price'], 0.0001);
 
         $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
@@ -261,7 +268,7 @@ class CatalogueCoreTest extends TestCase
         ])->assertUnprocessable();
 
         $this->withToken($tokenB)->withHeaders($headersB)->getJson($basePath)->assertNotFound();
-        $this->assertSame(3, DB::table('supplier_product_prices')->where('workspace_id', $workspaceA)->count());
+        $this->assertSame(4, DB::table('supplier_product_prices')->where('workspace_id', $workspaceA)->count());
         $this->assertDatabaseHas('audit_events', ['workspace_id' => $workspaceA, 'event_type' => 'SUPPLIER_PRICE_OBSERVED']);
     }
 
