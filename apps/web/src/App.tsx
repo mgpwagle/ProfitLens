@@ -375,6 +375,13 @@ export default function App() {
         setSelectedProductId('');
         setPriceHistory(null);
         setPriceSupplierId('');
+        setQuotedPrice('');
+        setPriceQuantity('1');
+        setDiscountPerUnit('0');
+        setPriceSourceFileId('');
+        setPriceSourceRowNumber('');
+        setAliasDraft('');
+        setConversionFactor('');
         setPhase('account');
         setPassword('');
       }
@@ -454,7 +461,7 @@ export default function App() {
             <div className="form-stack">
               {workspaces.length > 1 && <label>Workspace<select value={workspace?.workspace_id ?? ''} onChange={(event) => { const selected = workspaces.find((item) => item.workspace_id === event.target.value); if (selected) void runAction(async () => activateWorkspace(selected)); }}>{workspaces.map((item) => <option key={item.workspace_id} value={item.workspace_id}>{item.name}</option>)}</select></label>}
               <div className="context-card"><span className="context-label">ACTIVE WORKSPACE</span><strong>{workspace?.name}</strong><span>{workspace?.base_currency} base currency</span></div>
-              {businesses.length > 1 && <label>Business<select value={business?.id ?? ''} onChange={(event) => { const selected = businesses.find((item) => item.id === event.target.value); if (selected) void runAction(async () => { setBusiness(selected); setSuppliers([]); setCustomers([]); setUnits([]); setProducts([]); setSelectedProductId(''); setPriceHistory(null); setPriceSupplierId(''); const [supplierRows, customerRows] = await Promise.all([getSuppliers(selected.id), getCustomers(selected.id)]); setSuppliers(supplierRows); setCustomers(customerRows); await loadCatalogue(selected.id, supplierRows); }); }}>{businesses.map((item) => <option key={item.id} value={item.id}>{item.legal_name}</option>)}</select></label>}
+              {businesses.length > 1 && <label>Business<select value={business?.id ?? ''} onChange={(event) => { const selected = businesses.find((item) => item.id === event.target.value); if (selected) void runAction(async () => { setBusiness(selected); setSuppliers([]); setCustomers([]); setUnits([]); setProducts([]); setSelectedProductId(''); setPriceHistory(null); setPriceSupplierId(''); setQuotedPrice(''); setPriceQuantity('1'); setDiscountPerUnit('0'); setPriceSourceFileId(''); setPriceSourceRowNumber(''); setAliasDraft(''); setConversionFactor(''); const [supplierRows, customerRows] = await Promise.all([getSuppliers(selected.id), getCustomers(selected.id)]); setSuppliers(supplierRows); setCustomers(customerRows); await loadCatalogue(selected.id, supplierRows); }); }}>{businesses.map((item) => <option key={item.id} value={item.id}>{item.legal_name}</option>)}</select></label>}
               <div className="context-card"><span className="context-label">BUSINESS PROFILE</span><strong>{business?.legal_name}</strong><span>{business?.business_code} · {business?.timezone_name}</span></div>
               <section className="catalogue-card">
                 <div className="file-list-heading"><strong>Product catalogue</strong><span>Units and products for this business</span></div>
