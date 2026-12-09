@@ -7,13 +7,14 @@ import {
   createWorkspace,
   getWorkspaces,
   getWorkspaceBusinesses,
+  getWorkspaceFiles,
   login,
   logout,
   register,
   setActiveWorkspace,
   uploadWorkspaceFile,
 } from './api/client';
-import type { Business, UserProfile, Workspace } from './api/client';
+import type { Business, UserProfile, Workspace, WorkspaceFile } from './api/client';
 
 type HealthResponse = { status: string; service?: string };
 type Phase = 'account' | 'workspace' | 'business' | 'documents';
@@ -32,6 +33,7 @@ export default function App() {
   const [currency, setCurrency] = useState('INR');
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [files, setFiles] = useState<WorkspaceFile[]>([]);
   const [business, setBusiness] = useState<Business | null>(null);
   const [businessCode, setBusinessCode] = useState('MAIN');
   const [legalName, setLegalName] = useState('');
@@ -81,6 +83,7 @@ export default function App() {
     setBusiness(null);
     const records = await getWorkspaceBusinesses();
     setBusinesses(records);
+    setFiles(await getWorkspaceFiles());
     if (records.length === 0) {
       setPhase('business');
     } else {
@@ -144,6 +147,7 @@ export default function App() {
     }
     void runAction(async () => {
       const uploaded = await uploadWorkspaceFile(file, business?.id);
+      setFiles(await getWorkspaceFiles());
       setNotice(uploaded.file_name + ' was securely stored. Extraction, review and ledger posting are the next workflow stage; this upload has not changed business balances.');
       setFile(null);
       const input = document.getElementById('source-file') as HTMLInputElement | null;
@@ -252,6 +256,7 @@ export default function App() {
                 </label>
                 <button className="button-primary" type="submit" disabled={busy || !file}>{busy ? 'Uploading securely…' : 'Upload source document'}</button>
               </form>
+              {files.length > 0 && <div className="file-list"><div className="file-list-heading"><strong>Recent source files</strong><span>{files.length} shown</span></div>{files.map((item) => <div className="file-row" key={item.id}><span className="file-type">{item.mime_type.split('/').pop()?.toUpperCase() ?? 'FILE'}</span><div><strong>{item.file_name}</strong><span>{Math.ceil(item.file_size_bytes / 1024)} KB · {item.status.toLowerCase()}</span></div></div>)}</div>}
               <div className="notice info">Upload stores the original source file only. OCR, spreadsheet parsing, human review and ledger posting are not enabled yet. No balances or inventory are changed by uploading.</div>
               <button className="button-quiet" type="button" onClick={() => setPhase('business')}>Add another business</button>
             </div>
