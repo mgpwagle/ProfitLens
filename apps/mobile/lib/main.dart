@@ -850,7 +850,28 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             child: const Text('Record supplier price'),
           ),
           if (_priceHistory != null) ...[
-            Text('${(_priceHistory!['summary'] as Map<String, dynamic>)['observation_count']} price observations · normalized where unit conversions are confirmed', style: Theme.of(context).textTheme.bodySmall),
+            Text('${(_priceHistory!['summary'] as Map<String, dynamic>)['observation_count']} price observations · ${(_priceHistory!['summary'] as Map<String, dynamic>)['latest_comparable_supplier_count']} latest comparable supplier prices', style: Theme.of(context).textTheme.bodySmall),
+            ...(((_priceHistory!['summary'] as Map<String, dynamic>)['supplier_trends'] as List<dynamic>).map((entry) {
+              final trend = entry as Map<String, dynamic>;
+              return ListTile(
+                dense: true,
+                leading: const Icon(Icons.trending_up_rounded),
+                title: Text('${trend['supplier_name']} · ${trend['tax_basis']}'),
+                subtitle: Text('Previous ${trend['previous_price']} → latest ${trend['latest_price']}'),
+                trailing: Text('${trend['direction']} ${trend['change_percent']}%'),
+              );
+            })),
+            if ((_priceHistory!['summary'] as Map<String, dynamic>)['outlier_status'] == 'INSUFFICIENT_DATA')
+              Text('Outlier screening needs at least five comparable suppliers in the same tax basis.', style: Theme.of(context).textTheme.bodySmall),
+            ...(((_priceHistory!['summary'] as Map<String, dynamic>)['outlier_flags'] as List<dynamic>).map((entry) {
+              final flag = entry as Map<String, dynamic>;
+              return ListTile(
+                dense: true,
+                leading: const Icon(Icons.warning_amber_rounded),
+                title: Text('Potential price outlier: ${flag['supplier_name']}'),
+                subtitle: Text('${flag['normalized_unit_price']} vs median ${flag['median_price']}'),
+              );
+            })),
             ...((_priceHistory!['prices'] as List<dynamic>).take(10)).map((entry) {
               final price = entry as Map<String, dynamic>;
               return ListTile(
