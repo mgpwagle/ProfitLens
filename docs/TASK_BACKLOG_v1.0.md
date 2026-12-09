@@ -1008,9 +1008,9 @@ These tasks are separate from the P1 local owner smoke test. P1 remains IN PROGR
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| AUTH-01 | Email verification and password recovery challenges | P0 | Existing identity/session foundation | Hashed, short-lived, single-use challenges; enumeration-resistant responses; attempt limits/throttling; session revocation after reset; audit events; provider-neutral mail adapter; feature and MySQL tests | IN PROGRESS — implementation committed; CI pending |
-| AUTH-02 | Harden session lifecycle and client expiry handling | P1 | AUTH-01, approved session design | Explicit revocation/rotation policy; replay/concurrency tests; web and Android behavior documented; no refresh token without rotation design | BACKLOG |
-| TENANT-02 | Extend authorization coverage to new resources and async paths | P0 | Existing D5 scope middleware | Deny-by-default coverage for resource APIs, jobs, cache, exports and analytics; automated route and cross-scope negative tests | BACKLOG |
+| AUTH-01 | Email verification and password recovery challenges | P0 | Existing identity/session foundation | Hashed, short-lived, single-use challenges; enumeration-resistant responses; attempt limits/throttling; session revocation after reset; audit events; provider-neutral mail adapter; feature and MySQL tests | IN PROGRESS — automated CI pass; owner-local email-flow verification deferred |
+| AUTH-02 | Harden session lifecycle and client expiry handling | P1 | AUTH-01, approved session design | Explicit revocation/rotation policy; replay/concurrency tests; web and Android behavior documented; no refresh token without rotation design | IN PROGRESS — API CI pass; client implementation and replay/concurrency verification pending |
+| TENANT-02 | Extend authorization coverage to new resources and async paths | P0 | Existing D5 scope middleware | Deny-by-default coverage for resource APIs, jobs, cache, exports and analytics; automated route and cross-scope negative tests | IN PROGRESS — async workspace guards and route-policy tests committed; CI pending |
 | OPS-01 | Backup/restore runbook and isolated restore drill | P0 | Environment and key-management decisions | Encrypted backup procedure, isolated restore evidence, integrity checks, RPO/RTO assumptions | BACKLOG |
 | OPS-02 | Operational observability and alert routing | P1 | Queue/file health foundations | Redacted structured logs, correlation IDs, queue/file/health alert signals, actionable runbooks | BACKLOG |
 | SEC-01 | Production security configuration and independent review | P0 | AUTH-01, TENANT-02, OPS-02, cloud deployment choices | Security headers/CORS/CSRF/rate-limit review, key rotation and storage controls, independent human review with findings disposition | BACKLOG |
@@ -1025,3 +1025,14 @@ These tasks are separate from the P1 local owner smoke test. P1 remains IN PROGR
 - AUTH-01 remains **IN PROGRESS for full owner acceptance** because local Mailpit email-delivery and browser verification are deferred until the owner's system is available. No live email provider/deliverability claim is made.
 - **AUTH-02 — Session lifecycle hardening: IN PROGRESS.** Added a 7-day idle timeout alongside the existing 30-day absolute expiry, periodic last-used timestamp updates (5-minute write interval), automatic revocation of idle sessions, and a revoke-other-sessions endpoint that preserves the current session. Added feature tests for idle expiry and multi-session revocation.
 - AUTH-02 CI is running on main: API runs #204 (`48084339251`) and #205 (`48084348034`); no pass is claimed until the workflow completes. No refresh-token endpoint has been added.
+
+
+### AUTH-02 CI result and TENANT-02 start — 9 December 2026
+
+- AUTH-02 API implementation workflow #206 (`48084355196`) completed SUCCESS. It verifies session idle expiry/revocation and revoke-other-sessions behavior alongside the API foundation suite. Earlier rapid-push runs #203–#205 were cancelled/superseded; #206 is the successful run on the final AUTH-02 code commit `61500f03a76acb1dd3bd682ff27c6de4c63523a1`.
+- Added `docs/AUTH_SESSION_CLIENT_CONTRACT.md` defining required web/Android 401 handling, secure token storage expectations, logout/revocation behavior and explicit remaining release checks. This is a contract, not implemented client behavior. AUTH-02 remains IN PROGRESS pending client implementation, replay/concurrency tests and owner walkthrough.
+- Started TENANT-02. `OutboxService` now rejects events without an active workspace; `InboxProcessor` refuses to run consumer effects for suspended/missing workspaces. Added regression tests proving suspended workspace effects are not run.
+- Strengthened `WorkspaceRoutePolicyCoverageTest` so every workspace route must include authenticated-session middleware and workspace-resolution middleware in addition to an explicit permission/business-branch policy.
+- These TENANT-02 commits are on main: `0b62cb8d`, `dea557f1`, `c501da1a`, `bd8cf670`. API workflow run #210 (`48364131404`) is pending at log time; no CI pass is claimed for TENANT-02 yet.
+- Cache, export and analytics resource paths are not yet implemented; they must adopt tenant-scoped keys/queries and explicit policies before being exposed. Do not infer coverage from the absence of those routes.
+- P1 owner-local Docker/web/MySQL smoke testing remains deferred. No production-readiness claim is made.
