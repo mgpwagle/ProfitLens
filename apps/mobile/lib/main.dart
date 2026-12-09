@@ -721,7 +721,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
           )).toList(),
           onChanged: (value) => setState(() => _productUnitId = value),
         ),
-        FilledButton.tonal(onPressed: _busy || _productUnitId == null || _productName.text.trim().isEmpty ? null : _createProduct, child: const Text('Add product')),
+        FilledButton.tonal(onPressed: _busy || _productUnitId == null ? null : _createProduct, child: const Text('Add product')),
         ..._products.take(10).map((item) => ListTile(
           dense: true,
           leading: const Icon(Icons.inventory_2_outlined),
@@ -757,7 +757,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             onChanged: (value) => setState(() => _taxInclusive = value),
           ),
           FilledButton.tonal(
-            onPressed: _busy || _priceSupplierId == null || _selectedProductId == null || _quotedPrice.text.trim().isEmpty ? null : _createSupplierPrice,
+            onPressed: _busy || _priceSupplierId == null || _selectedProductId == null ? null : _createSupplierPrice,
             child: const Text('Record supplier price'),
           ),
           if (_priceHistory != null) ...[
