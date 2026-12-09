@@ -429,6 +429,8 @@ class ProfitLensApiClient {
     required String quotedPrice,
     required String currency,
     required bool taxInclusive,
+    String quantity = '1',
+    String discountPerUnit = '0',
     String? sourceFileId,
     int? sourceRowNumber,
   }) async {
@@ -440,6 +442,8 @@ class ProfitLensApiClient {
         'supplier_id': supplierId,
         'unit_id': unitId,
         'quoted_price': quotedPrice,
+        'quantity': quantity,
+        'discount_per_unit': discountPerUnit,
         'currency': currency,
         'tax_inclusive': taxInclusive,
         'observed_at': DateTime.now().toUtc().toIso8601String(),
