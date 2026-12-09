@@ -227,6 +227,43 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
     });
   }
 
+  Future<void> _previewCsv(String fileId) async {
+    await _run(() async {
+      final preview = await _api.csvPreview(fileId);
+      if (!mounted) return;
+      final columns = (preview['columns'] as List<dynamic>).cast<String>();
+      final rows = (preview['rows'] as List<dynamic>).cast<Map<String, dynamic>>();
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('CSV preview · ${preview['file_name']}'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                columns: columns.map((column) => DataColumn(label: Text(column))).toList(),
+                rows: rows.map((row) {
+                  final values = row['values'] as Map<String, dynamic>;
+                  return DataRow(
+                    cells: columns.map((column) => DataCell(Text(values[column]?.toString() ?? '—'))).toList(),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          actions: [
+            const Padding(
+              padding: EdgeInsets.only(left: 12),
+              child: Text('Read-only preview. Nothing has been posted.', style: TextStyle(fontSize: 11)),
+            ),
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close')),
+          ],
+        ),
+      );
+    });
+  }
+
   Future<void> _signOut() async {
     await _run(() async {
       try {
@@ -454,6 +491,12 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             leading: const Icon(Icons.description_outlined, color: Color(0xFF83CDBE)),
             title: Text(item['file_name'] as String? ?? 'Source document', maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text((item['status'] as String? ?? 'STORED').toLowerCase()),
+            trailing: (item['file_name'] as String? ?? '').toLowerCase().endsWith('.csv')
+                ? TextButton(
+                    onPressed: _busy ? null : () => _previewCsv(item['id'] as String),
+                    child: const Text('Preview'),
+                  )
+                : null,
           )),
         ],
         OutlinedButton.icon(
