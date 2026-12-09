@@ -2,6 +2,7 @@
 
 use App\Console\Commands\QueueHealthCommand;
 use App\Http\Middleware\ApiRequestContext;
+use App\Http\Middleware\ApiSecurityHeaders;
 use App\Console\Commands\PublishOutboxCommand;
 use App\Console\Commands\PurgeWorkspaceFilesCommand;
 use App\Http\Middleware\AuthenticateApiToken;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withCommands([QueueHealthCommand::class, PublishOutboxCommand::class, PurgeWorkspaceFilesCommand::class])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(ApiRequestContext::class);
+        $middleware->append(ApiSecurityHeaders::class);
         $middleware->alias([
             'api.token' => AuthenticateApiToken::class,
             'workspace' => ResolveWorkspace::class,
