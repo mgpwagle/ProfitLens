@@ -109,6 +109,35 @@ return new class extends Migration
             $table->foreign('created_by_user_id', 'fk_suppliers_creator')->references('id')->on('users');
         });
 
+        Schema::create('supplier_product_prices', function (Blueprint $table): void {
+            $table->char('id', 36)->primary();
+            $table->char('workspace_id', 36);
+            $table->char('business_id', 36);
+            $table->char('supplier_id', 36);
+            $table->char('product_id', 36);
+            $table->char('unit_id', 36);
+            $table->decimal('quoted_price', 20, 4);
+            $table->char('currency', 3);
+            $table->boolean('tax_inclusive');
+            $table->dateTime('observed_at', 6);
+            $table->string('source_type', 20)->default('MANUAL');
+            $table->string('status', 20)->default('CONFIRMED');
+            $table->char('confirmed_by_user_id', 36);
+            $table->dateTime('confirmed_at', 6);
+            $table->dateTime('created_at', 6);
+            $table->unique(['workspace_id', 'id'], 'uq_supplier_prices_workspace_id');
+            $table->index(['workspace_id', 'business_id', 'product_id', 'observed_at'], 'ix_supplier_prices_product_history');
+            $table->foreign(['workspace_id', 'business_id'], 'fk_supplier_prices_business')
+                ->references(['workspace_id', 'id'])->on('businesses');
+            $table->foreign(['workspace_id', 'supplier_id'], 'fk_supplier_prices_supplier')
+                ->references(['workspace_id', 'id'])->on('suppliers');
+            $table->foreign(['workspace_id', 'product_id'], 'fk_supplier_prices_product')
+                ->references(['workspace_id', 'id'])->on('products');
+            $table->foreign(['workspace_id', 'unit_id'], 'fk_supplier_prices_unit')
+                ->references(['workspace_id', 'id'])->on('units');
+            $table->foreign('confirmed_by_user_id', 'fk_supplier_prices_confirmer')->references('id')->on('users');
+        });
+
         Schema::create('customers', function (Blueprint $table): void {
             $table->char('id', 36)->primary();
             $table->char('workspace_id', 36);
@@ -129,6 +158,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('customers');
+        Schema::dropIfExists('supplier_product_prices');
         Schema::dropIfExists('suppliers');
         Schema::dropIfExists('product_unit_conversions');
         Schema::dropIfExists('product_aliases');
