@@ -8,10 +8,10 @@ This runbook describes the API request correlation and database-queue health sig
 
 - Every HTTP request receives a correlation ID.
 - A caller-provided `X-Request-ID` is accepted only when it contains 1–64 ASCII letters, digits, dots, underscores, colons or hyphens. Invalid values are replaced with a generated UUID.
-- The response returns the accepted/generated ID in `X-Request-ID`.
+- The response returns the accepted/generated ID in `X-Request-ID`, including handled exception responses. The header is exposed through CORS for browser clients.
 - Application log context carries `correlation_id` for the request and is cleared after the request to avoid leaking context between long-lived worker requests.
 - Completion events include method, path, response status, workspace ID when resolved and elapsed milliseconds.
-- Failure events include method, path, exception class and elapsed milliseconds. Request/response bodies, query strings, bearer tokens, cookies, passwords, email addresses and exception messages are deliberately excluded.
+- The request middleware failure event includes method, path, exception class and elapsed milliseconds. In production, Laravel's default exception reporter is replaced with a class-only structured event; exception messages and stack traces are suppressed to avoid leaking customer content. Local/test environments retain framework diagnostics. Request/response bodies, query strings, bearer tokens, cookies, passwords and email addresses are never added by the request middleware.
 - The default stderr formatter is Monolog JSON. Override `LOG_STDERR_FORMATTER` only with a reviewed formatter class.
 
 Use the returned request ID when correlating an API response with container logs:
