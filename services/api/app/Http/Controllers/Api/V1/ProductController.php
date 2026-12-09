@@ -67,6 +67,10 @@ class ProductController extends Controller
         $productId = (string) Str::uuid();
         $normalizedName = mb_strtolower(preg_replace('/\s+/u', ' ', trim($data['name'])) ?? trim($data['name']));
         DB::transaction(function () use ($workspaceId, $businessId, $productId, $normalizedName, $data, $request, $audit): void {
+            $workspace = DB::table('workspaces')->where('id', $workspaceId)
+                ->where('status', 'ACTIVE')->lockForUpdate()->first();
+            abort_unless($workspace !== null, 403, 'Workspace access denied.');
+
             $business = DB::table('businesses')->where('workspace_id', $workspaceId)
                 ->where('id', $businessId)->where('status', 'ACTIVE')->lockForUpdate()->first();
             abort_unless($business !== null, 404);
@@ -125,6 +129,10 @@ class ProductController extends Controller
         $aliasId = (string) Str::uuid();
 
         DB::transaction(function () use ($workspaceId, $businessId, $productId, $aliasId, $alias, $normalizedAlias, $request, $audit): void {
+            $workspace = DB::table('workspaces')->where('id', $workspaceId)
+                ->where('status', 'ACTIVE')->lockForUpdate()->first();
+            abort_unless($workspace !== null, 403, 'Workspace access denied.');
+
             $business = DB::table('businesses')->where('workspace_id', $workspaceId)
                 ->where('id', $businessId)->where('status', 'ACTIVE')->lockForUpdate()->first();
             abort_unless($business !== null, 404);
