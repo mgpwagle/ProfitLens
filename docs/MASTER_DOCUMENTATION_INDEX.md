@@ -9,11 +9,11 @@
 - G0 requirements direction: owner-approved.
 - G1: Account & Workspace screen direction approved; the full G1 exit checklist remains incomplete. The owner explicitly authorized G3 to start, with remaining UX/browser/device/accessibility work carried forward before feature release/pilot.
 - G2 architecture: owner-approved on 7 December 2026. Technical, legal, security, accounting and operational validation gaps remain explicitly tracked.
-- G3 platform foundation: started and authorized. TENANT-02 corrected-code CI passed; OPS-01 encrypted MySQL backup/restore work is in progress. See [G3 execution plan](G3_EXECUTION_PLAN_v1.0.md) and [G3 operational runbooks](operations/MYSQL_BACKUP_RESTORE.md).
+- G3 platform foundation: started and authorized. TENANT-02 corrected-code CI passed; OPS-01 encrypted MySQL backup/restore hosted CI passed with production recovery decisions still open; OPS-02 observability implementation is in progress. See [G3 execution plan](G3_EXECUTION_PLAN_v1.0.md), [MySQL backup/restore runbook](operations/MYSQL_BACKUP_RESTORE.md) and [Observability runbook](operations/OBSERVABILITY.md).
 
 ## Project operating context
 
-- [Project Context & Change Log](PROJECT_CONTEXT_LOG.md) — fast-scan project brief, architecture/product invariants, repository map, milestone snapshot, implementation notes and mandatory per-change logging protocol. Read this first at the start of each work session.
+- [Continuous Execution & Blocker Log](CONTINUOUS_EXECUTION_LOG.md) — current owner directive, delivery sequence, verified evidence and owner questions.\n- [Project Context & Change Log](PROJECT_CONTEXT_LOG.md) — fast-scan project brief, architecture/product invariants, repository map, milestone snapshot, implementation notes and mandatory per-change logging protocol. Read this first at the start of each work session.
 
 ## Product and planning
 
@@ -25,7 +25,7 @@
 - [G2 Execution Status](G2_EXECUTION_STATUS.md) — owner approval, CI evidence and carry-forward risks.
 - [G3 Execution Plan v1.0](G3_EXECUTION_PLAN_v1.0.md) — platform foundation slices and exit criteria.
 
-## Architecture and engineering
+## Operations\n\n- [Observability and Queue Operations](operations/OBSERVABILITY.md) — request correlation, JSON logs, queue health signals and production alerting gaps.\n- [MySQL Backup and Restore](operations/MYSQL_BACKUP_RESTORE.md) — encrypted backup/restore procedure and recovery limitations.\n\n## Architecture and engineering
 
 - [Architecture Pack README](architecture/README.md) — architecture artefact catalogue.
 - [G2 Closure Pack v4](architecture/G2_REMEDIATION_CLOSURE_PACK_v4.md) — remediation dispositions and remaining conditions.
