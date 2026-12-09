@@ -17,6 +17,33 @@ use Throwable;
 
 class WorkspaceFileController extends Controller
 {
+
+    public function index(Request $request)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $membership = $request->attributes->get('workspace_membership');
+        $query = DB::table('workspace_files')
+            ->where('workspace_id', $workspaceId)
+            ->whereNull('deleted_at');
+
+        if (! in_array(strtoupper((string) $membership->role_key), ['OWNER', 'ADMIN'], true)) {
+            $businessIds = DB::table('workspace_business_access')
+                ->where('workspace_id', $workspaceId)
+                ->where('user_id', $request->user()->id)
+                ->select('business_id');
+            $query->whereIn('business_id', $businessIds);
+        }
+
+        $files = $query->orderByDesc('created_at')->orderBy('id')
+            ->limit(100)
+            ->get([
+                'id', 'business_id', 'original_name', 'mime_type',
+                'file_size_bytes', 'sha256', 'status', 'created_at',
+            ]);
+
+        return response()->json(['data' => $files]);
+    }
+
     public function store(Request $request, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess, FileSafetyScanner $scanner, FileStorageGuard $storageGuard)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
