@@ -1,0 +1,101 @@
+# ProfitLens — Continuous Execution & Blocker Log
+
+**Repository:** mgpwagle/ProfitLens  
+**Branch:** main  
+**Owner directive:** 9 December 2026 — continue implementation across the complete product, including all ten feature modules; record every issue and owner decision required; do not stop at a design-only milestone.
+
+## Operating rules
+
+1. Work in small, verifiable slices. Inspect current code and contracts before changing files.
+2. For each slice: plan → implement → run relevant automated checks → inspect failures → fix → rerun → update this log, task backlog and project context log.
+3. Commit directly to `main`, consistent with the repository's solo-owner workflow. Do not overwrite concurrent changes or force-push.
+4. Do not mark a task DONE without implementation, regression evidence, green relevant CI and documentation.
+5. Never invent external architect-agent reviews. Where no independent agent integration is available, perform and label separate architecture, security, data, API, web/mobile and QA review passes as internal reviews.
+6. Do not claim owner device/browser testing, live provider integration, legal approval, production deployment, production DR, penetration testing or 100k-user capacity without evidence.
+7. If a missing owner decision blocks safe implementation, record it under **Owner input required** with a precise question and continue with independent, non-blocked work.
+8. AI/OCR is untrusted; no financial or inventory posting without deterministic validation and human approval. Tenant isolation, immutable ledgers, idempotency and auditability are mandatory.
+
+## Delivery sequence
+
+### A. Platform and release blockers
+- [ ] TENANT-02 — final current-surface scope review; route, file, queue, job and workspace-suspension negative tests.
+- [ ] OPS-02 — structured redacted logs, correlation IDs, queue/file/readiness signals, alert routing and runbooks.
+- [ ] SEC-01 — production security configuration, CORS/CSRF/headers/rate-limit review, key/storage controls, independent human review.
+- [ ] AUTH-01 — owner email-flow acceptance after local environment is available.
+- [ ] AUTH-02 — web and Android expiry/revocation integration plus replay/concurrency tests.
+- [ ] OPS-01 — production-like isolated recovery drill and RPO/RTO, retention, off-site copy and key escrow decisions.
+- [ ] P1 owner-local Docker/web/MySQL smoke test (deferred by owner; do not block independent work).
+
+### B. Ingestion and trusted operational foundation
+- [ ] Secure upload lifecycle and tenant-scoped private file access.
+- [ ] Image/PDF/XLS/XLSX/CSV intake, fingerprinting, duplicate detection and safe parsing.
+- [ ] OCR/provider adapter, extraction provenance/confidence, arithmetic and schema validation.
+- [ ] Human review/correction/approve/reject workflow; idempotent posting.
+- [ ] Product, aliases, units, pack conversions and supplier/customer masters.
+- [ ] Purchase, goods receipt, purchase return and supplier price history.
+- [ ] Sales fulfilment, sales returns and Z-report aggregate reconciliation.
+- [ ] Immutable inventory movement ledger, stock counts, adjustments and costing.
+- [ ] Expenses, payments, receipts, allocations, refunds, credits and bank matching.
+- [ ] Customer, workforce/shift and complaint records with approved access controls.
+
+### C. Ten feature modules — each requires API, UI, data readiness, evidence drill-down, tests and entitlement enforcement
+- [ ] F1 AI Profit Leakage Detector
+- [ ] F2 Supplier Price Intelligence
+- [ ] F3 Customer Retention Analysis
+- [ ] F4 Cash-Flow Analysis
+- [ ] F5 Employee Productivity Analysis
+- [ ] F6 Product Profitability Analysis
+- [ ] F7 Expense Leak Detector
+- [ ] F8 Customer Complaint Analysis
+- [ ] F9 Smart Purchasing Assistant
+- [ ] F10 AI Business Decision Assistant
+
+### D. Shared product and release
+- [ ] Account/business profile, workspace and branch workflows.
+- [ ] Plans, feature catalogue, entitlements, quotas and usage metering; no live billing until owner decisions.
+- [ ] Notifications, reports/exports, audit, privacy and data deletion.
+- [ ] Web responsive QA and Flutter Android implementation/device QA.
+- [ ] Performance, accessibility, localization, monitoring, backup/restore, support and pilot readiness.
+- [ ] Close each feature against BRD acceptance criteria; no blanket completion claims.
+
+## Current baseline (verified from repository at start of this directive)
+
+- Current main HEAD: `043c7198d9ae9c65d1f0a7415343b4ac9fc0aa54`.
+- G3 P1 hosted Docker/API/web/DB CI passed; owner-local smoke test deferred.
+- AUTH-01 automated CI passed; local email-flow verification remains open.
+- AUTH-02 backend CI passed; web/Android client integration and replay/concurrency evidence remain open.
+- TENANT-02 API CI #220 passed; final scope review and future resource-family controls remain open.
+- OPS-01 encrypted MySQL backup/isolated restore round-trip passed in hosted CI #224; production-like recovery drill and operational decisions remain open.
+- OPS-02 and SEC-01 are backlog.
+- G2 is owner-approved as a design gate, not independent specialist or production sign-off.
+- No production deployment, production customer data, independent penetration test, OCR benchmark corpus, live payment integration or measured 100k-user capacity is established.
+
+## Architect review protocol
+
+For each meaningful slice, record findings under these lenses:
+- Product/domain correctness and BRD alignment
+- Data model, MySQL constraints and migration safety
+- API/auth/RBAC/tenant isolation
+- Financial and inventory ledger integrity/idempotency/concurrency
+- AI/OCR trust boundaries, privacy and prompt-injection
+- Web/mobile usability and client contract
+- Test coverage, CI, operations and recoverability
+
+These are internal review passes unless a named independent human reviewer or connected external agent actually supplies a report.
+
+## Owner input required
+
+No new blocking owner question has been confirmed at log creation. Add each question here with:
+- ID and date
+- exact decision needed
+- why implementation is blocked
+- safe interim assumption (if any)
+- affected task IDs
+
+## Execution entries
+
+### 2026-12-09 — Owner's continuous-work directive
+- Captured request to continue across the full product and all ten features, recording blockers for owner review.
+- First active slice: TENANT-02 final scope review, then OPS-02 and SEC-01; continue into ingestion/ledger foundation and feature modules in dependency order.
+- Limitation: this chat cannot run unattended or continue committing after the active session ends. Work can proceed while the session is active; no overnight/background execution is implied.
+- No implementation task is marked complete by this log entry.
