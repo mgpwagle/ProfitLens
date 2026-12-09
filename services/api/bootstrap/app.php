@@ -1,6 +1,7 @@
 <?php
 
-use App\Console\Commands\QueueHealthCommand;\nuse App\Http\Middleware\ApiRequestContext;
+use App\Console\Commands\QueueHealthCommand;
+use App\Http\Middleware\ApiRequestContext;
 use App\Console\Commands\PublishOutboxCommand;
 use App\Console\Commands\PurgeWorkspaceFilesCommand;
 use App\Http\Middleware\AuthenticateApiToken;
