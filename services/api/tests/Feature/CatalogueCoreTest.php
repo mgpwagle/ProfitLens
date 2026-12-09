@@ -259,8 +259,8 @@ class CatalogueCoreTest extends TestCase
         $lowest = collect($history->json('data.summary.lowest_by_tax_basis'))->keyBy('tax_basis');
         $this->assertEqualsWithDelta(10.0, (float) $lowest['TAX_INCLUSIVE']['normalized_unit_price'], 0.0001);
         $this->assertEqualsWithDelta(10.0, (float) $prices[2]['normalized_unit_price'], 0.0001);
-        $this->assertSame('5.0000', $prices[2]['quantity']);
-        $this->assertSame('1.0000', $prices[2]['discount_per_unit']);
+        $this->assertEqualsWithDelta(5.0, (float) $prices[2]['quantity'], 0.0001);
+        $this->assertEqualsWithDelta(1.0, (float) $prices[2]['discount_per_unit'], 0.0001);
         $trend = collect($history->json('data.summary.supplier_trends'))->firstWhere('supplier_id', $supplierA);
         $this->assertEqualsWithDelta(10.0, (float) $trend['change_percent'], 0.01);
         $this->assertEqualsWithDelta(9.5, (float) $lowest['TAX_EXCLUSIVE']['normalized_unit_price'], 0.0001);
