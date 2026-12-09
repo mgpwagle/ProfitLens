@@ -504,3 +504,10 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Added security response headers, production exception class-only reporting, and CORS exposure for request IDs.
 - Client/API tests added. Latest API candidate passed feature tests and MySQL migration/integration tests but the Docker/CORS step failed due a workflow assertion checking expose headers on a preflight response; CI check has been corrected to inspect an actual CORS response. Latest combined API/client runs are still pending.
 - Ingestion, catalogue, ledger and all ten AI feature modules remain incomplete; no business ledger posting is implemented.
+
+## 9 December 2026 — supplier/customer and unit conversion catalogue
+- Added business-scoped suppliers and customers with code/name only; no contact PII fields in the initial schema.
+- Added explicit confirmed product unit conversions with same-dimension validation, exact decimal-string factors, audit trail and revoke/replace lifecycle.
+- Added web/Android forms and API clients for supplier/customer setup.
+- API workflow on the previous candidate `e7ee3557` passed all checks including Docker Compose readiness and actual CORS response header verification. Latest API workflow for the extended catalogue is pending.
+- Latest client workflow web passed; Android analysis and widget tests passed. APK build was blocked by Maven Central HTTP 429 during Gradle dependency download; retry required.
