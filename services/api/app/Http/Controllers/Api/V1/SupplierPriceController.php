@@ -1,0 +1,178 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Services\AuditLogger;
+use App\Services\WorkspaceBusinessAccess;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class SupplierPriceController extends Controller
+{
+    public function history(Request $request, string $businessId, string $productId, WorkspaceBusinessAccess $access)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $membership = $request->attributes->get('workspace_membership');
+        abort_unless(
+            $access->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $businessId),
+            404
+        );
+        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)
+            ->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
+        abort_unless(DB::table('products')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $productId)->exists(), 404);
+
+        $prices = DB::table('supplier_product_prices as prices')
+            ->join('suppliers', function ($join): void {
+                $join->on('suppliers.id', '=', 'prices.supplier_id')
+                    ->on('suppliers.workspace_id', '=', 'prices.workspace_id');
+            })
+            ->join('products', function ($join): void {
+                $join->on('products.id', '=', 'prices.product_id')
+                    ->on('products.workspace_id', '=', 'prices.workspace_id');
+            })
+            ->join('units', function ($join): void {
+                $join->on('units.id', '=', 'prices.unit_id')
+                    ->on('units.workspace_id', '=', 'prices.workspace_id');
+            })
+            ->leftJoin('product_unit_conversions as conversions', function ($join): void {
+                $join->on('conversions.workspace_id', '=', 'prices.workspace_id')
+                    ->on('conversions.business_id', '=', 'prices.business_id')
+                    ->on('conversions.product_id', '=', 'prices.product_id')
+                    ->on('conversions.from_unit_id', '=', 'prices.unit_id')
+                    ->on('conversions.to_unit_id', '=', 'products.base_unit_id')
+                    ->where('conversions.status', '=', 'CONFIRMED');
+            })
+            ->where('prices.workspace_id', $workspaceId)
+            ->where('prices.business_id', $businessId)
+            ->where('prices.product_id', $productId)
+            ->where('prices.status', 'CONFIRMED')
+            ->orderByDesc('prices.observed_at')
+            ->limit(500)
+            ->get([
+                'prices.id', 'prices.supplier_id', 'suppliers.supplier_code', 'suppliers.display_name as supplier_name',
+                'prices.unit_id', 'units.unit_code', 'products.base_unit_id', 'prices.quoted_price',
+                'prices.currency', 'prices.tax_inclusive', 'prices.observed_at',
+                DB::raw('CASE WHEN prices.unit_id = products.base_unit_id THEN CAST(prices.quoted_price AS DECIMAL(20,4)) WHEN conversions.id IS NOT NULL THEN CAST(prices.quoted_price / conversions.conversion_factor AS DECIMAL(20,4)) ELSE NULL END AS normalized_unit_price'),
+                DB::raw("CASE WHEN prices.unit_id = products.base_unit_id OR conversions.id IS NOT NULL THEN 'NORMALIZED' ELSE 'UNIT_CONVERSION_REQUIRED' END AS normalization_state"),
+            ]);
+
+        $normalized = $prices->filter(static fn ($price): bool => $price->normalized_unit_price !== null);
+        $lowestByTaxBasis = $normalized->groupBy(static fn ($price): string => $price->tax_inclusive ? 'TAX_INCLUSIVE' : 'TAX_EXCLUSIVE')
+            ->map(static function ($group): array {
+                $lowest = $group->sortBy(static fn ($price): float => (float) $price->normalized_unit_price)->first();
+
+                return [
+                    'supplier_id' => $lowest->supplier_id,
+                    'supplier_name' => $lowest->supplier_name,
+                    'normalized_unit_price' => $lowest->normalized_unit_price,
+                    'currency' => $lowest->currency,
+                    'tax_basis' => $lowest->tax_inclusive ? 'TAX_INCLUSIVE' : 'TAX_EXCLUSIVE',
+                    'observed_at' => $lowest->observed_at,
+                ];
+            });
+
+        return response()->json(['data' => [
+            'product_id' => $productId,
+            'prices' => $prices,
+            'summary' => [
+                'observation_count' => $prices->count(),
+                'normalized_count' => $normalized->count(),
+                'unit_conversion_required_count' => $prices->count() - $normalized->count(),
+                'lowest_by_tax_basis' => $lowestByTaxBasis->values(),
+                'currency_basis' => $prices->first()->currency ?? null,
+                'fx_conversion_applied' => false,
+                'tax_inclusive_and_exclusive_compared_separately' => true,
+            ],
+        ]]);
+    }
+
+    public function store(
+        Request $request,
+        string $businessId,
+        string $productId,
+        WorkspaceBusinessAccess $access,
+        AuditLogger $audit
+    ) {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $membership = $request->attributes->get('workspace_membership');
+        abort_unless(
+            $access->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $businessId),
+            404
+        );
+
+        $request->merge(['currency' => strtoupper(trim((string) $request->input('currency')))]);
+        $data = $request->validate([
+            'supplier_id' => ['required', 'string', 'size:36'],
+            'unit_id' => ['required', 'string', 'size:36'],
+            'quoted_price' => ['required', 'string', 'numeric', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,4})?$/', 'gt:0'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'tax_inclusive' => ['required', 'boolean'],
+            'observed_at' => ['required', 'date'],
+        ]);
+
+        $priceId = (string) Str::uuid();
+        DB::transaction(function () use ($workspaceId, $businessId, $productId, $priceId, $data, $request, $audit): void {
+            $workspace = DB::table('workspaces')->where('id', $workspaceId)
+                ->where('status', 'ACTIVE')->lockForUpdate()->first();
+            abort_unless($workspace !== null, 403, 'Workspace access denied.');
+            $business = DB::table('businesses')->where('workspace_id', $workspaceId)
+                ->where('id', $businessId)->where('status', 'ACTIVE')->lockForUpdate()->first();
+            abort_unless($business !== null, 404);
+            abort_unless($data['currency'] === $workspace->base_currency, 422, 'Price observations must use the workspace base currency until FX conversion is configured.');
+
+            $supplier = DB::table('suppliers')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $data['supplier_id'])
+                ->where('status', 'ACTIVE')->lockForUpdate()->first();
+            abort_unless($supplier !== null, 404);
+            $product = DB::table('products')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $productId)
+                ->where('status', 'ACTIVE')->lockForUpdate()->first();
+            abort_unless($product !== null, 404);
+            $unit = DB::table('units')->where('workspace_id', $workspaceId)
+                ->where('id', $data['unit_id'])->first();
+            abort_unless($unit !== null, 422, 'The quoted unit must belong to this workspace.');
+            $baseUnit = DB::table('units')->where('workspace_id', $workspaceId)
+                ->where('id', $product->base_unit_id)->first();
+            abort_unless($baseUnit !== null && $baseUnit->dimension_key === $unit->dimension_key, 422, 'The quoted unit must match the product measurement dimension.');
+
+            DB::table('supplier_product_prices')->insert([
+                'id' => $priceId,
+                'workspace_id' => $workspaceId,
+                'business_id' => $businessId,
+                'supplier_id' => $data['supplier_id'],
+                'product_id' => $productId,
+                'unit_id' => $data['unit_id'],
+                'quoted_price' => $data['quoted_price'],
+                'currency' => $data['currency'],
+                'tax_inclusive' => (bool) $data['tax_inclusive'],
+                'observed_at' => $data['observed_at'],
+                'source_type' => 'MANUAL',
+                'status' => 'CONFIRMED',
+                'confirmed_by_user_id' => $request->user()->id,
+                'confirmed_at' => now(),
+                'created_at' => now(),
+            ]);
+            $audit->record('SUPPLIER_PRICE_OBSERVED', $workspaceId, $request->user()->id, [
+                'price_observation_id' => $priceId,
+                'business_id' => $businessId,
+                'product_id' => $productId,
+                'supplier_id' => $data['supplier_id'],
+            ]);
+        });
+
+        return response()->json(['data' => [
+            'id' => $priceId,
+            'supplier_id' => $data['supplier_id'],
+            'product_id' => $productId,
+            'unit_id' => $data['unit_id'],
+            'quoted_price' => $data['quoted_price'],
+            'currency' => $data['currency'],
+            'tax_inclusive' => (bool) $data['tax_inclusive'],
+            'observed_at' => $data['observed_at'],
+            'status' => 'CONFIRMED',
+        ]], 201);
+    }
+}
