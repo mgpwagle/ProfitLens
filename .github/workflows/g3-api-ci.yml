@@ -117,7 +117,8 @@ jobs:
           curl --fail --retry 12 --retry-delay 5 --retry-connrefused http://127.0.0.1:8000/api/v1/health/ready
           curl --silent --show-error --output /dev/null --dump-header /tmp/profitlens-cors-headers.txt -X OPTIONS http://127.0.0.1:8000/api/v1/auth/login -H 'Origin: http://localhost:5173' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type'
           grep -qi 'access-control-allow-origin: http://localhost:5173' /tmp/profitlens-cors-headers.txt
-          grep -qi 'access-control-expose-headers:.*X-Request-ID' /tmp/profitlens-cors-headers.txt
+          curl --fail --silent --show-error --output /dev/null --dump-header /tmp/profitlens-cors-response-headers.txt http://127.0.0.1:8000/api/v1/health/live -H 'Origin: http://localhost:5173'
+          grep -qi 'access-control-expose-headers:.*X-Request-ID' /tmp/profitlens-cors-response-headers.txt
           docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml ps
       - name: Exercise encrypted MySQL backup and isolated restore
         working-directory: .
