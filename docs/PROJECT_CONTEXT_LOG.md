@@ -517,3 +517,9 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Added normalized price history only where confirmed unit conversion exists; unconvertible observations remain explicitly flagged. Tax-inclusive/exclusive prices are not mixed; no FX is applied.
 - Added web and Android product/unit setup and manual supplier price entry/history screens.
 - F2 remains IN PROGRESS: source-invoice linkage, quantity/pack normalization, freight/discount/tax policy, trend/outlier analysis, entitlements and independent review remain open.
+
+## 9 December 2026 — F2 trend and source-evidence extension
+- Supplier-price comparisons now rank the latest comparable observation per supplier/tax basis, show previous/latest trend and percentage movement, and use 3× median-absolute-deviation outlier screening only with at least five comparable suppliers in the same tax basis.
+- Added optional CSV source-file/row provenance with tenant/business validation, idempotency fingerprint inclusion and deletion protection while retained price evidence references the file.
+- Web and Android screens show trends, outlier data sufficiency and source file row references. Source rows are manually selected; no OCR/CSV extraction-to-price posting exists yet.
+- Latest combined CI is pending after these changes. F2 remains IN PROGRESS pending source invoice line linkage, quantities, freight/discount/tax comparability and full acceptance criteria.
