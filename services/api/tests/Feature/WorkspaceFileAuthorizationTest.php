@@ -86,6 +86,51 @@ class WorkspaceFileAuthorizationTest extends TestCase
             ->assertJsonCount(0, 'data');
     }
 
+    public function test_csv_preview_is_tenant_scoped_and_never_posts_records(): void
+    {
+        Storage::fake('private');
+        [$tokenA, $workspaceA] = $this->createWorkspace('csv-preview-a@example.com');
+        [$tokenB, $workspaceB] = $this->createWorkspace('csv-preview-b@example.com');
+
+        $upload = $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceA)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent(
+                    'stock.csv',
+                    "SKU,Quantity,Unit\nA-1,5,pcs\nB-2,3,box\n"
+                ),
+            ])->assertCreated();
+        $fileId = $upload->json('data.id');
+
+        $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceA)
+            ->getJson('/api/v1/workspace/files/'.$fileId.'/csv-preview')
+            ->assertOk()
+            ->assertJsonPath('data.preview_only', true)
+            ->assertJsonPath('data.posting_enabled', false)
+            ->assertJsonPath('data.columns.0', 'SKU')
+            ->assertJsonPath('data.rows.0.values.Quantity', '5')
+            ->assertJsonPath('data.rows.1.values.Unit', 'box');
+
+        $this->withToken($tokenB)->withHeader('X-Workspace-ID', $workspaceB)
+            ->getJson('/api/v1/workspace/files/'.$fileId.'/csv-preview')
+            ->assertNotFound();
+
+        $this->assertSame(0, DB::table('inventory_movements')->count());
+    }
+
+    public function test_csv_preview_rejects_duplicate_headers(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace] = $this->createWorkspace('csv-preview-invalid@example.com');
+        $upload = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent('duplicate.csv', "SKU,sku\nA-1,A-2\n"),
+            ])->assertCreated();
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson('/api/v1/workspace/files/'.$upload->json('data.id').'/csv-preview')
+            ->assertUnprocessable();
+    }
+
     public function test_file_upload_rejects_unsupported_type_and_cross_workspace_business(): void
     {
         Storage::fake('private');
