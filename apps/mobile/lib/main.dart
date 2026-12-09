@@ -681,6 +681,101 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
           ),
         _ContextTile(label: 'ACTIVE WORKSPACE', value: _workspaceLabel ?? 'Workspace', detail: _currency),
         _ContextTile(label: 'BUSINESS PROFILE', value: _businessLabel ?? 'Business', detail: _businessCode.text),
+        const Divider(height: 32),
+        Text('Product catalogue', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        Text('Measurement units', style: Theme.of(context).textTheme.titleSmall),
+        _InputField(controller: _unitCode, label: 'Unit code'),
+        _InputField(controller: _unitName, label: 'Unit name'),
+        DropdownButtonFormField<String>(
+          value: _unitDimension,
+          decoration: const InputDecoration(labelText: 'Measurement dimension'),
+          items: const [
+            DropdownMenuItem(value: 'COUNT', child: Text('Count')),
+            DropdownMenuItem(value: 'MASS', child: Text('Mass')),
+            DropdownMenuItem(value: 'VOLUME', child: Text('Volume')),
+            DropdownMenuItem(value: 'LENGTH', child: Text('Length')),
+            DropdownMenuItem(value: 'AREA', child: Text('Area')),
+            DropdownMenuItem(value: 'TIME', child: Text('Time')),
+            DropdownMenuItem(value: 'OTHER', child: Text('Other')),
+          ],
+          onChanged: (value) => setState(() => _unitDimension = value ?? 'COUNT'),
+        ),
+        FilledButton.tonal(onPressed: _busy ? null : _createUnit, child: const Text('Add measurement unit')),
+        ..._units.take(10).map((item) => ListTile(
+          dense: true,
+          leading: const Icon(Icons.straighten_rounded),
+          title: Text(item['display_name'] as String? ?? 'Unit'),
+          subtitle: Text('${item['unit_code']} · ${item['dimension_key']}'),
+        )),
+        const Divider(height: 24),
+        Text('Products', style: Theme.of(context).textTheme.titleSmall),
+        _InputField(controller: _productSku, label: 'SKU (optional)'),
+        _InputField(controller: _productName, label: 'Product name'),
+        DropdownButtonFormField<String>(
+          value: _productUnitId,
+          decoration: const InputDecoration(labelText: 'Base unit'),
+          items: _units.map((item) => DropdownMenuItem(
+            value: item['id'] as String,
+            child: Text('${item['unit_code']} · ${item['display_name']}'),
+          )).toList(),
+          onChanged: (value) => setState(() => _productUnitId = value),
+        ),
+        FilledButton.tonal(onPressed: _busy || _productUnitId == null || _productName.text.trim().isEmpty ? null : _createProduct, child: const Text('Add product')),
+        ..._products.take(10).map((item) => ListTile(
+          dense: true,
+          leading: const Icon(Icons.inventory_2_outlined),
+          title: Text(item['name'] as String? ?? 'Product'),
+          subtitle: Text('${item['sku'] ?? 'No SKU'} · ${item['base_unit_code'] ?? ''}'),
+        )),
+        if (_products.isNotEmpty) ...[
+          const Divider(height: 24),
+          Text('Supplier price intelligence', style: Theme.of(context).textTheme.titleSmall),
+          DropdownButtonFormField<String>(
+            value: _selectedProductId,
+            decoration: const InputDecoration(labelText: 'Product'),
+            items: _products.map((item) => DropdownMenuItem(
+              value: item['id'] as String,
+              child: Text(item['name'] as String? ?? 'Product'),
+            )).toList(),
+            onChanged: _busy ? null : (value) { if (value != null) _selectProduct(value); },
+          ),
+          DropdownButtonFormField<String>(
+            value: _priceSupplierId,
+            decoration: const InputDecoration(labelText: 'Supplier'),
+            items: _suppliers.map((item) => DropdownMenuItem(
+              value: item['id'] as String,
+              child: Text(item['display_name'] as String? ?? 'Supplier'),
+            )).toList(),
+            onChanged: _busy ? null : (value) => setState(() => _priceSupplierId = value),
+          ),
+          _InputField(controller: _quotedPrice, label: 'Quoted price ($_currency)'),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Tax inclusive'),
+            value: _taxInclusive,
+            onChanged: (value) => setState(() => _taxInclusive = value),
+          ),
+          FilledButton.tonal(
+            onPressed: _busy || _priceSupplierId == null || _selectedProductId == null || _quotedPrice.text.trim().isEmpty ? null : _createSupplierPrice,
+            child: const Text('Record supplier price'),
+          ),
+          if (_priceHistory != null) ...[
+            Text('${(_priceHistory!['summary'] as Map<String, dynamic>)['observation_count']} price observations · normalized where unit conversions are confirmed', style: Theme.of(context).textTheme.bodySmall),
+            ...((_priceHistory!['prices'] as List<dynamic>).take(10)).map((entry) {
+              final price = entry as Map<String, dynamic>;
+              return ListTile(
+                dense: true,
+                title: Text(price['supplier_name'] as String? ?? 'Supplier'),
+                subtitle: Text('${price['quoted_price']} ${price['currency']} / ${price['unit_code']} · ${price['tax_inclusive'] == true ? 'tax incl.' : 'tax excl.'}'),
+                trailing: Text(price['normalized_unit_price']?.toString() ?? 'Conversion needed'),
+              );
+            }),
+          ],
+          Text('Mobile price entry uses the product base unit. Tax-inclusive and tax-exclusive prices remain separate; FX is not applied.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF91A8BD))),
+        ],
+        const Divider(height: 32),
+
         const SizedBox(height: 16),
         Text('Suppliers', style: Theme.of(context).textTheme.titleSmall),
         _InputField(controller: _supplierCode, label: 'Supplier code'),
