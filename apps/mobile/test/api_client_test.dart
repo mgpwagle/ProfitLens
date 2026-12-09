@@ -78,6 +78,12 @@ void main() {
             ]
           });
         }
+        if (path.endsWith('/workspace/units') && request.method == 'POST') return jsonResponse({'data': {'id': 'u-2', 'unit_code': 'BOX', 'display_name': 'Box', 'dimension_key': 'COUNT'}}, 201);
+        if (path.endsWith('/workspace/units')) return jsonResponse({'data': [{'id': 'u-1', 'unit_code': 'EA', 'display_name': 'Each', 'dimension_key': 'COUNT'}]});
+        if (path.endsWith('/products/p-1/supplier-prices') && request.method == 'POST') return jsonResponse({'data': {'id': 'price-1', 'status': 'CONFIRMED'}}, 201);
+        if (path.endsWith('/products/p-1/supplier-prices')) return jsonResponse({'data': {'product_id': 'p-1', 'prices': [], 'summary': {'observation_count': 0}}});
+        if (path.endsWith('/products') && request.method == 'POST') return jsonResponse({'data': {'id': 'p-2', 'name': 'Product Two', 'base_unit_id': 'u-1', 'status': 'ACTIVE'}}, 201);
+        if (path.endsWith('/products')) return jsonResponse({'data': [{'id': 'p-1', 'name': 'Product One', 'base_unit_id': 'u-1', 'status': 'ACTIVE'}]});
         if (path.endsWith('/suppliers') && request.method == 'POST') return jsonResponse({'data': {'id': 's-2', 'code': 'SUP-2', 'display_name': 'Supplier Two', 'status': 'ACTIVE'}}, 201);
         if (path.endsWith('/suppliers')) return jsonResponse({'data': [{'id': 's-1', 'code': 'SUP-1', 'display_name': 'Supplier One', 'status': 'ACTIVE'}]});
         if (path.endsWith('/customers') && request.method == 'POST') return jsonResponse({'data': {'id': 'c-2', 'code': 'CUS-2', 'display_name': 'Customer Two', 'status': 'ACTIVE'}}, 201);
@@ -129,6 +135,12 @@ void main() {
       expect(await api.businesses(), hasLength(1));
       expect(await api.files(), hasLength(1));
       expect(await api.csvPreview('f-1'), containsPair('preview_only', true));
+      expect(await api.units(), hasLength(1));
+      expect((await api.createUnit(code: 'BOX', displayName: 'Box', dimensionKey: 'COUNT'))['id'], 'u-2');
+      expect(await api.products('b-1'), hasLength(1));
+      expect((await api.createProduct('b-1', sku: 'SKU-2', name: 'Product Two', baseUnitId: 'u-1'))['id'], 'p-2');
+      expect((await api.supplierPriceHistory('b-1', 'p-1'))['product_id'], 'p-1');
+      expect((await api.createSupplierPrice('b-1', 'p-1', supplierId: 's-1', unitId: 'u-1', quotedPrice: '12.50', currency: 'INR', taxInclusive: true))['id'], 'price-1');
       expect(await api.suppliers('b-1'), hasLength(1));
       expect(await api.customers('b-1'), hasLength(1));
       expect((await api.createSupplier('b-1', code: 'SUP-2', displayName: 'Supplier Two'))['id'], 's-2');
