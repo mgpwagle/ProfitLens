@@ -36,8 +36,8 @@ class InboxProcessor
 
         try {
             return DB::transaction(function () use ($consumerName, $event, $effect, $cursorKey): bool {
-                if (! DB::table('workspaces')->where('id', $event['workspace_id'])->where('status', 'ACTIVE')->lockForUpdate()->first() === null) {
-                    throw new \\InvalidArgumentException('Inbox events require an active workspace context.');
+                if (DB::table('workspaces')->where('id', $event['workspace_id'])->where('status', 'ACTIVE')->lockForUpdate()->first() === null) {
+                    throw new \InvalidArgumentException('Inbox events require an active workspace context.');
                 }
                 DB::table('inbox_cursors')->insertOrIgnore($cursorKey + [
                     'last_sequence' => 0,
@@ -118,7 +118,7 @@ class InboxProcessor
 
                 return true;
             });
-        } catch (\\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             // Invalid or suspended tenant context is a hard rejection, not a retryable consumer failure.
             throw $exception;
         } catch (Throwable $exception) {
