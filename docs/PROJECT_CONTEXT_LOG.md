@@ -415,3 +415,14 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Began AUTH-02 directly on main: configured a 7-day idle-session timeout in addition to the existing 30-day absolute expiry; middleware revokes idle sessions and updates last-used timestamps no more than once per five minutes; added a revoke-other-sessions endpoint which preserves the current session and audits the action; added tests for idle expiry and revocation behavior.
 - AUTH-02 changes are committed on main through `61500f03a76acb1dd3bd682ff27c6de4c63523a1`. API workflow runs #204 (`48084339251`) and #205 (`48084348034`) were queued/pending at log time. Do not call AUTH-02 CI-verified until they finish.
 - P1 owner-local Docker/web/MySQL smoke testing remains deferred. No production-readiness claim is made.
+
+
+## 9 December 2026 — AUTH-02 CI pass; TENANT-02 started
+
+- AUTH-02 API implementation workflow #206 (`48084355196`) completed SUCCESS. It verifies session idle expiry/revocation and revoke-other-sessions behavior alongside the API foundation suite. Earlier rapid-push runs #203–#205 were cancelled/superseded; #206 is the successful run on the final AUTH-02 code commit `61500f03a76acb1dd3bd682ff27c6de4c63523a1`.
+- Added `docs/AUTH_SESSION_CLIENT_CONTRACT.md` defining required web/Android 401 handling, secure token storage expectations, logout/revocation behavior and explicit remaining release checks. This is a contract, not implemented client behavior. AUTH-02 remains IN PROGRESS pending client implementation, replay/concurrency tests and owner walkthrough.
+- Started TENANT-02. `OutboxService` now rejects events without an active workspace; `InboxProcessor` refuses to run consumer effects for suspended/missing workspaces. Added regression tests proving suspended workspace effects are not run.
+- Strengthened `WorkspaceRoutePolicyCoverageTest` so every workspace route must include authenticated-session middleware and workspace-resolution middleware in addition to an explicit permission/business-branch policy.
+- TENANT-02 commits: `0b62cb8d`, `dea557f1`, `c501da1a`, `bd8cf670`; API workflow run #210 (`48364131404`) pending at log time. No CI pass is claimed for TENANT-02 yet.
+- Cache, export and analytics resource paths are not yet implemented; they must adopt tenant-scoped keys/queries and explicit policies before being exposed. Do not infer coverage from the absence of those routes.
+- P1 owner-local Docker/web/MySQL smoke testing remains deferred. No production-readiness claim is made.
