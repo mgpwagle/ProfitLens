@@ -59,7 +59,6 @@ export default function App() {
   const [productName, setProductName] = useState('');
   const [productUnitId, setProductUnitId] = useState('');
   const [priceSupplierId, setPriceSupplierId] = useState('');
-  const [priceUnitId, setPriceUnitId] = useState('');
   const [quotedPrice, setQuotedPrice] = useState('');
   const [taxInclusive, setTaxInclusive] = useState(true);
   const [supplierCode, setSupplierCode] = useState('');
@@ -136,6 +135,7 @@ export default function App() {
     setProducts([]);
     setSelectedProductId('');
     setPriceHistory(null);
+    setPriceSupplierId('');
     const records = await getWorkspaceBusinesses();
     setBusinesses(records);
     setFiles(await getWorkspaceFiles());
@@ -209,7 +209,6 @@ export default function App() {
       const created = await createWorkspaceUnit({ unit_code: unitCode, display_name: unitName, dimension_key: unitDimension });
       setUnits((current) => [...current, created]);
       setProductUnitId(created.id);
-      setPriceUnitId(created.id);
       setUnitCode('');
       setUnitName('');
       setNotice('Unit saved to this workspace.');
@@ -235,7 +234,6 @@ export default function App() {
     void runAction(async () => {
       setSelectedProductId(productId);
       const selected = products.find((item) => item.id === productId);
-      setPriceUnitId(selected?.base_unit_id ?? '');
       setPriceHistory(null);
       setPriceHistory(await getSupplierPriceHistory(business.id, productId));
     });
@@ -243,11 +241,12 @@ export default function App() {
 
   const handleCreatePrice = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!business || !selectedProductId || !priceSupplierId || !priceUnitId) return;
+    const selectedProduct = products.find((item) => item.id === selectedProductId);
+    if (!business || !selectedProduct || !priceSupplierId) return;
     void runAction(async () => {
       await createSupplierPriceObservation(business.id, selectedProductId, {
         supplier_id: priceSupplierId,
-        unit_id: priceUnitId,
+        unit_id: selectedProduct.base_unit_id,
         quoted_price: quotedPrice,
         currency: workspace?.base_currency ?? 'INR',
         tax_inclusive: taxInclusive,
@@ -404,7 +403,7 @@ export default function App() {
             <div className="form-stack">
               {workspaces.length > 1 && <label>Workspace<select value={workspace?.workspace_id ?? ''} onChange={(event) => { const selected = workspaces.find((item) => item.workspace_id === event.target.value); if (selected) void runAction(async () => activateWorkspace(selected)); }}>{workspaces.map((item) => <option key={item.workspace_id} value={item.workspace_id}>{item.name}</option>)}</select></label>}
               <div className="context-card"><span className="context-label">ACTIVE WORKSPACE</span><strong>{workspace?.name}</strong><span>{workspace?.base_currency} base currency</span></div>
-              {businesses.length > 1 && <label>Business<select value={business?.id ?? ''} onChange={(event) => { const selected = businesses.find((item) => item.id === event.target.value); if (selected) void runAction(async () => { setBusiness(selected); setSuppliers([]); setCustomers([]); setUnits([]); setProducts([]); setSelectedProductId(''); setPriceHistory(null); const [supplierRows, customerRows] = await Promise.all([getSuppliers(selected.id), getCustomers(selected.id)]); setSuppliers(supplierRows); setCustomers(customerRows); await loadCatalogue(selected.id, supplierRows); }); }}>{businesses.map((item) => <option key={item.id} value={item.id}>{item.legal_name}</option>)}</select></label>}
+              {businesses.length > 1 && <label>Business<select value={business?.id ?? ''} onChange={(event) => { const selected = businesses.find((item) => item.id === event.target.value); if (selected) void runAction(async () => { setBusiness(selected); setSuppliers([]); setCustomers([]); setUnits([]); setProducts([]); setSelectedProductId(''); setPriceHistory(null); setPriceSupplierId(''); const [supplierRows, customerRows] = await Promise.all([getSuppliers(selected.id), getCustomers(selected.id)]); setSuppliers(supplierRows); setCustomers(customerRows); await loadCatalogue(selected.id, supplierRows); }); }}>{businesses.map((item) => <option key={item.id} value={item.id}>{item.legal_name}</option>)}</select></label>}
               <div className="context-card"><span className="context-label">BUSINESS PROFILE</span><strong>{business?.legal_name}</strong><span>{business?.business_code} · {business?.timezone_name}</span></div>
               <section className="catalogue-card">
                 <div className="file-list-heading"><strong>Business relationships</strong><span>Business-scoped master records</span></div>
