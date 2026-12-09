@@ -41,6 +41,8 @@ class ApiRequestContextTest extends TestCase
             ->getJson('/api/v1/testing/request-context-failure')
             ->assertStatus(500)
             ->assertHeader('X-Request-ID', 'failure-trace-42')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('error.code', 'INTERNAL_ERROR');
     }
 
