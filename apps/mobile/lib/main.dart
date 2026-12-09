@@ -850,6 +850,25 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             onChanged: _busy ? null : (value) => setState(() => _priceSupplierId = value),
           ),
           _InputField(controller: _quotedPrice, label: 'Quoted price ($_currency)'),
+          DropdownButtonFormField<String>(
+            value: _priceSourceFileId,
+            decoration: const InputDecoration(labelText: 'CSV source file (optional)'),
+            items: [
+              const DropdownMenuItem<String>(value: null, child: Text('Manual observation')),
+              ..._files.where((file) =>
+                (file['file_name'] as String? ?? '').toLowerCase().endsWith('.csv') &&
+                (file['business_id'] == null || file['business_id'] == _businessId)
+              ).map((file) => DropdownMenuItem(
+                value: file['id'] as String,
+                child: Text(file['file_name'] as String? ?? 'CSV file'),
+              )),
+            ],
+            onChanged: (value) => setState(() {
+              _priceSourceFileId = value;
+              _priceSourceRow.clear();
+            }),
+          ),
+          if (_priceSourceFileId != null) _InputField(controller: _priceSourceRow, label: 'Source row number'),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Tax inclusive'),
@@ -888,7 +907,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
               return ListTile(
                 dense: true,
                 title: Text(price['supplier_name'] as String? ?? 'Supplier'),
-                subtitle: Text('${price['quoted_price']} ${price['currency']} / ${price['unit_code']} · ${(price['tax_inclusive'] == true || price['tax_inclusive'] == 1) ? 'tax incl.' : 'tax excl.'}'),
+                subtitle: Text('${price['quoted_price']} ${price['currency']} / ${price['unit_code']} · ${(price['tax_inclusive'] == true || price['tax_inclusive'] == 1) ? 'tax incl.' : 'tax excl.'}${price['source_file_name'] == null ? ' · Manual' : ' · ${price['source_file_name']} row ${price['source_row_number']}'}'),
                 trailing: Text(price['normalized_unit_price']?.toString() ?? 'Conversion needed'),
               );
             }),
