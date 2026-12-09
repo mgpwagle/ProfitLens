@@ -456,3 +456,12 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - This verifies the repaired workspace-route policy coverage test and the cross-workspace file deletion negative test, along with the active-workspace guards in OutboxService and InboxProcessor.
 - TENANT-02 is not declared complete: further scope review remains, and cache/export/analytics APIs are not yet implemented. Tenant isolation requirements must be applied before those routes/jobs are introduced.
 - Owner-local Docker/web/MySQL smoke test remains deferred; AUTH-02 client integration and replay/concurrency tests also remain open. No production-readiness claim is made.
+
+
+## 9 December 2026 — G3 P2 continued: TENANT-02 CI passed; OPS-01 started
+
+- API workflow #220 (`48365561401`, corrected-code commit `cace84ec`) completed SUCCESS, including PHP/static checks, feature tests, MySQL migration and transactional integration tests, API container build, and Docker Compose API readiness. TENANT-02 is still IN PROGRESS pending final scope review; cache/export/analytics APIs are not yet implemented and must be tenant-scoped before exposure.
+- Started OPS-01. Added encrypted logical MySQL backup script (`scripts/backup-mysql.sh`) using gzip + age, secure temporary output and SHA-256 sidecar; added guarded restore script (`scripts/restore-mysql.sh`) requiring checksum, private identity and explicit confirmation, with a validated isolated target database name.
+- Added `docs/operations/MYSQL_BACKUP_RESTORE.md` describing backup/restore steps, isolation, validation, safety and the important limitation that database dumps do not include private uploaded objects or application keys.
+- Extended API workflow triggers and added Bash syntax/ShellCheck checks for the scripts. These checks and an isolated MySQL restore drill have not yet completed; OPS-01 remains IN PROGRESS. Production off-site replication, backup retention, key escrow and approved RPO/RTO are not established.
+- Owner-local P1 Docker/web/MySQL smoke testing remains deferred. AUTH-01 local email verification and AUTH-02 client integration/replay/concurrency work remain open. No production-readiness claim is made.
