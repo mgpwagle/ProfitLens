@@ -237,7 +237,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| ING-T001 | Implement upload API and file metadata lifecycle | P0 | PLAT-T012, PLAT-T007 | Supported files upload with tenant and ownership checks | BACKLOG |
+| ING-T001 | Implement upload API and file metadata lifecycle | P0 | PLAT-T012, PLAT-T007 | Supported files upload with tenant and ownership checks | IN PROGRESS |
 | ING-T002 | Implement image/PDF/spreadsheet validation and safe parsing | P0 | ING-T001 | Invalid, oversized and malformed files rejected safely | BACKLOG |
 | ING-T003 | Implement duplicate document fingerprinting | P0 | ING-T001 | Re-upload does not create duplicate posted records | BACKLOG |
 | ING-T004 | Implement OCR/extraction provider adapter | P1 | ARCH-T042, PLAT-T013 | Provider output maps to provider-neutral extraction schema | BACKLOG |
@@ -251,7 +251,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| LED-T001 | Implement product catalogue, aliases and unit master | P0 | PLAT-T002, ING-T007 | Ambiguous product matches require confirmation | BACKLOG |
+| LED-T001 | Implement product catalogue, aliases and unit master | P0 | PLAT-T002, ING-T007 | Ambiguous product matches require confirmation | IN PROGRESS |
 | LED-T002 | Implement confirmed pack/unit conversion service | P0 | LED-T001 | No silent conversion without confirmed factor | BACKLOG |
 | LED-T003 | Implement supplier master and supplier-product mapping | P1 | LED-T001 | Supplier product links are reviewable and auditable | BACKLOG |
 | LED-T004 | Implement customer master and stable identity review | P1 | PLAT-T002 | Ambiguous identities are not auto-merged | BACKLOG |
@@ -1088,3 +1088,38 @@ This addendum is the current OPS-02 status; older historical backlog snapshots r
 - Workspace upload allowlist now includes legacy XLS; content parsing, extraction, human review and deterministic posting remain unimplemented.
 - Owner decisions recorded in `docs/CONTINUOUS_EXECUTION_LOG.md`: production origins/TLS proxy, observability provider/on-call, OCR provider and representative redacted input files.
 - These items are IN PROGRESS / BACKLOG as applicable; no security or ingestion gate is marked DONE.
+
+
+
+### 2026-12-09 — Source-file workflow and catalogue foundation (IN PROGRESS)
+**Backend**
+- Added tenant-scoped source-file listing. Owners/admins see workspace files; other roles are restricted to explicitly assigned business IDs. Storage paths and storage disks are not returned.
+- Added a read-only CSV preview endpoint: verifies workspace/business access and AVAILABLE file state; accepts CSV only; strips UTF-8 BOM; rejects blank/duplicate headers and excessive columns; returns up to 25 rows with row-level shape flags. Preview is explicitly marked `preview_only=true` and `posting_enabled=false`. No financial or inventory posting occurs.
+- Added regression tests for file listing tenant isolation, no storage-path disclosure, CSV preview tenant isolation, duplicate headers and no persistence side effects.
+- Added initial catalogue schema for workspace units, business products and manually confirmed aliases, with composite tenant foreign keys, scoped unique keys and creator/audit metadata.
+- Added unit/product/alias API endpoints with active-workspace/business checks, normalized uniqueness, workspace/business row locks and audit events.
+- Added catalogue tests for creation, duplicate unit/SKU/alias rejection, cross-workspace unit reference rejection and business isolation.
+
+**Web and Android**
+- Added owner account registration/sign-in, workspace creation/selection, business profile creation and multipart source-file upload workflows.
+- Added recent source-file listing and read-only CSV preview panel/dialog in both clients.
+- Added native Android document picker dependency; Android upload path uses multipart requests and workspace authorization.
+- Client state is cleared immediately on workspace switch/sign-out to avoid showing previous tenant files during transitions.
+- Web job passed on the latest observed client workflow; Android static analysis and widget tests passed in that run; APK build was still running at last check. Do not call Android CI complete until the workflow concludes successfully.
+- API CI passed feature tests and MySQL migration/integration tests on an earlier candidate but failed the Docker readiness/CORS step because the workflow incorrectly checked `Access-Control-Expose-Headers` on a preflight response. The assertion was corrected to inspect an actual CORS GET response; latest API workflow remains pending.
+- Catalogue migration/controllers/tests and CSV preview code have not yet received final green CI on the latest combined commit.
+
+**Internal specialist review**
+- Architecture/domain: no posting from preview; catalogue records are workspace/business scoped.
+- Data: composite foreign keys prevent cross-workspace product/unit/alias references; SKU and alias normalization plus transaction locks guard duplicates.
+- Security: file list/preview return no storage keys; preview checks business access; client clears previous-tenant state before loading another workspace.
+- API: all new workspace routes have explicit permission middleware; CSV parser is bounded to 25 preview rows and 100 columns.
+- Web/mobile: both clients use multipart uploads without setting a manual Content-Type boundary.
+- QA: automated tests added; final combined CI still pending. These are internal review passes, not independent external agent reviews.
+
+**Remaining ingestion/catalogue work**
+- XLS/XLSX parsing; image/PDF OCR provider adapter and extraction provenance/confidence.
+- Document versioning, deterministic arithmetic/schema validation, human correction/review/approve/reject and idempotent posting.
+- Product aliases linked to supplier scope, confirmed unit conversion factors, supplier/customer master, purchase/receipt/return, sales/fulfilment/return, inventory movement ledger and weighted-average cost.
+- No product/purchase/sales/inventory ledger postings are implemented by this slice.
+
