@@ -32,6 +32,7 @@ class ApiRequestContext
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
 
+            Log::withoutContext();
             throw $exception;
         }
 
@@ -43,6 +44,8 @@ class ApiRequestContext
             'workspace_id' => $request->attributes->get('workspace_id'),
             'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
         ]);
+
+        Log::withoutContext();
 
         return $response;
     }
