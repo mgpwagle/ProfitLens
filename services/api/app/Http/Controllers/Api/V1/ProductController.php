@@ -125,6 +125,8 @@ class ProductController extends Controller
             $businessAccess->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $businessId),
             404
         );
+        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)
+            ->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
         abort_unless(DB::table('products')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('id', $productId)->exists(), 404);
 
@@ -169,7 +171,7 @@ class ProductController extends Controller
         $data = $request->validate([
             'from_unit_id' => ['required', 'string', 'size:36', Rule::exists('units', 'id')->where('workspace_id', $workspaceId)],
             'to_unit_id' => ['required', 'string', 'size:36', Rule::exists('units', 'id')->where('workspace_id', $workspaceId)],
-            'conversion_factor' => ['required', 'numeric', 'gt:0', 'max:999999999999.99999999'],
+            'conversion_factor' => ['required', 'string', 'numeric', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,8})?$/', 'gt:0'],
         ]);
         abort_if($data['from_unit_id'] === $data['to_unit_id'], 422, 'A unit cannot be converted to itself.');
 
@@ -248,6 +250,8 @@ class ProductController extends Controller
             $workspace = DB::table('workspaces')->where('id', $workspaceId)
                 ->where('status', 'ACTIVE')->lockForUpdate()->first();
             abort_unless($workspace !== null, 403, 'Workspace access denied.');
+            abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)
+                ->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
             $conversion = DB::table('product_unit_conversions')
                 ->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)
