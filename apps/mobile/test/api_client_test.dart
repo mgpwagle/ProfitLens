@@ -142,7 +142,7 @@ void main() {
       expect(await api.products('b-1'), hasLength(1));
       expect((await api.createProduct('b-1', sku: 'SKU-2', name: 'Product Two', baseUnitId: 'u-1'))['id'], 'p-2');
       expect((await api.supplierPriceHistory('b-1', 'p-1'))['product_id'], 'p-1');
-      expect((await api.createSupplierPrice('b-1', 'p-1', supplierId: 's-1', unitId: 'u-1', quotedPrice: '12.50', currency: 'INR', taxInclusive: true))['id'], 'price-1');
+      expect((await api.createSupplierPrice('b-1', 'p-1', supplierId: 's-1', unitId: 'u-1', quotedPrice: '12.50', currency: 'INR', taxInclusive: true, quantity: '10', discountPerUnit: '0.50'))['id'], 'price-1');
       expect(await api.suppliers('b-1'), hasLength(1));
       expect(await api.customers('b-1'), hasLength(1));
       expect((await api.createSupplier('b-1', code: 'SUP-2', displayName: 'Supplier Two'))['id'], 's-2');
