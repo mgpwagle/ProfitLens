@@ -250,7 +250,7 @@ export default function App() {
                 <button className="button-primary" type="submit" disabled={busy || !file}>{busy ? 'Uploading securely…' : 'Upload source document'}</button>
               </form>
               <div className="notice info">Upload stores the original source file only. OCR, spreadsheet parsing, human review and ledger posting are not enabled yet. No balances or inventory are changed by uploading.</div>
-              <button className="button-quiet" type="button" onClick={() => setPhase('business')}>Edit business profile</button>
+              <button className="button-quiet" type="button" onClick={() => setPhase('business')}>Add another business</button>
             </div>
           )}
         </section>
