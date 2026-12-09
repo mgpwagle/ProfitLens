@@ -9,7 +9,7 @@
 - G0 requirements direction: owner-approved.
 - G1: Account & Workspace screen direction approved; the full G1 exit checklist remains incomplete. The owner explicitly authorized G3 to start, with remaining UX/browser/device/accessibility work carried forward before feature release/pilot.
 - G2 architecture: owner-approved on 7 December 2026. Technical, legal, security, accounting and operational validation gaps remain explicitly tracked.
-- G3 platform foundation: started and authorized. TENANT-02 corrected-code CI passed; OPS-01 encrypted MySQL backup/restore hosted CI passed with production recovery decisions still open; OPS-02 observability implementation is in progress. See [G3 execution plan](G3_EXECUTION_PLAN_v1.0.md), [MySQL backup/restore runbook](operations/MYSQL_BACKUP_RESTORE.md) and [Observability runbook](operations/OBSERVABILITY.md).
+- G3 platform foundation: started and authorized. TENANT-02 corrected-code CI passed; OPS-01 encrypted MySQL backup/restore hosted CI passed with production recovery decisions still open; OPS-02 observability implementation is in progress. The first catalogue and F2 supplier-price foundation is implemented but remains in CI/review; all ten feature modules and ledger workflows remain incomplete. See [G3 execution plan](G3_EXECUTION_PLAN_v1.0.md), [MySQL backup/restore runbook](operations/MYSQL_BACKUP_RESTORE.md) and [Observability runbook](operations/OBSERVABILITY.md).
 
 ## Project operating context
 
