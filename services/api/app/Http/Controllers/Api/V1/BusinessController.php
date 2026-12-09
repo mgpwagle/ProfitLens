@@ -15,6 +15,7 @@ class BusinessController extends Controller
     public function store(Request $request, AuditLogger $audit)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
+        $request->merge(['business_code' => strtoupper(trim((string) $request->input('business_code')))]);
         $data = $request->validate([
             'business_code' => [
                 'required', 'string', 'min:2', 'max:40', 'regex:/^[A-Za-z0-9][A-Za-z0-9_-]*$/',
