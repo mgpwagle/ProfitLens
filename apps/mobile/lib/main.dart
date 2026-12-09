@@ -225,19 +225,24 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
 
   Future<void> _signOut() async {
     await _run(() async {
-      await _api.logout();
-      setState(() {
-        _stage = _OnboardingStage.account;
-        _userName = null;
-        _workspaceId = null;
-        _workspaceLabel = null;
-        _businessId = null;
-        _businessLabel = null;
-        _workspaces = [];
-        _businesses = [];
-        _selectedFilePath = null;
-        _selectedFileName = null;
-      });
+      try {
+        await _api.logout();
+      } finally {
+        if (mounted) {
+          setState(() {
+            _stage = _OnboardingStage.account;
+            _userName = null;
+            _workspaceId = null;
+            _workspaceLabel = null;
+            _businessId = null;
+            _businessLabel = null;
+            _workspaces = [];
+            _businesses = [];
+            _selectedFilePath = null;
+            _selectedFileName = null;
+          });
+        }
+      }
     });
   }
 
