@@ -67,7 +67,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   String? _error;
   String? _notice;
   List<Map<String, dynamic>> _workspaces = [];
-  List<Map<String, dynamic>> _businesses = [];
+  List<Map<String, dynamic>> _businesses = [];\n  List<Map<String, dynamic>> _files = [];
   late Future<String> _apiStatus;
 
   @override
@@ -137,7 +137,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
     _workspaceId = id;
     _workspaceLabel = workspace['name'] as String? ?? 'Workspace';
     _currency = workspace['base_currency'] as String? ?? 'INR';
-    _businesses = (await _api.businesses()).whereType<Map<String, dynamic>>().toList();
+    _businesses = (await _api.businesses()).whereType<Map<String, dynamic>>().toList();\n    _files = (await _api.files()).whereType<Map<String, dynamic>>().toList();
     if (_businesses.isEmpty) {
       setState(() => _stage = _OnboardingStage.business);
     } else {
@@ -237,7 +237,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             _businessId = null;
             _businessLabel = null;
             _workspaces = [];
-            _businesses = [];
+            _businesses = [];\n        _files = [];
             _selectedFilePath = null;
             _selectedFileName = null;
           });
@@ -441,6 +441,16 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
           ),
         _ContextTile(label: 'ACTIVE WORKSPACE', value: _workspaceLabel ?? 'Workspace', detail: _currency),
         _ContextTile(label: 'BUSINESS PROFILE', value: _businessLabel ?? 'Business', detail: _businessCode.text),
+        if (_files.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text('Recent source files', style: Theme.of(context).textTheme.titleSmall),
+          ..._files.take(10).map((item) => ListTile(
+            dense: true,
+            leading: const Icon(Icons.description_outlined, color: Color(0xFF83CDBE)),
+            title: Text(item['file_name'] as String? ?? 'Source document', maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text((item['status'] as String? ?? 'STORED').toLowerCase()),
+          )),
+        ],
         OutlinedButton.icon(
           onPressed: _busy ? null : _chooseFile,
           icon: const Icon(Icons.attach_file_rounded),
