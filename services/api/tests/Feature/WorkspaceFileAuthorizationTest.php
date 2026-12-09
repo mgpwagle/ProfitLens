@@ -92,13 +92,11 @@ class WorkspaceFileAuthorizationTest extends TestCase
         [$tokenA, $workspaceA] = $this->createWorkspace('csv-preview-a@example.com');
         [$tokenB, $workspaceB] = $this->createWorkspace('csv-preview-b@example.com');
 
+        $csvFile = UploadedFile::fake()->create('stock.csv', 10, 'text/csv');
+        file_put_contents($csvFile->getPathname(), "SKU,Quantity,Unit\nA-1,5,pcs\nB-2,3,box\n");
         $upload = $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceA)
-            ->postJson('/api/v1/workspace/files', [
-                'file' => UploadedFile::fake()->createWithContent(
-                    'stock.csv',
-                    "SKU,Quantity,Unit\nA-1,5,pcs\nB-2,3,box\n"
-                ),
-            ])->assertCreated();
+            ->postJson('/api/v1/workspace/files', ['file' => $csvFile])
+            ->assertCreated();
         $fileId = $upload->json('data.id');
 
         $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceA)
@@ -121,10 +119,11 @@ class WorkspaceFileAuthorizationTest extends TestCase
     {
         Storage::fake('private');
         [$token, $workspace] = $this->createWorkspace('csv-preview-invalid@example.com');
+        $csvFile = UploadedFile::fake()->create('duplicate.csv', 10, 'text/csv');
+        file_put_contents($csvFile->getPathname(), "SKU,sku\nA-1,A-2\n");
         $upload = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
-            ->postJson('/api/v1/workspace/files', [
-                'file' => UploadedFile::fake()->createWithContent('duplicate.csv', "SKU,sku\nA-1,A-2\n"),
-            ])->assertCreated();
+            ->postJson('/api/v1/workspace/files', ['file' => $csvFile])
+            ->assertCreated();
 
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson('/api/v1/workspace/files/'.$upload->json('data.id').'/csv-preview')
