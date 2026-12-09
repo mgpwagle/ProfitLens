@@ -6,6 +6,12 @@ import {
   createBusiness,
   createSupplier,
   createCustomer,
+  createWorkspaceUnit,
+  createBusinessProduct,
+  createSupplierPriceObservation,
+  getWorkspaceUnits,
+  getBusinessProducts,
+  getSupplierPriceHistory,
   getSuppliers,
   getCustomers,
   createWorkspace,
@@ -19,7 +25,7 @@ import {
   uploadWorkspaceFile,
   previewWorkspaceCsv,
 } from './api/client';
-import type { Business, BusinessParty, CsvPreview, UserProfile, Workspace, WorkspaceFile } from './api/client';
+import type { Business, BusinessParty, CsvPreview, Product, SupplierPriceHistory, Unit, UserProfile, Workspace, WorkspaceFile } from './api/client';
 
 type HealthResponse = { status: string; service?: string };
 type Phase = 'account' | 'workspace' | 'business' | 'documents';
@@ -42,6 +48,20 @@ export default function App() {
   const [csvPreview, setCsvPreview] = useState<CsvPreview | null>(null);
   const [suppliers, setSuppliers] = useState<BusinessParty[]>([]);
   const [customers, setCustomers] = useState<BusinessParty[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [selectedProductId, setSelectedProductId] = useState('');
+  const [priceHistory, setPriceHistory] = useState<SupplierPriceHistory | null>(null);
+  const [unitCode, setUnitCode] = useState('EA');
+  const [unitName, setUnitName] = useState('Each');
+  const [unitDimension, setUnitDimension] = useState('COUNT');
+  const [productSku, setProductSku] = useState('');
+  const [productName, setProductName] = useState('');
+  const [productUnitId, setProductUnitId] = useState('');
+  const [priceSupplierId, setPriceSupplierId] = useState('');
+  const [priceUnitId, setPriceUnitId] = useState('');
+  const [quotedPrice, setQuotedPrice] = useState('');
+  const [taxInclusive, setTaxInclusive] = useState(true);
   const [supplierCode, setSupplierCode] = useState('');
   const [supplierName, setSupplierName] = useState('');
   const [customerCode, setCustomerCode] = useState('');
@@ -88,6 +108,21 @@ export default function App() {
     }
   };
 
+  const loadCatalogue = async (businessId: string) => {
+    const [unitRows, productRows] = await Promise.all([getWorkspaceUnits(), getBusinessProducts(businessId)]);
+    setUnits(unitRows);
+    setProducts(productRows);
+    setProductUnitId(unitRows[0]?.id ?? '');
+    setPriceUnitId(unitRows[0]?.id ?? '');
+    setSelectedProductId(productRows[0]?.id ?? '');
+    setPriceSupplierId(suppliers[0]?.id ?? '');
+    if (productRows[0]) {
+      setPriceHistory(await getSupplierPriceHistory(businessId, productRows[0].id));
+    } else {
+      setPriceHistory(null);
+    }
+  };
+
   const activateWorkspace = async (selected: Workspace) => {
     setActiveWorkspace(selected.workspace_id);
     setWorkspace(selected);
@@ -97,6 +132,10 @@ export default function App() {
     setCsvPreview(null);
     setSuppliers([]);
     setCustomers([]);
+    setUnits([]);
+    setProducts([]);
+    setSelectedProductId('');
+    setPriceHistory(null);
     const records = await getWorkspaceBusinesses();
     setBusinesses(records);
     setFiles(await getWorkspaceFiles());
@@ -109,6 +148,7 @@ export default function App() {
       const [supplierRows, customerRows] = await Promise.all([getSuppliers(records[0].id), getCustomers(records[0].id)]);
       setSuppliers(supplierRows);
       setCustomers(customerRows);
+      await loadCatalogue(records[0].id);
     }
   };
 
@@ -158,7 +198,62 @@ export default function App() {
       const [supplierRows, customerRows] = await Promise.all([getSuppliers(created.id), getCustomers(created.id)]);
       setSuppliers(supplierRows);
       setCustomers(customerRows);
+      await loadCatalogue(created.id);
       setNotice('Business profile created. You can now upload source documents.');
+    });
+  };
+
+  const handleCreateUnit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void runAction(async () => {
+      const created = await createWorkspaceUnit({ unit_code: unitCode, display_name: unitName, dimension_key: unitDimension });
+      setUnits((current) => [...current, created]);
+      setProductUnitId(created.id);
+      setPriceUnitId(created.id);
+      setUnitCode('');
+      setUnitName('');
+      setNotice('Unit saved to this workspace.');
+    });
+  };
+
+  const handleCreateProduct = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!business || !productUnitId) return;
+    void runAction(async () => {
+      const created = await createBusinessProduct(business.id, { sku: productSku || undefined, name: productName, base_unit_id: productUnitId });
+      setProducts((current) => [...current, created]);
+      setSelectedProductId(created.id);
+      setProductSku('');
+      setProductName('');
+      setPriceHistory(await getSupplierPriceHistory(business.id, created.id));
+      setNotice('Product saved. Add supplier price observations to start price intelligence.');
+    });
+  };
+
+  const handleSelectProduct = (productId: string) => {
+    if (!business) return;
+    void runAction(async () => {
+      setSelectedProductId(productId);
+      setPriceHistory(null);
+      setPriceHistory(await getSupplierPriceHistory(business.id, productId));
+    });
+  };
+
+  const handleCreatePrice = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!business || !selectedProductId || !priceSupplierId || !priceUnitId) return;
+    void runAction(async () => {
+      await createSupplierPriceObservation(business.id, selectedProductId, {
+        supplier_id: priceSupplierId,
+        unit_id: priceUnitId,
+        quoted_price: quotedPrice,
+        currency: workspace?.base_currency ?? 'INR',
+        tax_inclusive: taxInclusive,
+        observed_at: new Date().toISOString(),
+      });
+      setQuotedPrice('');
+      setPriceHistory(await getSupplierPriceHistory(business.id, selectedProductId));
+      setNotice('Supplier price observation recorded and included in the comparison.');
     });
   };
 
@@ -223,6 +318,10 @@ export default function App() {
         setCsvPreview(null);
         setSuppliers([]);
         setCustomers([]);
+        setUnits([]);
+        setProducts([]);
+        setSelectedProductId('');
+        setPriceHistory(null);
         setPhase('account');
         setPassword('');
       }
@@ -302,7 +401,7 @@ export default function App() {
             <div className="form-stack">
               {workspaces.length > 1 && <label>Workspace<select value={workspace?.workspace_id ?? ''} onChange={(event) => { const selected = workspaces.find((item) => item.workspace_id === event.target.value); if (selected) void runAction(async () => activateWorkspace(selected)); }}>{workspaces.map((item) => <option key={item.workspace_id} value={item.workspace_id}>{item.name}</option>)}</select></label>}
               <div className="context-card"><span className="context-label">ACTIVE WORKSPACE</span><strong>{workspace?.name}</strong><span>{workspace?.base_currency} base currency</span></div>
-              {businesses.length > 1 && <label>Business<select value={business?.id ?? ''} onChange={(event) => { const selected = businesses.find((item) => item.id === event.target.value); if (selected) void runAction(async () => { setBusiness(selected); setSuppliers([]); setCustomers([]); const [supplierRows, customerRows] = await Promise.all([getSuppliers(selected.id), getCustomers(selected.id)]); setSuppliers(supplierRows); setCustomers(customerRows); }); }}>{businesses.map((item) => <option key={item.id} value={item.id}>{item.legal_name}</option>)}</select></label>}
+              {businesses.length > 1 && <label>Business<select value={business?.id ?? ''} onChange={(event) => { const selected = businesses.find((item) => item.id === event.target.value); if (selected) void runAction(async () => { setBusiness(selected); setSuppliers([]); setCustomers([]); setUnits([]); setProducts([]); setSelectedProductId(''); setPriceHistory(null); const [supplierRows, customerRows] = await Promise.all([getSuppliers(selected.id), getCustomers(selected.id)]); setSuppliers(supplierRows); setCustomers(customerRows); await loadCatalogue(selected.id); }); }}>{businesses.map((item) => <option key={item.id} value={item.id}>{item.legal_name}</option>)}</select></label>}
               <div className="context-card"><span className="context-label">BUSINESS PROFILE</span><strong>{business?.legal_name}</strong><span>{business?.business_code} · {business?.timezone_name}</span></div>
               <section className="catalogue-card">
                 <div className="file-list-heading"><strong>Business relationships</strong><span>Business-scoped master records</span></div>
