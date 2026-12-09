@@ -64,6 +64,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   final _aliasName = TextEditingController();
   final _conversionFactor = TextEditingController();
   final _priceSourceRow = TextEditingController();
+  final _priceQuantity = TextEditingController(text: '1');
+  final _discountPerUnit = TextEditingController(text: '0');
 
   _OnboardingStage _stage = _OnboardingStage.account;
   bool _registerMode = false;
@@ -335,12 +337,16 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
         supplierId: _priceSupplierId!,
         unitId: _priceUnitId ?? product['base_unit_id'] as String,
         quotedPrice: _quotedPrice.text.trim(),
+        quantity: _priceQuantity.text.trim(),
+        discountPerUnit: _discountPerUnit.text.trim(),
         currency: _currency,
         taxInclusive: _taxInclusive,
         sourceFileId: _priceSourceFileId,
         sourceRowNumber: _priceSourceFileId == null ? null : int.tryParse(_priceSourceRow.text.trim()),
       );
       _quotedPrice.clear();
+      _priceQuantity.text = '1';
+      _discountPerUnit.text = '0';
       _priceSourceFileId = null;
       _priceSourceRow.clear();
       _priceHistory = await _api.supplierPriceHistory(_businessId!, _selectedProductId!);
@@ -550,6 +556,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
     _aliasName.dispose();
     _conversionFactor.dispose();
     _priceSourceRow.dispose();
+    _priceQuantity.dispose();
+    _discountPerUnit.dispose();
     super.dispose();
   }
 
@@ -907,7 +915,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
               return ListTile(
                 dense: true,
                 title: Text(price['supplier_name'] as String? ?? 'Supplier'),
-                subtitle: Text('${price['quoted_price']} ${price['currency']} / ${price['unit_code']} · ${(price['tax_inclusive'] == true || price['tax_inclusive'] == 1) ? 'tax incl.' : 'tax excl.'}${price['source_file_name'] == null ? ' · Manual' : ' · ${price['source_file_name']} row ${price['source_row_number']}'}'),
+                subtitle: Text('${price['quoted_price']} ${price['currency']} / ${price['unit_code']} · net ${price['normalized_unit_price'] ?? 'n/a'} · qty ${price['quantity']} · discount ${price['discount_per_unit']} · ${(price['tax_inclusive'] == true || price['tax_inclusive'] == 1) ? 'tax incl.' : 'tax excl.'}${price['source_file_name'] == null ? ' · Manual' : ' · ${price['source_file_name']} row ${price['source_row_number']}'}'),
                 trailing: Text(price['normalized_unit_price']?.toString() ?? 'Conversion needed'),
               );
             }),
