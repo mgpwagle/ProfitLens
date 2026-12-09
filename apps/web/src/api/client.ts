@@ -81,6 +81,8 @@ export async function apiRequest<T>(
 export type ApiEnvelope<T> = { data: T };
 export type UserProfile = { id: string; email: string; display_name: string };
 export type Workspace = { workspace_id: string; name: string; base_currency: string; role_key?: string };
+export type Business = { id: string; business_code: string; legal_name: string; timezone_name: string; status: string };
+export type UploadedWorkspaceFile = { id: string; business_id: string | null; file_name: string; mime_type: string; file_size_bytes: number; sha256: string; created_at: string };
 
 export async function register(input: { email: string; display_name: string; password: string }): Promise<UserProfile> {
   const result = await apiRequest<ApiEnvelope<{ user: UserProfile }>>('/auth/register', { method: 'POST', body: input });
@@ -132,9 +134,48 @@ export async function revokeSession(sessionId: string): Promise<boolean> {
   return result.data.revoked;
 }
 
-export async function getWorkspaceBusinesses(): Promise<unknown[]> {
-  const result = await apiRequest<ApiEnvelope<unknown[]>>('/workspace/businesses', { workspace: true });
+export async function getWorkspaceBusinesses(): Promise<Business[]> {
+  const result = await apiRequest<ApiEnvelope<Business[]>>('/workspace/businesses', { workspace: true });
   return result.data;
+}
+
+export async function createBusiness(input: { business_code: string; legal_name: string; timezone_name: string }): Promise<Business> {
+  const result = await apiRequest<ApiEnvelope<Business>>('/workspace/businesses', {
+    method: 'POST',
+    body: input,
+    workspace: true,
+  });
+  return result.data;
+}
+
+export async function uploadWorkspaceFile(file: File, businessId?: string): Promise<UploadedWorkspaceFile> {
+  if (accessToken && (accessTokenExpiresAt === null || !Number.isFinite(accessTokenExpiresAt) || Date.now() >= accessTokenExpiresAt)) {
+    clearClientSession();
+    throw new ApiError('Your session has expired. Please sign in again.', 401, 'SESSION_EXPIRED');
+  }
+  if (!activeWorkspaceId) {
+    throw new ApiError('Select a business workspace before uploading.', 400, 'WORKSPACE_REQUIRED');
+  }
+
+  const form = new FormData();
+  form.append('file', file);
+  if (businessId) form.append('business_id', businessId);
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-Workspace-ID': activeWorkspaceId };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+  const response = await fetch(`${API_BASE_URL}/workspace/files`, { method: 'POST', headers, body: form });
+  const body: unknown = await response.json().catch(() => null);
+  if (response.status === 401) clearClientSession();
+  if (!response.ok) {
+    const errorBody = body as ApiErrorBody | null;
+    throw new ApiError(
+      errorBody?.error?.message ?? 'The file could not be uploaded.',
+      response.status,
+      errorBody?.error?.code,
+      errorBody?.error?.details,
+    );
+  }
+  return (body as ApiEnvelope<UploadedWorkspaceFile>).data;
 }
 
 export async function getWorkspaceFeature(featureKey: string): Promise<{ feature_key: string; enabled: boolean }> {
