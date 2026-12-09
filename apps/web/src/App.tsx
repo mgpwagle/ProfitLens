@@ -406,6 +406,43 @@ export default function App() {
               {businesses.length > 1 && <label>Business<select value={business?.id ?? ''} onChange={(event) => { const selected = businesses.find((item) => item.id === event.target.value); if (selected) void runAction(async () => { setBusiness(selected); setSuppliers([]); setCustomers([]); setUnits([]); setProducts([]); setSelectedProductId(''); setPriceHistory(null); setPriceSupplierId(''); const [supplierRows, customerRows] = await Promise.all([getSuppliers(selected.id), getCustomers(selected.id)]); setSuppliers(supplierRows); setCustomers(customerRows); await loadCatalogue(selected.id, supplierRows); }); }}>{businesses.map((item) => <option key={item.id} value={item.id}>{item.legal_name}</option>)}</select></label>}
               <div className="context-card"><span className="context-label">BUSINESS PROFILE</span><strong>{business?.legal_name}</strong><span>{business?.business_code} · {business?.timezone_name}</span></div>
               <section className="catalogue-card">
+                <div className="file-list-heading"><strong>Product catalogue</strong><span>Units and products for this business</span></div>
+                <div className="party-columns">
+                  <form className="party-form" onSubmit={handleCreateUnit}>
+                    <h3>Measurement units</h3>
+                    <label>Unit code<input required value={unitCode} onChange={(event) => setUnitCode(event.target.value.toUpperCase())} maxLength={32} /></label>
+                    <label>Display name<input required value={unitName} onChange={(event) => setUnitName(event.target.value)} maxLength={80} /></label>
+                    <label>Measurement dimension<select value={unitDimension} onChange={(event) => setUnitDimension(event.target.value)}><option value="COUNT">Count</option><option value="MASS">Mass</option><option value="VOLUME">Volume</option><option value="LENGTH">Length</option><option value="AREA">Area</option><option value="TIME">Time</option><option value="OTHER">Other</option></select></label>
+                    <button className="button-quiet" type="submit" disabled={busy || !unitCode.trim() || !unitName.trim()}>Add unit</button>
+                    <ul>{units.map((item) => <li key={item.id}><strong>{item.display_name}</strong><span>{item.unit_code}</span></li>)}</ul>
+                  </form>
+                  <form className="party-form" onSubmit={handleCreateProduct}>
+                    <h3>Products</h3>
+                    <label>SKU (optional)<input value={productSku} onChange={(event) => setProductSku(event.target.value.toUpperCase())} maxLength={80} /></label>
+                    <label>Product name<input required value={productName} onChange={(event) => setProductName(event.target.value)} maxLength={200} /></label>
+                    <label>Base unit<select required value={productUnitId} onChange={(event) => setProductUnitId(event.target.value)}><option value="">Choose a unit</option>{units.map((item) => <option key={item.id} value={item.id}>{item.unit_code} · {item.display_name}</option>)}</select></label>
+                    <button className="button-quiet" type="submit" disabled={busy || !productName.trim() || !productUnitId}>Add product</button>
+                    <ul>{products.map((item) => <li key={item.id}><strong>{item.name}</strong><span>{item.sku ?? 'No SKU'} · {item.base_unit_code ?? ''}</span></li>)}</ul>
+                  </form>
+                </div>
+                {products.length > 0 && <div className="price-intelligence">
+                  <div className="file-list-heading"><strong>Supplier price intelligence</strong><span>Manual confirmed observations</span></div>
+                  <label>Product<select value={selectedProductId} onChange={(event) => handleSelectProduct(event.target.value)}>{products.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.sku ?? 'No SKU'}</option>)}</select></label>
+                  <form className="price-entry" onSubmit={handleCreatePrice}>
+                    <label>Supplier<select required value={priceSupplierId} onChange={(event) => setPriceSupplierId(event.target.value)}><option value="">Choose supplier</option>{suppliers.map((item) => <option key={item.id} value={item.id}>{item.display_name} · {item.code}</option>)}</select></label>
+                    <label>Quoted price ({workspace?.base_currency ?? 'INR'})<input required type="number" min="0.0001" step="0.0001" value={quotedPrice} onChange={(event) => setQuotedPrice(event.target.value)} /></label>
+                    <label className="checkbox-label"><input type="checkbox" checked={taxInclusive} onChange={(event) => setTaxInclusive(event.target.checked)} /> Tax inclusive</label>
+                    <button className="button-quiet" type="submit" disabled={busy || !priceSupplierId || !quotedPrice.trim()}>Record price</button>
+                  </form>
+                  <p className="form-footnote">Price is recorded in the product base unit and workspace currency. Tax-inclusive and tax-exclusive observations are compared separately; no FX conversion is applied.</p>
+                  {priceHistory && <div className="price-history">
+                    <div className="price-summary"><span>{priceHistory.summary.observation_count} observations</span><span>{priceHistory.summary.normalized_count} normalized</span></div>
+                    {priceHistory.summary.lowest_by_tax_basis.map((item) => <div className="price-lowest" key={item.tax_basis}><strong>Lowest {item.tax_basis === 'TAX_INCLUSIVE' ? 'tax-inclusive' : 'tax-exclusive'}: {item.normalized_unit_price} {item.currency}</strong><span>{item.supplier_name} · {new Date(item.observed_at).toLocaleDateString()}</span></div>)}
+                    {priceHistory.prices.map((item) => <div className="price-row" key={item.id}><div><strong>{item.supplier_name}</strong><span>{item.quoted_price} {item.currency} / {item.unit_code} · {item.tax_inclusive ? 'tax incl.' : 'tax excl.'}</span></div><span>{item.normalized_unit_price === null ? 'Conversion needed' : item.normalized_unit_price + ' / base unit'}</span></div>)}
+                  </div>}
+                </div>}
+              </section>
+              <section className="catalogue-card">
                 <div className="file-list-heading"><strong>Business relationships</strong><span>Business-scoped master records</span></div>
                 <div className="party-columns">
                   <form className="party-form" onSubmit={handleCreateSupplier}>
