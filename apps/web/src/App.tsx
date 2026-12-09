@@ -4,6 +4,10 @@ import {
   ApiError,
   clearClientSession,
   createBusiness,
+  createSupplier,
+  createCustomer,
+  getSuppliers,
+  getCustomers,
   createWorkspace,
   getWorkspaces,
   getWorkspaceBusinesses,
@@ -15,7 +19,7 @@ import {
   uploadWorkspaceFile,
   previewWorkspaceCsv,
 } from './api/client';
-import type { Business, CsvPreview, UserProfile, Workspace, WorkspaceFile } from './api/client';
+import type { Business, BusinessParty, CsvPreview, UserProfile, Workspace, WorkspaceFile } from './api/client';
 
 type HealthResponse = { status: string; service?: string };
 type Phase = 'account' | 'workspace' | 'business' | 'documents';
@@ -36,6 +40,12 @@ export default function App() {
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [files, setFiles] = useState<WorkspaceFile[]>([]);
   const [csvPreview, setCsvPreview] = useState<CsvPreview | null>(null);
+  const [suppliers, setSuppliers] = useState<BusinessParty[]>([]);
+  const [customers, setCustomers] = useState<BusinessParty[]>([]);
+  const [supplierCode, setSupplierCode] = useState('');
+  const [supplierName, setSupplierName] = useState('');
+  const [customerCode, setCustomerCode] = useState('');
+  const [customerName, setCustomerName] = useState('');
   const [business, setBusiness] = useState<Business | null>(null);
   const [businessCode, setBusinessCode] = useState('MAIN');
   const [legalName, setLegalName] = useState('');
@@ -85,6 +95,8 @@ export default function App() {
     setBusiness(null);
     setFiles([]);
     setCsvPreview(null);
+    setSuppliers([]);
+    setCustomers([]);
     const records = await getWorkspaceBusinesses();
     setBusinesses(records);
     setFiles(await getWorkspaceFiles());
@@ -93,6 +105,9 @@ export default function App() {
       setPhase('business');
     } else {
       setBusiness(records[0]);
+      const [supplierRows, customerRows] = await Promise.all([getSuppliers(records[0].id), getCustomers(records[0].id)]);
+      setSuppliers(supplierRows);
+      setCustomers(customerRows);
       setPhase('documents');
     }
   };
@@ -139,8 +154,35 @@ export default function App() {
       });
       setBusinesses((current) => [...current, created]);
       setBusiness(created);
+      const [supplierRows, customerRows] = await Promise.all([getSuppliers(created.id), getCustomers(created.id)]);
+      setSuppliers(supplierRows);
+      setCustomers(customerRows);
       setPhase('documents');
       setNotice('Business profile created. You can now upload source documents.');
+    });
+  };
+
+  const handleCreateSupplier = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!business) return;
+    void runAction(async () => {
+      const created = await createSupplier(business.id, { code: supplierCode, display_name: supplierName });
+      setSuppliers((current) => [...current, created]);
+      setSupplierCode('');
+      setSupplierName('');
+      setNotice('Supplier saved to this business.');
+    });
+  };
+
+  const handleCreateCustomer = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!business) return;
+    void runAction(async () => {
+      const created = await createCustomer(business.id, { code: customerCode, display_name: customerName });
+      setCustomers((current) => [...current, created]);
+      setCustomerCode('');
+      setCustomerName('');
+      setNotice('Customer saved to this business.');
     });
   };
 
@@ -179,6 +221,8 @@ export default function App() {
         setBusinesses([]);
         setFiles([]);
         setCsvPreview(null);
+        setSuppliers([]);
+        setCustomers([]);
         setPhase('account');
         setPassword('');
       }
@@ -258,8 +302,28 @@ export default function App() {
             <div className="form-stack">
               {workspaces.length > 1 && <label>Workspace<select value={workspace?.workspace_id ?? ''} onChange={(event) => { const selected = workspaces.find((item) => item.workspace_id === event.target.value); if (selected) void runAction(async () => activateWorkspace(selected)); }}>{workspaces.map((item) => <option key={item.workspace_id} value={item.workspace_id}>{item.name}</option>)}</select></label>}
               <div className="context-card"><span className="context-label">ACTIVE WORKSPACE</span><strong>{workspace?.name}</strong><span>{workspace?.base_currency} base currency</span></div>
-              {businesses.length > 1 && <label>Business<select value={business?.id ?? ''} onChange={(event) => setBusiness(businesses.find((item) => item.id === event.target.value) ?? null)}>{businesses.map((item) => <option key={item.id} value={item.id}>{item.legal_name}</option>)}</select></label>}
+              {businesses.length > 1 && <label>Business<select value={business?.id ?? ''} onChange={(event) => { const selected = businesses.find((item) => item.id === event.target.value); if (selected) void runAction(async () => { setBusiness(selected); const [supplierRows, customerRows] = await Promise.all([getSuppliers(selected.id), getCustomers(selected.id)]); setSuppliers(supplierRows); setCustomers(customerRows); }); }}>{businesses.map((item) => <option key={item.id} value={item.id}>{item.legal_name}</option>)}</select></label>}
               <div className="context-card"><span className="context-label">BUSINESS PROFILE</span><strong>{business?.legal_name}</strong><span>{business?.business_code} · {business?.timezone_name}</span></div>
+              <section className="catalogue-card">
+                <div className="file-list-heading"><strong>Business relationships</strong><span>Business-scoped master records</span></div>
+                <div className="party-columns">
+                  <form className="party-form" onSubmit={handleCreateSupplier}>
+                    <h3>Suppliers</h3>
+                    <label>Supplier code<input required value={supplierCode} onChange={(event) => setSupplierCode(event.target.value.toUpperCase())} maxLength={80} /></label>
+                    <label>Supplier name<input required value={supplierName} onChange={(event) => setSupplierName(event.target.value)} maxLength={200} /></label>
+                    <button className="button-quiet" type="submit" disabled={busy || !supplierCode.trim() || !supplierName.trim()}>Add supplier</button>
+                    <ul>{suppliers.map((item) => <li key={item.id}><strong>{item.display_name}</strong><span>{item.code}</span></li>)}</ul>
+                  </form>
+                  <form className="party-form" onSubmit={handleCreateCustomer}>
+                    <h3>Customers</h3>
+                    <label>Customer code<input required value={customerCode} onChange={(event) => setCustomerCode(event.target.value.toUpperCase())} maxLength={80} /></label>
+                    <label>Customer name<input required value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={200} /></label>
+                    <button className="button-quiet" type="submit" disabled={busy || !customerCode.trim() || !customerName.trim()}>Add customer</button>
+                    <ul>{customers.map((item) => <li key={item.id}><strong>{item.display_name}</strong><span>{item.code}</span></li>)}</ul>
+                  </form>
+                </div>
+                <p className="form-footnote">Contact details are intentionally not collected in this initial master-data step.</p>
+              </section>
               <form className="upload-card" onSubmit={handleUpload}>
                 <label className="file-drop" htmlFor="source-file">
                   <span className="upload-icon">↑</span>
