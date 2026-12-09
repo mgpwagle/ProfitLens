@@ -123,3 +123,37 @@ No new blocking owner question has been confirmed at log creation. Add each ques
   - `INGEST-OWNER-01`: select OCR/AI provider or approve a provider-neutral adapter with a later provider choice; supply representative redacted image/PDF bills and XLS/XLSX/CSV samples. Safe interim assumption: no live OCR provider and no automatic posting.
 - Current main HEAD when this entry was drafted: `e7022dc6b2694dd9ced04f22b67a75d270048088`.
 - CI for the final combined code slice remains pending; no pass claim is made.
+
+
+### 2026-12-09 — Source-file workflow and catalogue foundation (IN PROGRESS)
+**Backend**
+- Added tenant-scoped source-file listing. Owners/admins see workspace files; other roles are restricted to explicitly assigned business IDs. Storage paths and storage disks are not returned.
+- Added a read-only CSV preview endpoint: verifies workspace/business access and AVAILABLE file state; accepts CSV only; strips UTF-8 BOM; rejects blank/duplicate headers and excessive columns; returns up to 25 rows with row-level shape flags. Preview is explicitly marked `preview_only=true` and `posting_enabled=false`. No financial or inventory posting occurs.
+- Added regression tests for file listing tenant isolation, no storage-path disclosure, CSV preview tenant isolation, duplicate headers and no persistence side effects.
+- Added initial catalogue schema for workspace units, business products and manually confirmed aliases, with composite tenant foreign keys, scoped unique keys and creator/audit metadata.
+- Added unit/product/alias API endpoints with active-workspace/business checks, normalized uniqueness, workspace/business row locks and audit events.
+- Added catalogue tests for creation, duplicate unit/SKU/alias rejection, cross-workspace unit reference rejection and business isolation.
+
+**Web and Android**
+- Added owner account registration/sign-in, workspace creation/selection, business profile creation and multipart source-file upload workflows.
+- Added recent source-file listing and read-only CSV preview panel/dialog in both clients.
+- Added native Android document picker dependency; Android upload path uses multipart requests and workspace authorization.
+- Client state is cleared immediately on workspace switch/sign-out to avoid showing previous tenant files during transitions.
+- Web job passed on the latest observed client workflow; Android static analysis and widget tests passed in that run; APK build was still running at last check. Do not call Android CI complete until the workflow concludes successfully.
+- API CI passed feature tests and MySQL migration/integration tests on an earlier candidate but failed the Docker readiness/CORS step because the workflow incorrectly checked `Access-Control-Expose-Headers` on a preflight response. The assertion was corrected to inspect an actual CORS GET response; latest API workflow remains pending.
+- Catalogue migration/controllers/tests and CSV preview code have not yet received final green CI on the latest combined commit.
+
+**Internal specialist review**
+- Architecture/domain: no posting from preview; catalogue records are workspace/business scoped.
+- Data: composite foreign keys prevent cross-workspace product/unit/alias references; SKU and alias normalization plus transaction locks guard duplicates.
+- Security: file list/preview return no storage keys; preview checks business access; client clears previous-tenant state before loading another workspace.
+- API: all new workspace routes have explicit permission middleware; CSV parser is bounded to 25 preview rows and 100 columns.
+- Web/mobile: both clients use multipart uploads without setting a manual Content-Type boundary.
+- QA: automated tests added; final combined CI still pending. These are internal review passes, not independent external agent reviews.
+
+**Remaining ingestion/catalogue work**
+- XLS/XLSX parsing; image/PDF OCR provider adapter and extraction provenance/confidence.
+- Document versioning, deterministic arithmetic/schema validation, human correction/review/approve/reject and idempotent posting.
+- Product aliases linked to supplier scope, confirmed unit conversion factors, supplier/customer master, purchase/receipt/return, sales/fulfilment/return, inventory movement ledger and weighted-average cost.
+- No product/purchase/sales/inventory ledger postings are implemented by this slice.
+
