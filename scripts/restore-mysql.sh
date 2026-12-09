@@ -37,7 +37,7 @@ else
 fi
 
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T mysql sh -ec \
-  'exec mysql --user=root --password="$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS \`$1\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"' sh "$TARGET_DATABASE"
+  'exec mysql --user=root --password="$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS $1 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"' sh "$TARGET_DATABASE"
 
 age --decrypt --identity "$AGE_IDENTITY" "$BACKUP_FILE" \
   | gzip -dc \
