@@ -76,3 +76,7 @@ The following API-backed tables now exist in migration `2026_12_09_000010_create
 Composite foreign keys constrain products, aliases, conversions, suppliers, customers and price observations to the same workspace/business. Unit conversions require equal measurement dimensions. A conversion factor means **one source unit equals the stated number of target units**. Supplier-price normalization to product base unit occurs only when a matching confirmed conversion exists. Tax-inclusive and tax-exclusive observations are compared separately; currency must equal workspace base currency and no FX conversion is applied.
 
 This slice does **not** yet implement purchase invoices, goods receipts, returns, sales fulfilment, inventory movements, stock balances, source-invoice linkage, freight/discount/tax calculation policy or complete F2 analytics. The migration is the implementation source of truth; this logical model remains a living design reference.
+
+
+### Supplier price evidence extension
+`supplier_product_prices` may reference an AVAILABLE CSV `workspace_files` record and a 1-based source row. The relationship is enforced with a composite `workspace_id, source_file_id` foreign key. Referenced source files cannot be deleted while the price observation is retained. This is manual source-row provenance, not automatic OCR extraction or invoice-line posting.
