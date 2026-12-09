@@ -22,6 +22,7 @@ return new class extends Migration
             $table->string('status', 24)->default('AVAILABLE');
             $table->dateTime('created_at', 6);
             $table->dateTime('deleted_at', 6)->nullable();
+            $table->unique(['workspace_id', 'id'], 'uq_workspace_files_workspace_id');
             $table->index(['workspace_id', 'created_at'], 'ix_workspace_files_recent');
             $table->index(['workspace_id', 'business_id'], 'ix_workspace_files_business');
             $table->foreign('workspace_id', 'fk_workspace_files_workspace')->references('id')->on('workspaces');
