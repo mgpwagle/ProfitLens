@@ -1123,3 +1123,8 @@ This addendum is the current OPS-02 status; older historical backlog snapshots r
 - Product aliases linked to supplier scope, confirmed unit conversion factors, supplier/customer master, purchase/receipt/return, sales/fulfilment/return, inventory movement ledger and weighted-average cost.
 - No product/purchase/sales/inventory ledger postings are implemented by this slice.
 
+
+### Catalogue extension status — 9 December 2026
+- `LED-T001` remains IN PROGRESS: workspace units, business products, manual aliases, supplier/customer masters and confirmed unit conversions are implemented with API tests; latest combined CI still pending.
+- Supplier/customer contact PII is intentionally deferred. Unit conversions require explicit owner confirmation and are revocable/audited; no automatic conversion inference.
+- Next dependent work: supplier-product association and price history, purchase/receipt/return workflow, sales/fulfilment/return workflow, immutable stock movement ledger and costing. These are not implemented yet.
