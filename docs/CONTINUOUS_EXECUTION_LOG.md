@@ -171,3 +171,15 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - Current extension status: implementation + tests added; latest API/client CI pending. Do not mark catalogue task DONE until current workflows pass.
 - Owner input still needed later: approve canonical unit vocabulary, whether supplier/customer contact fields are needed, and any sector-specific supplier/customer identifiers. Safe interim: manually maintained code/name only, no personal contact data.
 
+
+### 2026-12-09 — F2 supplier price intelligence foundation (IN PROGRESS)
+- Added immutable supplier price observation records linked to workspace, business, supplier, product and measurement unit.
+- Price observations require positive decimal-string prices, workspace base currency, explicit tax-inclusive flag, matching measurement dimension and a non-future observation timestamp (5-minute clock-skew allowance).
+- Added request fingerprint uniqueness so exact duplicate submissions return the existing observation rather than duplicating price history.
+- Added history endpoint with normalization to product base unit only when a confirmed unit conversion exists. Prices with no conversion are marked `UNIT_CONVERSION_REQUIRED`, not ranked as comparable.
+- Lowest observed prices are grouped separately by tax-inclusive and tax-exclusive basis. FX conversion is explicitly not applied.
+- Added web and Android unit/product setup and manual supplier price observation/history screens. Current client UI records prices in the product base unit; unit conversions are available via API and still need a polished UI workflow.
+- Added API regression coverage for conversion-based price normalization, tax-basis separation, currency rejection, tenant isolation and duplicate idempotency. Web/mobile API client tests cover the new endpoints.
+- Latest combined API and client CI are running. Prior client candidate web build exposed two TypeScript issues; both were corrected and a new workflow was started. The previous Android APK build was blocked by Maven Central HTTP 429; retry is pending.
+- Not yet complete: supplier invoice linkage, quantity/pack history, freight/discount/tax treatment policy, trend/outlier detection, feature entitlement enforcement and independent acceptance review.
+
