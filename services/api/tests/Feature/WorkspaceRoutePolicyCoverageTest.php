@@ -19,7 +19,7 @@ class WorkspaceRoutePolicyCoverageTest extends TestCase
 
         $this->assertNotEmpty($workspaceRoutes);
         foreach ($workspaceRoutes as $route) {
-            $middleware = $route->getAction('middleware', []);
+            $middleware = $route->gatherMiddleware();\n            $this->assertContains(AuthenticateApiToken::class, $middleware, 'Workspace route '.$route->uri().' must require an authenticated session.');\n            $this->assertContains(ResolveWorkspace::class, $middleware, 'Workspace route '.$route->uri().' must resolve and authorize the selected workspace.');
             $hasExplicitPolicy = array_filter($middleware, static function ($entry): bool {
                 return is_string($entry)
                     && (str_starts_with($entry, 'workspace.permission:') || str_starts_with($entry, 'business.branch.scope'));
