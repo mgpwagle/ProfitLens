@@ -41,8 +41,13 @@ describe('ProfitLens web API client', () => {
           return jsonResponse({ data: [{ workspace_id: 'w-1', name: 'Retail', base_currency: 'INR' }] });
         }
         if (path.endsWith('/workspace/businesses')) return jsonResponse({ data: [{ id: 'b-1' }] });
+        if (path.endsWith('/workspace/units') && init?.method === 'POST') return jsonResponse({ data: { id: 'u-2', unit_code: 'BOX', display_name: 'Box', dimension_key: 'COUNT' } }, 201);
         if (path.endsWith('/workspace/units')) return jsonResponse({ data: [{ id: 'u-1', unit_code: 'EA', display_name: 'Each', dimension_key: 'COUNT' }] });
+        if (path.endsWith('/products/p-1/supplier-prices') && init?.method === 'POST') return jsonResponse({ data: { id: 'price-1', status: 'CONFIRMED' } }, 201);
         if (path.endsWith('/products/p-1/supplier-prices')) return jsonResponse({ data: { product_id: 'p-1', prices: [], summary: { observation_count: 0, normalized_count: 0, unit_conversion_required_count: 0, lowest_by_tax_basis: [], currency_basis: null, fx_conversion_applied: false, tax_inclusive_and_exclusive_compared_separately: true } } });
+        if (path.endsWith('/products/p-1/aliases')) return jsonResponse({ data: { id: 'alias-1', product_id: 'p-1', alias: 'Milk Pack', normalized_alias: 'milk pack' } }, 201);
+        if (path.endsWith('/products/p-1/unit-conversions')) return jsonResponse({ data: { id: 'conversion-1', status: 'CONFIRMED' } }, 201);
+        if (path.endsWith('/products') && init?.method === 'POST') return jsonResponse({ data: { id: 'p-2', sku: 'SKU-2', name: 'Product Two', normalized_name: 'product two', status: 'ACTIVE', base_unit_id: 'u-1' } }, 201);
         if (path.endsWith('/products')) return jsonResponse({ data: [{ id: 'p-1', sku: 'SKU-1', name: 'Product One', normalized_name: 'product one', status: 'ACTIVE', base_unit_id: 'u-1', base_unit_code: 'EA' }] });
         if (path.endsWith('/suppliers') && init?.method === 'POST') return jsonResponse({ data: { id: 's-2', code: 'SUP-2', display_name: 'Supplier Two', status: 'ACTIVE' } }, 201);
         if (path.endsWith('/suppliers')) return jsonResponse({ data: [{ id: 's-1', code: 'SUP-1', display_name: 'Supplier One', status: 'ACTIVE' }] });
@@ -75,6 +80,11 @@ describe('ProfitLens web API client', () => {
     expect(await api.getWorkspaceUnits()).toMatchObject([{ id: 'u-1' }]);
     expect(await api.getBusinessProducts('b-1')).toMatchObject([{ id: 'p-1' }]);
     expect(await api.getSupplierPriceHistory('b-1', 'p-1')).toMatchObject({ summary: { observation_count: 0 } });
+    expect(await api.createWorkspaceUnit({ unit_code: 'BOX', display_name: 'Box', dimension_key: 'COUNT' })).toMatchObject({ id: 'u-2' });
+    expect(await api.createBusinessProduct('b-1', { sku: 'SKU-2', name: 'Product Two', base_unit_id: 'u-1' })).toMatchObject({ id: 'p-2' });
+    expect(await api.createProductAlias('b-1', 'p-1', 'Milk Pack')).toMatchObject({ id: 'alias-1' });
+    expect(await api.createProductUnitConversion('b-1', 'p-1', { from_unit_id: 'u-2', to_unit_id: 'u-1', conversion_factor: '12' })).toMatchObject({ status: 'CONFIRMED' });
+    expect(await api.createSupplierPriceObservation('b-1', 'p-1', { supplier_id: 's-1', unit_id: 'u-1', quoted_price: '12.50', currency: 'INR', tax_inclusive: true, observed_at: '2026-12-08T10:00:00Z' })).toMatchObject({ status: 'CONFIRMED' });
     expect(await api.getWorkspaceFiles()).toMatchObject([{ id: 'f-1', status: 'AVAILABLE' }]);
     expect(await api.getSuppliers('b-1')).toMatchObject([{ id: 's-1' }]);
     expect(await api.getCustomers('b-1')).toMatchObject([{ id: 'c-1' }]);
