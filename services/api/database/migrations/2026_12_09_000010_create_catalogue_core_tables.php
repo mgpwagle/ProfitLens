@@ -139,7 +139,8 @@ return new class extends Migration
                 ->references(['workspace_id', 'id'])->on('products');
             $table->foreign(['workspace_id', 'unit_id'], 'fk_supplier_prices_unit')
                 ->references(['workspace_id', 'id'])->on('units');
-            $table->foreign('source_file_id', 'fk_supplier_prices_source_file')->references('id')->on('workspace_files');
+            $table->foreign(['workspace_id', 'source_file_id'], 'fk_supplier_prices_source_file')
+                ->references(['workspace_id', 'id'])->on('workspace_files');
             $table->foreign('confirmed_by_user_id', 'fk_supplier_prices_confirmer')->references('id')->on('users');
         });
 
