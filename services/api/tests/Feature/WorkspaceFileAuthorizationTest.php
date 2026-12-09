@@ -384,6 +384,31 @@ class WorkspaceFileAuthorizationTest extends TestCase
         app(\App\Services\FileStorageGuard::class)->assertReady('public');
     }
 
+    public function test_cross_workspace_member_cannot_delete_another_tenants_file(): void
+    {
+        Storage::fake('private');
+        [$ownerToken, $ownerWorkspace] = $this->createWorkspace('file-delete-owner@example.com');
+        [$otherToken, $otherWorkspace] = $this->createWorkspace('file-delete-other@example.com');
+
+        $upload = $this->withToken($ownerToken)->withHeader('X-Workspace-ID', $ownerWorkspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->create('tenant-private.pdf', 10, 'application/pdf'),
+            ])->assertCreated();
+
+        $fileId = $upload->json('data.id');
+        $before = DB::table('workspace_files')->where('id', $fileId)->first();
+
+        $this->withToken($otherToken)->withHeader('X-Workspace-ID', $otherWorkspace)
+            ->deleteJson('/api/v1/workspace/files/'.$fileId)
+            ->assertNotFound();
+
+        $after = DB::table('workspace_files')->where('id', $fileId)->first();
+        $this->assertSame($before->workspace_id, $after->workspace_id);
+        $this->assertSame('AVAILABLE', $after->status);
+        $this->assertNull($after->deleted_at);
+        Storage::disk('private')->assertExists($before->storage_path);
+    }
+
     /** @return array{string, string} */
     private function createWorkspace(string $email): array
     {
