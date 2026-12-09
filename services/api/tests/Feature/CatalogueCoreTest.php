@@ -269,6 +269,11 @@ class CatalogueCoreTest extends TestCase
             'supplier_id' => $supplierA, 'unit_id' => $eachId, 'quoted_price' => '5.00',
             'currency' => 'USD', 'tax_inclusive' => false, 'observed_at' => '2026-12-08 12:00:00',
         ])->assertUnprocessable();
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
+            'supplier_id' => $supplierA, 'unit_id' => $eachId, 'quoted_price' => '10.00',
+            'quantity' => '2', 'discount_per_unit' => '10.00',
+            'currency' => 'INR', 'tax_inclusive' => false, 'observed_at' => '2026-12-08 12:00:00',
+        ])->assertUnprocessable();
 
         $this->withToken($tokenB)->withHeaders($headersB)->getJson($basePath)->assertNotFound();
         $this->assertSame(4, DB::table('supplier_product_prices')->where('workspace_id', $workspaceA)->count());
