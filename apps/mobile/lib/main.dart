@@ -777,7 +777,6 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
         )),
         if (_products.isNotEmpty) ...[
           const Divider(height: 24),
-          Text('Supplier price intelligence', style: Theme.of(context).textTheme.titleSmall),
           DropdownButtonFormField<String>(
             value: _selectedProductId,
             decoration: const InputDecoration(labelText: 'Product'),
@@ -862,7 +861,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
               );
             }),
           ],
-          Text('Mobile price entry uses the product base unit. Tax-inclusive and tax-exclusive prices remain separate; FX is not applied.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF91A8BD))),
+          Text('Prices use the selected unit and are normalized only when a confirmed conversion exists. Tax-inclusive and tax-exclusive prices remain separate; FX is not applied.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF91A8BD))),
         ],
         const Divider(height: 32),
 
