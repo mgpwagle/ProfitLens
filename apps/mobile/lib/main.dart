@@ -767,7 +767,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
               return ListTile(
                 dense: true,
                 title: Text(price['supplier_name'] as String? ?? 'Supplier'),
-                subtitle: Text('${price['quoted_price']} ${price['currency']} / ${price['unit_code']} · ${price['tax_inclusive'] == true ? 'tax incl.' : 'tax excl.'}'),
+                subtitle: Text('${price['quoted_price']} ${price['currency']} / ${price['unit_code']} · ${(price['tax_inclusive'] == true || price['tax_inclusive'] == 1) ? 'tax incl.' : 'tax excl.'}'),
                 trailing: Text(price['normalized_unit_price']?.toString() ?? 'Conversion needed'),
               );
             }),
