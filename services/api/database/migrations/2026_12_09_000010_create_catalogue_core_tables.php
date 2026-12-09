@@ -62,10 +62,43 @@ return new class extends Migration
                 ->references(['workspace_id', 'id'])->on('products');
             $table->foreign('created_by_user_id', 'fk_product_alias_creator')->references('id')->on('users');
         });
+        Schema::create('suppliers', function (Blueprint $table): void {
+            $table->char('id', 36)->primary();
+            $table->char('workspace_id', 36);
+            $table->char('business_id', 36);
+            $table->string('supplier_code', 80);
+            $table->string('display_name', 200);
+            $table->string('status', 20)->default('ACTIVE');
+            $table->char('created_by_user_id', 36);
+            $table->dateTime('created_at', 6);
+            $table->unique(['workspace_id', 'id'], 'uq_suppliers_workspace_id');
+            $table->unique(['workspace_id', 'business_id', 'supplier_code'], 'uq_suppliers_business_code');
+            $table->foreign(['workspace_id', 'business_id'], 'fk_suppliers_business')
+                ->references(['workspace_id', 'id'])->on('businesses');
+            $table->foreign('created_by_user_id', 'fk_suppliers_creator')->references('id')->on('users');
+        });
+
+        Schema::create('customers', function (Blueprint $table): void {
+            $table->char('id', 36)->primary();
+            $table->char('workspace_id', 36);
+            $table->char('business_id', 36);
+            $table->string('customer_code', 80);
+            $table->string('display_name', 200);
+            $table->string('status', 20)->default('ACTIVE');
+            $table->char('created_by_user_id', 36);
+            $table->dateTime('created_at', 6);
+            $table->unique(['workspace_id', 'id'], 'uq_customers_workspace_id');
+            $table->unique(['workspace_id', 'business_id', 'customer_code'], 'uq_customers_business_code');
+            $table->foreign(['workspace_id', 'business_id'], 'fk_customers_business')
+                ->references(['workspace_id', 'id'])->on('businesses');
+            $table->foreign('created_by_user_id', 'fk_customers_creator')->references('id')->on('users');
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('customers');
+        Schema::dropIfExists('suppliers');
         Schema::dropIfExists('product_aliases');
         Schema::dropIfExists('products');
         Schema::dropIfExists('units');
