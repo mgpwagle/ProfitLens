@@ -140,6 +140,60 @@ class CatalogueCoreTest extends TestCase
         $this->assertArrayNotHasKey('phone', $customer->json('data'));
     }
 
+    public function test_product_unit_conversions_require_confirmation_and_support_audited_replacement(): void
+    {
+        [$token, $workspaceId] = $this->createWorkspace('conversion-owner@example.com');
+        $headers = ['X-Workspace-ID' => $workspaceId];
+
+        $eachId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/units', [
+            'unit_code' => 'EA', 'display_name' => 'Each', 'dimension_key' => 'COUNT',
+        ])->assertCreated()->json('data.id');
+        $caseId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/units', [
+            'unit_code' => 'CASE', 'display_name' => 'Case', 'dimension_key' => 'COUNT',
+        ])->assertCreated()->json('data.id');
+        $kgId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/units', [
+            'unit_code' => 'KG', 'display_name' => 'Kilogram', 'dimension_key' => 'MASS',
+        ])->assertCreated()->json('data.id');
+
+        $businessId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses', [
+            'business_code' => 'MAIN', 'legal_name' => 'Main Store', 'timezone_name' => 'Asia/Kolkata',
+        ])->assertCreated()->json('data.id');
+        $productId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products', [
+            'sku' => 'CASE-GOODS', 'name' => 'Canned Goods', 'base_unit_id' => $eachId,
+        ])->assertCreated()->json('data.id');
+
+        $conversion = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/unit-conversions', [
+            'from_unit_id' => $caseId,
+            'to_unit_id' => $eachId,
+            'conversion_factor' => '12.00000000',
+        ])->assertCreated()->assertJsonPath('data.status', 'CONFIRMED');
+        $conversionId = $conversion->json('data.id');
+
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/unit-conversions')
+            ->assertOk()->assertJsonPath('data.0.from_unit_code', 'CASE')
+            ->assertJsonPath('data.0.to_unit_code', 'EA');
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/unit-conversions', [
+            'from_unit_id' => $caseId, 'to_unit_id' => $eachId, 'conversion_factor' => '10',
+        ])->assertUnprocessable();
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/unit-conversions', [
+            'from_unit_id' => $kgId, 'to_unit_id' => $eachId, 'conversion_factor' => '1',
+        ])->assertUnprocessable();
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/unit-conversions/'.$conversionId.'/revoke')
+            ->assertOk()->assertJsonPath('data.status', 'REVOKED');
+
+        $replacement = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/unit-conversions', [
+            'from_unit_id' => $caseId, 'to_unit_id' => $eachId, 'conversion_factor' => '10.5',
+        ])->assertCreated();
+        $this->assertNotSame($conversionId, $replacement->json('data.id'));
+        $this->assertDatabaseHas('product_unit_conversions', ['id' => $conversionId, 'status' => 'REVOKED']);
+        $this->assertDatabaseHas('product_unit_conversions', ['id' => $replacement->json('data.id'), 'status' => 'CONFIRMED']);
+        $this->assertDatabaseHas('audit_events', ['workspace_id' => $workspaceId, 'event_type' => 'PRODUCT_UNIT_CONVERSION_CONFIRMED']);
+        $this->assertDatabaseHas('audit_events', ['workspace_id' => $workspaceId, 'event_type' => 'PRODUCT_UNIT_CONVERSION_REVOKED']);
+    }
+
     private function createWorkspace(string $email): array
     {
         $this->postJson('/api/v1/auth/register', [
