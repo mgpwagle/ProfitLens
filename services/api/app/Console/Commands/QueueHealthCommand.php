@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class QueueHealthCommand extends Command
 {
@@ -18,13 +19,15 @@ class QueueHealthCommand extends Command
         $driver = $connection['driver'] ?? $connectionName;
 
         if ($driver !== 'database') {
-            $this->line(json_encode([
+            $unsupported = [
                 'queue_connection' => $connectionName,
                 'queue_driver' => $driver,
                 'monitor_supported' => false,
                 'reason' => 'Queue health depth monitoring currently supports database queue connections only.',
                 'checked_at' => now()->toISOString(),
-            ], JSON_THROW_ON_ERROR));
+            ];
+            Log::critical('ops.queue_health.unsupported_configuration', $unsupported);
+            $this->line(json_encode($unsupported, JSON_THROW_ON_ERROR));
 
             return self::FAILURE;
         }
@@ -91,9 +94,7 @@ class QueueHealthCommand extends Command
             'monitor_supported' => true,
             'checked_at' => now()->toISOString(),
         ];
-        $this->line(json_encode($summary, JSON_THROW_ON_ERROR));
-
-        if (
+        $healthy = ! (
             $pending > (int) $this->option('max-pending')
             || $oldestAgeSeconds > (int) $this->option('max-age')
             || $failed > 0
@@ -102,10 +103,10 @@ class QueueHealthCommand extends Command
             || $inboxSequenceGaps > 0
             || $inboxRetry > 0
             || $inboxDeadLetter > 0
-        ) {
-            return self::FAILURE;
-        }
+        );
+        Log::log($healthy ? 'info' : 'critical', 'ops.queue_health.checked', $summary);
+        $this->line(json_encode($summary, JSON_THROW_ON_ERROR));
 
-        return self::SUCCESS;
+        return $healthy ? self::SUCCESS : self::FAILURE;
     }
 }
