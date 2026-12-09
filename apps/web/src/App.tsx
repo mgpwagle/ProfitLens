@@ -218,6 +218,7 @@ export default function App() {
       const created = await createWorkspaceUnit({ unit_code: unitCode, display_name: unitName, dimension_key: unitDimension });
       setUnits((current) => [...current, created]);
       setProductUnitId(created.id);
+      setConversionFromUnitId(created.id);
       setUnitCode('');
       setUnitName('');
       setNotice('Unit saved to this workspace.');
@@ -232,6 +233,8 @@ export default function App() {
       const productWithUnit = { ...created, base_unit_code: units.find((unit) => unit.id === created.base_unit_id)?.unit_code };
       setProducts((current) => [...current, productWithUnit]);
       setSelectedProductId(created.id);
+      setPriceUnitId(created.base_unit_id);
+      setConversionToUnitId(created.base_unit_id);
       setProductSku('');
       setProductName('');
       setPriceHistory(await getSupplierPriceHistory(business.id, created.id));
