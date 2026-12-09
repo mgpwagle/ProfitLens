@@ -111,11 +111,13 @@ class SupplierPriceController extends Controller
             'quoted_price' => ['required', 'string', 'numeric', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,4})?$/', 'gt:0'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'tax_inclusive' => ['required', 'boolean'],
-            'observed_at' => ['required', 'date', 'before_or_equal:now'],
+            'observed_at' => ['required', 'date'],
         ]);
 
         $priceId = (string) Str::uuid();
-        $observedAt = Carbon::parse($data['observed_at'])->utc()->format('Y-m-d H:i:s.u');
+        $observedAtValue = Carbon::parse($data['observed_at']);
+        abort_if($observedAtValue->gt(now()->addMinutes(5)), 422, 'Observation time cannot be more than five minutes in the future.');
+        $observedAt = $observedAtValue->utc()->format('Y-m-d H:i:s.u');
         [$integerPart, $fractionPart] = array_pad(explode('.', $data['quoted_price'], 2), 2, '');
         $canonicalPrice = $integerPart.'.'.str_pad($fractionPart, 4, '0');
         $fingerprint = hash('sha256', json_encode([
