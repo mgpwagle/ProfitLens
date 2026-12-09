@@ -78,6 +78,8 @@ void main() {
             ]
           });
         }
+        if (path.endsWith('/suppliers')) return jsonResponse({'data': [{'id': 's-1', 'code': 'SUP-1', 'display_name': 'Supplier One', 'status': 'ACTIVE'}]});
+        if (path.endsWith('/customers')) return jsonResponse({'data': [{'id': 'c-1', 'code': 'CUS-1', 'display_name': 'Customer One', 'status': 'ACTIVE'}]});
         if (path.endsWith('/workspace/files/f-1/csv-preview')) {
           return jsonResponse({'data': {'file_id': 'f-1', 'file_name': 'stock.csv', 'columns': ['SKU', 'Quantity'], 'rows': [{'row_number': 2, 'values': {'SKU': 'A-1', 'Quantity': '5'}, 'validation_state': 'REVIEW_REQUIRED', 'errors': []}], 'preview_only': true, 'posting_enabled': false}});
         }
@@ -125,6 +127,8 @@ void main() {
       expect(await api.businesses(), hasLength(1));
       expect(await api.files(), hasLength(1));
       expect(await api.csvPreview('f-1'), containsPair('preview_only', true));
+      expect(await api.suppliers('b-1'), hasLength(1));
+      expect(await api.customers('b-1'), hasLength(1));
       expect(await api.featureAccess('F1'), containsPair('enabled', true));
       expect(await api.sessions(), hasLength(1));
       expect(await api.revokeSession('s-1'), isTrue);
