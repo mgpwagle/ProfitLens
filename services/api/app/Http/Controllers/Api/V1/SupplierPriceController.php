@@ -61,7 +61,13 @@ class SupplierPriceController extends Controller
             ]);
 
         $normalized = $prices->filter(static fn ($price): bool => $price->normalized_unit_price !== null);
-        $lowestByTaxBasis = $normalized->groupBy(static fn ($price): string => $price->tax_inclusive ? 'TAX_INCLUSIVE' : 'TAX_EXCLUSIVE')
+        $latestBySupplierTaxBasis = $normalized
+            ->groupBy(static fn ($price): string => $price->supplier_id.'|'.($price->tax_inclusive ? 'IN' : 'EX'))
+            ->map(static fn ($group) => $group->sortByDesc('observed_at')->first())
+            ->values();
+
+        $lowestByTaxBasis = $latestBySupplierTaxBasis
+            ->groupBy(static fn ($price): string => $price->tax_inclusive ? 'TAX_INCLUSIVE' : 'TAX_EXCLUSIVE')
             ->map(static function ($group): array {
                 $lowest = $group->sortBy(static fn ($price): float => (float) $price->normalized_unit_price)->first();
 
@@ -75,6 +81,74 @@ class SupplierPriceController extends Controller
                 ];
             });
 
+        $trends = $normalized
+            ->groupBy(static fn ($price): string => $price->supplier_id.'|'.($price->tax_inclusive ? 'IN' : 'EX'))
+            ->map(static function ($group): ?array {
+                $ordered = $group->sortBy('observed_at')->values();
+                if ($ordered->count() < 2) {
+                    return null;
+                }
+
+                $previous = $ordered[$ordered->count() - 2];
+                $latest = $ordered[$ordered->count() - 1];
+                $previousPrice = (float) $previous->normalized_unit_price;
+                $latestPrice = (float) $latest->normalized_unit_price;
+                $changePercent = (($latestPrice - $previousPrice) / $previousPrice) * 100;
+
+                return [
+                    'supplier_id' => $latest->supplier_id,
+                    'supplier_name' => $latest->supplier_name,
+                    'tax_basis' => $latest->tax_inclusive ? 'TAX_INCLUSIVE' : 'TAX_EXCLUSIVE',
+                    'previous_price' => $previous->normalized_unit_price,
+                    'previous_observed_at' => $previous->observed_at,
+                    'latest_price' => $latest->normalized_unit_price,
+                    'latest_observed_at' => $latest->observed_at,
+                    'change_percent' => round($changePercent, 2),
+                    'direction' => $changePercent > 0.01 ? 'UP' : ($changePercent < -0.01 ? 'DOWN' : 'UNCHANGED'),
+                ];
+            })
+            ->filter()
+            ->values();
+
+        $outlierFlags = [];
+        $outlierGroupsEvaluated = 0;
+        foreach ($latestBySupplierTaxBasis->groupBy(static fn ($price): string => $price->tax_inclusive ? 'TAX_INCLUSIVE' : 'TAX_EXCLUSIVE') as $taxBasis => $group) {
+            if ($group->count() < 5) {
+                continue;
+            }
+
+            $values = $group->map(static fn ($price): float => (float) $price->normalized_unit_price)->sort()->values()->all();
+            $middle = (int) floor(count($values) / 2);
+            $median = count($values) % 2 === 0
+                ? ($values[$middle - 1] + $values[$middle]) / 2
+                : $values[$middle];
+            $deviations = array_map(static fn (float $value): float => abs($value - $median), $values);
+            sort($deviations);
+            $madMiddle = (int) floor(count($deviations) / 2);
+            $mad = count($deviations) % 2 === 0
+                ? ($deviations[$madMiddle - 1] + $deviations[$madMiddle]) / 2
+                : $deviations[$madMiddle];
+            $outlierGroupsEvaluated++;
+
+            if ($mad <= 0) {
+                continue;
+            }
+
+            foreach ($group as $price) {
+                $value = (float) $price->normalized_unit_price;
+                if (abs($value - $median) > (3 * $mad)) {
+                    $outlierFlags[] = [
+                        'supplier_id' => $price->supplier_id,
+                        'supplier_name' => $price->supplier_name,
+                        'tax_basis' => $taxBasis,
+                        'normalized_unit_price' => $price->normalized_unit_price,
+                        'median_price' => round($median, 4),
+                        'method' => 'MEDIAN_ABSOLUTE_DEVIATION_3X',
+                    ];
+                }
+            }
+        }
+
         return response()->json(['data' => [
             'product_id' => $productId,
             'prices' => $prices,
@@ -82,7 +156,13 @@ class SupplierPriceController extends Controller
                 'observation_count' => $prices->count(),
                 'normalized_count' => $normalized->count(),
                 'unit_conversion_required_count' => $prices->count() - $normalized->count(),
+                'latest_comparable_supplier_count' => $latestBySupplierTaxBasis->count(),
                 'lowest_by_tax_basis' => $lowestByTaxBasis->values(),
+                'supplier_trends' => $trends,
+                'outlier_flags' => $outlierFlags,
+                'outlier_method' => 'MEDIAN_ABSOLUTE_DEVIATION_3X',
+                'outlier_groups_evaluated' => $outlierGroupsEvaluated,
+                'outlier_status' => $outlierGroupsEvaluated > 0 ? 'EVALUATED' : 'INSUFFICIENT_DATA',
                 'currency_basis' => $prices->first()->currency ?? null,
                 'fx_conversion_applied' => false,
                 'tax_inclusive_and_exclusive_compared_separately' => true,
