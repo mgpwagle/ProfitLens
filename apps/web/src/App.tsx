@@ -149,6 +149,13 @@ export default function App() {
     setSelectedProductId('');
     setPriceHistory(null);
     setPriceSupplierId('');
+    setQuotedPrice('');
+    setPriceQuantity('1');
+    setDiscountPerUnit('0');
+    setPriceSourceFileId('');
+    setPriceSourceRowNumber('');
+    setAliasDraft('');
+    setConversionFactor('');
     const records = await getWorkspaceBusinesses();
     setBusinesses(records);
     setFiles(await getWorkspaceFiles());
