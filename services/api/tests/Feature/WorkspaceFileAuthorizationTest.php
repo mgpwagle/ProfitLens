@@ -98,6 +98,7 @@ class WorkspaceFileAuthorizationTest extends TestCase
             ->postJson('/api/v1/workspace/files', ['file' => $csvFile])
             ->assertCreated();
         $fileId = $upload->json('data.id');
+        $fileCountBeforePreview = DB::table('workspace_files')->count();
 
         $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceA)
             ->getJson('/api/v1/workspace/files/'.$fileId.'/csv-preview')
@@ -112,7 +113,7 @@ class WorkspaceFileAuthorizationTest extends TestCase
             ->getJson('/api/v1/workspace/files/'.$fileId.'/csv-preview')
             ->assertNotFound();
 
-        $this->assertSame(0, DB::table('inventory_movements')->count());
+        $this->assertSame($fileCountBeforePreview, DB::table('workspace_files')->count());
     }
 
     public function test_csv_preview_rejects_duplicate_headers(): void
