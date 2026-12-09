@@ -117,6 +117,7 @@ return new class extends Migration
             $table->char('product_id', 36);
             $table->char('unit_id', 36);
             $table->decimal('quoted_price', 20, 4);
+            $table->char('request_fingerprint', 64);
             $table->char('currency', 3);
             $table->boolean('tax_inclusive');
             $table->dateTime('observed_at', 6);
@@ -126,6 +127,7 @@ return new class extends Migration
             $table->dateTime('confirmed_at', 6);
             $table->dateTime('created_at', 6);
             $table->unique(['workspace_id', 'id'], 'uq_supplier_prices_workspace_id');
+            $table->unique(['workspace_id', 'business_id', 'request_fingerprint'], 'uq_supplier_price_request_fingerprint');
             $table->index(['workspace_id', 'business_id', 'product_id', 'observed_at'], 'ix_supplier_prices_product_history');
             $table->foreign(['workspace_id', 'business_id'], 'fk_supplier_prices_business')
                 ->references(['workspace_id', 'id'])->on('businesses');
