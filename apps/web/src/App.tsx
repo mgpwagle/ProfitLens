@@ -220,7 +220,8 @@ export default function App() {
     if (!business || !productUnitId) return;
     void runAction(async () => {
       const created = await createBusinessProduct(business.id, { sku: productSku || undefined, name: productName, base_unit_id: productUnitId });
-      setProducts((current) => [...current, created]);
+      const productWithUnit = { ...created, base_unit_code: units.find((unit) => unit.id === created.base_unit_id)?.unit_code };
+      setProducts((current) => [...current, productWithUnit]);
       setSelectedProductId(created.id);
       setProductSku('');
       setProductName('');
@@ -324,6 +325,7 @@ export default function App() {
         setProducts([]);
         setSelectedProductId('');
         setPriceHistory(null);
+        setPriceSupplierId('');
         setPhase('account');
         setPassword('');
       }
