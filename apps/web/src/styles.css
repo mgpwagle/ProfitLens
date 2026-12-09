@@ -108,3 +108,22 @@ footer { padding: 24px 0; color: #71849a; font-size: 11px; border-top: 1px solid
 .party-form li { display: flex; justify-content: space-between; gap: 8px; color: #c8d7e3; font-size: 10px; }
 .party-form li span { color: #8097aa; }
 @media (max-width: 520px) { .party-columns { grid-template-columns: 1fr; } }
+
+
+.price-intelligence { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid rgba(171, 193, 214, .12); }
+.price-intelligence > label, .price-entry label { display: flex; flex-direction: column; gap: 6px; color: #b8c8d7; font-size: 10px; }
+.price-intelligence select, .price-entry input:not([type="checkbox"]), .price-entry select, .party-form select { min-height: 38px; border: 1px solid rgba(171, 193, 214, .17); border-radius: 8px; padding: 0 10px; color: #eaf1f8; background: rgba(5, 13, 24, .55); font: inherit; font-size: 11px; }
+.price-entry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px; }
+.price-entry .checkbox-label { flex-direction: row; align-items: center; gap: 8px; }
+.price-entry .checkbox-label input { accent-color: #83cdbE; }
+.price-history { display: flex; flex-direction: column; gap: 8px; }
+.price-summary { display: flex; flex-wrap: wrap; gap: 8px; }
+.price-summary span { border-radius: 20px; padding: 5px 9px; color: #9bd8cc; background: rgba(120, 205, 187, .09); font-size: 10px; }
+.price-lowest { display: flex; flex-direction: column; gap: 4px; border: 1px solid rgba(131, 205, 190, .16); border-radius: 9px; padding: 9px 11px; }
+.price-lowest strong { color: #b8e5d8; font-size: 11px; }
+.price-lowest span { color: #8197aa; font-size: 10px; }
+.price-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid rgba(171, 193, 214, .09); padding: 9px 0; }
+.price-row > div { display: flex; flex-direction: column; gap: 4px; }
+.price-row strong { color: #dce7f0; font-size: 11px; }
+.price-row span { color: #8ca2b6; font-size: 10px; }
+@media (max-width: 520px) { .price-entry { grid-template-columns: 1fr; } .price-row { align-items: flex-start; flex-direction: column; } }
