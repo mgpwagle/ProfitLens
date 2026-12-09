@@ -1,7 +1,8 @@
-// Flutter 3.50 marks the Material library deprecated during the package split;
-// keep the stable Flutter Material widgets until the replacement package is
-// available as a declared, supported dependency.
+// Flutter 3.50 keeps the stable Material widgets while the package split settles.
 // ignore_for_file: deprecated_member_use
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import 'api/profitlens_api_client.dart';
@@ -28,20 +29,45 @@ class ProfitLensApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFF0B1220),
         useMaterial3: true,
       ),
-      home: const FoundationHomePage(),
+      home: const ProfitLensOnboardingPage(),
     );
   }
 }
 
-class FoundationHomePage extends StatefulWidget {
-  const FoundationHomePage({super.key});
+enum _OnboardingStage { account, workspace, business, documents }
+
+class ProfitLensOnboardingPage extends StatefulWidget {
+  const ProfitLensOnboardingPage({super.key});
 
   @override
-  State<FoundationHomePage> createState() => _FoundationHomePageState();
+  State<ProfitLensOnboardingPage> createState() => _ProfitLensOnboardingPageState();
 }
 
-class _FoundationHomePageState extends State<FoundationHomePage> {
+class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   final ProfitLensApiClient _api = ProfitLensApiClient();
+  final _email = TextEditingController();
+  final _displayName = TextEditingController();
+  final _password = TextEditingController();
+  final _workspaceName = TextEditingController(text: 'My Business Workspace');
+  final _businessCode = TextEditingController(text: 'MAIN');
+  final _businessName = TextEditingController();
+  final _timezone = TextEditingController(text: 'Asia/Kolkata');
+
+  _OnboardingStage _stage = _OnboardingStage.account;
+  bool _registerMode = false;
+  bool _busy = false;
+  String _currency = 'INR';
+  String? _userName;
+  String? _workspaceId;
+  String? _workspaceLabel;
+  String? _businessId;
+  String? _businessLabel;
+  String? _selectedFilePath;
+  String? _selectedFileName;
+  String? _error;
+  String? _notice;
+  List<Map<String, dynamic>> _workspaces = [];
+  List<Map<String, dynamic>> _businesses = [];
   late Future<String> _apiStatus;
 
   @override
@@ -57,15 +83,183 @@ class _FoundationHomePageState extends State<FoundationHomePage> {
     } on ProfitLensApiException catch (error) {
       return error.message;
     } catch (_) {
-      return 'API is not reachable. Start the local API and retry.';
+      return 'API is not reachable. Start the local Docker stack and retry.';
     }
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _notice = null;
+    });
+    try {
+      await action();
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = error is ProfitLensApiException
+              ? error.message
+              : 'Something went wrong. Please retry.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _submitAccount() async {
+    await _run(() async {
+      if (_registerMode) {
+        await _api.register(
+          email: _email.text.trim(),
+          displayName: _displayName.text.trim(),
+          password: _password.text,
+        );
+      }
+      final profile = await _api.login(
+        email: _email.text.trim(),
+        password: _password.text,
+      );
+      _userName = profile['display_name'] as String? ?? 'Business owner';
+      _workspaces = (await _api.workspaces()).whereType<Map<String, dynamic>>().toList();
+      if (_workspaces.isEmpty) {
+        setState(() => _stage = _OnboardingStage.workspace);
+      } else {
+        await _activateWorkspace(_workspaces.first);
+      }
+    });
+  }
+
+  Future<void> _activateWorkspace(Map<String, dynamic> workspace) async {
+    final id = workspace['workspace_id'] as String;
+    await _api.selectWorkspace(id);
+    _workspaceId = id;
+    _workspaceLabel = workspace['name'] as String? ?? 'Workspace';
+    _currency = workspace['base_currency'] as String? ?? 'INR';
+    _businesses = (await _api.businesses()).whereType<Map<String, dynamic>>().toList();
+    if (_businesses.isEmpty) {
+      setState(() => _stage = _OnboardingStage.business);
+    } else {
+      _selectBusiness(_businesses.first);
+      setState(() => _stage = _OnboardingStage.documents);
+    }
+  }
+
+  void _selectBusiness(Map<String, dynamic> business) {
+    _businessId = business['id'] as String;
+    _businessLabel = business['legal_name'] as String? ?? 'Business';
+  }
+
+  Future<void> _createWorkspace() async {
+    await _run(() async {
+      final created = await _api.createWorkspace(
+        name: _workspaceName.text.trim(),
+        baseCurrency: _currency,
+      );
+      await _activateWorkspace(created);
+    });
+  }
+
+  Future<void> _createBusiness() async {
+    await _run(() async {
+      final created = await _api.createBusiness(
+        businessCode: _businessCode.text.trim().toUpperCase(),
+        legalName: _businessName.text.trim(),
+        timezoneName: _timezone.text.trim(),
+      );
+      _businesses = [created];
+      _selectBusiness(created);
+      setState(() {
+        _stage = _OnboardingStage.documents;
+        _notice = 'Business profile created. You can now upload source documents.';
+      });
+    });
+  }
+
+  Future<void> _chooseFile() async {
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'csv', 'xls', 'xlsx'],
+        allowMultiple: false,
+        withData: false,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final picked = result.files.single;
+      if (picked.path == null) {
+        setState(() => _error = 'This file provider did not return a readable local file. Save the file on this device and retry.');
+        return;
+      }
+      final localFile = File(picked.path!);
+      final bytes = await localFile.length();
+      if (bytes > 20 * 1024 * 1024) {
+        setState(() => _error = 'The selected file is larger than the 20 MB upload limit.');
+        return;
+      }
+      setState(() {
+        _selectedFilePath = localFile.path;
+        _selectedFileName = picked.name;
+        _error = null;
+        _notice = null;
+      });
+    } catch (_) {
+      setState(() => _error = 'The file picker could not open this document. Please retry.');
+    }
+  }
+
+  Future<void> _uploadFile() async {
+    if (_selectedFilePath == null) return;
+    await _run(() async {
+      final result = await _api.uploadWorkspaceFile(
+        File(_selectedFilePath!),
+        businessId: _businessId,
+      );
+      setState(() {
+        _notice = '${result['file_name']} was securely stored. Extraction and review are not enabled yet; upload has not changed balances or stock.';
+        _selectedFilePath = null;
+        _selectedFileName = null;
+      });
+    });
+  }
+
+  Future<void> _signOut() async {
+    await _run(() async {
+      await _api.logout();
+      setState(() {
+        _stage = _OnboardingStage.account;
+        _userName = null;
+        _workspaceId = null;
+        _workspaceLabel = null;
+        _businessId = null;
+        _businessLabel = null;
+        _workspaces = [];
+        _businesses = [];
+        _selectedFilePath = null;
+        _selectedFileName = null;
+      });
+    });
   }
 
   @override
   void dispose() {
     _api.close();
+    _email.dispose();
+    _displayName.dispose();
+    _password.dispose();
+    _workspaceName.dispose();
+    _businessCode.dispose();
+    _businessName.dispose();
+    _timezone.dispose();
     super.dispose();
   }
+
+  String get _title => switch (_stage) {
+        _OnboardingStage.account => _registerMode ? 'Create your account' : 'Welcome back',
+        _OnboardingStage.workspace => 'Create your workspace',
+        _OnboardingStage.business => 'Set up your business',
+        _OnboardingStage.documents => 'Bring in your records',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +267,12 @@ class _FoundationHomePageState extends State<FoundationHomePage> {
       appBar: AppBar(
         title: const Text('ProfitLens'),
         actions: [
+          if (_userName != null)
+            IconButton(
+              tooltip: 'Sign out',
+              onPressed: _busy ? null : _signOut,
+              icon: const Icon(Icons.logout_rounded),
+            ),
           IconButton(
             tooltip: 'Check API connection again',
             onPressed: () => setState(() => _apiStatus = _checkApi()),
@@ -83,76 +283,253 @@ class _FoundationHomePageState extends State<FoundationHomePage> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'BUSINESS CLARITY, BUILT FROM YOUR RECORDS',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: const Color(0xFF83CDBE),
-                          letterSpacing: 1.6,
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                  const SizedBox(height: 22),
-                  Text(
-                    'See where your business makes and loses money.',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          height: 1.1,
-                        ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Your secure business workspace is being prepared. '
-                    'Connect the API to continue with setup.',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: const Color(0xFF9BAEC0),
-                          height: 1.6,
-                        ),
-                  ),
-                  const SizedBox(height: 30),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Icons.cloud_outlined,
-                              color: Color(0xFF83CDBE)),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: FutureBuilder<String>(
-                              future: _apiStatus,
-                              builder: (context, snapshot) => Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(snapshot.connectionState ==
-                                          ConnectionState.waiting
-                                      ? 'Connecting'
-                                      : (snapshot.hasError
-                                          ? 'Connection unavailable'
-                                          : 'API status')),
-                                  const SizedBox(height: 6),
-                                  Text(snapshot.data ?? 'Checking connection…'),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 32),
+              children: [
+                Text(
+                  'BUSINESS CLARITY, BUILT FROM YOUR RECORDS',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: const Color(0xFF83CDBE),
+                        letterSpacing: 1.5,
+                        fontWeight: FontWeight.bold,
                       ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'See where your business makes and loses money.',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        height: 1.12,
+                      ),
+                ),
+                const SizedBox(height: 10),
+                FutureBuilder<String>(
+                  future: _apiStatus,
+                  builder: (context, snapshot) => Text(
+                    snapshot.data ?? 'Checking API connection…',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF91A8BD),
+                        ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(_title, style: Theme.of(context).textTheme.titleLarge),
+                            ),
+                            Text(
+                              '${_stage.index + 1}/4',
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: const Color(0xFF83CDBE),
+                                  ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        if (_error != null) _MessageCard(text: _error!, error: true),
+                        if (_notice != null) _MessageCard(text: _notice!, error: false),
+                        if (_stage == _OnboardingStage.account) ..._accountFields(),
+                        if (_stage == _OnboardingStage.workspace) ..._workspaceFields(),
+                        if (_stage == _OnboardingStage.business) ..._businessFields(),
+                        if (_stage == _OnboardingStage.documents) ..._documentFields(),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Your source files remain private to your workspace. Uploading does not post financial or inventory changes.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFF8295AA),
+                        height: 1.5,
+                      ),
+                ),
+              ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  List<Widget> _accountFields() => [
+        if (_registerMode)
+          _InputField(controller: _displayName, label: 'Full name', hint: 'Your name'),
+        _InputField(controller: _email, label: 'Email address', hint: 'you@business.com', keyboardType: TextInputType.emailAddress),
+        _InputField(controller: _password, label: 'Password', hint: 'At least 12 characters', obscure: true),
+        const SizedBox(height: 8),
+        FilledButton(
+          onPressed: _busy || _password.text.length < 12 || _email.text.trim().isEmpty || (_registerMode && _displayName.text.trim().isEmpty)
+              ? null
+              : _submitAccount,
+          child: Text(_busy ? 'Please wait…' : _registerMode ? 'Create account and continue' : 'Sign in securely'),
+        ),
+        TextButton(
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                    _registerMode = !_registerMode;
+                    _error = null;
+                  }),
+          child: Text(_registerMode ? 'Already have an account? Sign in' : 'New to ProfitLens? Create account'),
+        ),
+      ];
+
+  List<Widget> _workspaceFields() => [
+        _InputField(controller: _workspaceName, label: 'Workspace name'),
+        DropdownButtonFormField<String>(
+          value: _currency,
+          decoration: const InputDecoration(labelText: 'Base currency'),
+          items: const [
+            DropdownMenuItem(value: 'INR', child: Text('INR — Indian Rupee')),
+            DropdownMenuItem(value: 'USD', child: Text('USD — US Dollar')),
+            DropdownMenuItem(value: 'EUR', child: Text('EUR — Euro')),
+            DropdownMenuItem(value: 'GBP', child: Text('GBP — Pound Sterling')),
+            DropdownMenuItem(value: 'AED', child: Text('AED — UAE Dirham')),
+          ],
+          onChanged: (value) => setState(() => _currency = value ?? 'INR'),
+        ),
+        const SizedBox(height: 8),
+        FilledButton(onPressed: _busy ? null : _createWorkspace, child: Text(_busy ? 'Creating…' : 'Create workspace')),
+      ];
+
+  List<Widget> _businessFields() => [
+        _InputField(controller: _businessName, label: 'Business name'),
+        _InputField(controller: _businessCode, label: 'Business code'),
+        _InputField(controller: _timezone, label: 'Business timezone'),
+        const SizedBox(height: 8),
+        FilledButton(onPressed: _busy ? null : _createBusiness, child: Text(_busy ? 'Saving…' : 'Save business profile')),
+      ];
+
+  List<Widget> _documentFields() => [
+        if (_workspaces.length > 1)
+          DropdownButtonFormField<String>(
+            value: _workspaceId,
+            decoration: const InputDecoration(labelText: 'Workspace'),
+            items: _workspaces.map((item) => DropdownMenuItem(
+              value: item['workspace_id'] as String,
+              child: Text(item['name'] as String? ?? 'Workspace'),
+            )).toList(),
+            onChanged: _busy ? null : (value) {
+              final selected = _workspaces.firstWhere((item) => item['workspace_id'] == value);
+              _run(() => _activateWorkspace(selected));
+            },
+          ),
+        if (_businesses.length > 1)
+          DropdownButtonFormField<String>(
+            value: _businessId,
+            decoration: const InputDecoration(labelText: 'Business'),
+            items: _businesses.map((item) => DropdownMenuItem(
+              value: item['id'] as String,
+              child: Text(item['legal_name'] as String? ?? 'Business'),
+            )).toList(),
+            onChanged: (value) {
+              final selected = _businesses.firstWhere((item) => item['id'] == value);
+              setState(() => _selectBusiness(selected));
+            },
+          ),
+        _ContextTile(label: 'ACTIVE WORKSPACE', value: _workspaceLabel ?? 'Workspace', detail: _currency),
+        _ContextTile(label: 'BUSINESS PROFILE', value: _businessLabel ?? 'Business', detail: _businessCode.text),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _chooseFile,
+          icon: const Icon(Icons.attach_file_rounded),
+          label: Text(_selectedFileName ?? 'Choose bill, report or spreadsheet'),
+        ),
+        if (_selectedFileName != null)
+          FilledButton(
+            onPressed: _busy ? null : _uploadFile,
+            child: Text(_busy ? 'Uploading securely…' : 'Upload source document'),
+          ),
+        const SizedBox(height: 8),
+        Text(
+          'Supports photo, PDF, CSV, XLS and XLSX files up to 20 MB. Extraction, review and ledger posting are not enabled yet.',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: const Color(0xFF91A8BD),
+                height: 1.5,
+              ),
+        ),
+        TextButton(
+          onPressed: _busy ? null : () => setState(() => _stage = _OnboardingStage.business),
+          child: const Text('Add or update business profile'),
+        ),
+      ];
+}
+
+class _InputField extends StatelessWidget {
+  const _InputField({
+    required this.controller,
+    required this.label,
+    this.hint,
+    this.obscure = false,
+    this.keyboardType,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String? hint;
+  final bool obscure;
+  final TextInputType? keyboardType;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 13),
+      child: TextField(
+        controller: controller,
+        obscureText: obscure,
+        keyboardType: keyboardType,
+        decoration: InputDecoration(labelText: label, hintText: hint),
+        onChanged: (_) {
+          // The enclosing screen owns validation state; text edits are local until submit.
+        },
+      ),
+    );
+  }
+}
+
+class _ContextTile extends StatelessWidget {
+  const _ContextTile({required this.label, required this.value, required this.detail});
+
+  final String label;
+  final String value;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        title: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: const Color(0xFF83CDBE))),
+        subtitle: Text(value),
+        trailing: Text(detail, style: Theme.of(context).textTheme.labelSmall),
+      ),
+    );
+  }
+}
+
+class _MessageCard extends StatelessWidget {
+  const _MessageCard({required this.text, required this.error});
+
+  final String text;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        color: error ? const Color(0xFF532A35) : const Color(0xFF183D3A),
+      ),
+      child: Text(text, style: TextStyle(color: error ? const Color(0xFFFFC4C4) : const Color(0xFFB6E9D2))),
     );
   }
 }
