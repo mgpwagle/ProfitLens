@@ -110,3 +110,16 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - **Status: IN PROGRESS — CI evidence pending.** Do not close OPS-02 until the latest API workflow passes and a production-like alert-delivery drill is completed.
 - Current execution HEAD when this entry was drafted: `527f53d2098446a14da6175f02dd64dc3cd8578f` (later commits may supersede this).
 
+
+### 2026-12-09 — Ingestion and security hardening carry-forward
+- Extended the secure workspace file upload allowlist to include legacy XLS spreadsheets and added a tenant-scoped upload regression test. This is upload acceptance only; spreadsheet parsing/import, OCR and review-to-ledger posting are not implemented by this change.
+- Added API baseline response headers: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`; API responses are marked `Cache-Control: no-store`; HSTS is emitted only for secure requests in production (without assuming subdomain policy).
+- Exposed `X-Request-ID` through CORS so browser clients can read the correlation identifier; added a hosted CORS assertion.
+- Added exception-response correlation propagation so handled API errors also return `X-Request-ID`; added a 500-response regression test.
+- **Internal review:** no CSP is applied to API/download responses because this service does not serve the web UI and CSP on file responses may disrupt document handling. Production origin allowlist, TLS termination/proxy trust, CSP for the actual web origin, external monitoring and independent security review remain release requirements.
+- **Owner input required (not blocking local implementation):**
+  - `OPS02-OWNER-01`: choose production log/metrics provider, alert delivery destination and named on-call/incident owner. Safe interim assumption: no external provider or paging integration is enabled.
+  - `SEC01-OWNER-01`: confirm production web/API origin domains and TLS termination/reverse-proxy topology so CORS, HSTS and trusted-proxy policy can be locked. Safe interim assumption: local origins only; production exposure remains disabled.
+  - `INGEST-OWNER-01`: select OCR/AI provider or approve a provider-neutral adapter with a later provider choice; supply representative redacted image/PDF bills and XLS/XLSX/CSV samples. Safe interim assumption: no live OCR provider and no automatic posting.
+- Current main HEAD when this entry was drafted: `e7022dc6b2694dd9ced04f22b67a75d270048088`.
+- CI for the final combined code slice remains pending; no pass claim is made.
