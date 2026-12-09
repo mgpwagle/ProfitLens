@@ -37,8 +37,10 @@ class WorkspaceFileController extends Controller
         $files = $query->orderByDesc('created_at')->orderBy('id')
             ->limit(100)
             ->get([
-                'id', 'business_id', 'original_name', 'mime_type',
+                'id', 'business_id', 'mime_type',
                 'file_size_bytes', 'sha256', 'status', 'created_at',
+            ])
+            ->addSelect(DB::raw('original_name as file_name'));
             ]);
 
         return response()->json(['data' => $files]);
