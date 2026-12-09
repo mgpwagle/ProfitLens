@@ -489,3 +489,10 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Added `docs/operations/OBSERVABILITY.md`.
 - Added correlation/logging regression tests. CI for the final combined slice is pending; no pass claim is made here.
 - OPS-02 remains IN PROGRESS. External aggregation, metrics, alert routing/paging, ownership and production-like alert drills remain open.
+
+## 9 December 2026 — ingestion and API security carry-forward
+- Workspace file upload now accepts legacy XLS in addition to PDF/images/CSV/XLSX; an upload test was added. This does not yet parse spreadsheet contents.
+- API response security headers and no-store policy added; HSTS is conditional on secure production requests. CORS exposes the request correlation header; CI preflight assertion added.
+- Correlation ID is propagated through handled exception responses; server-error regression test added.
+- Owner decisions logged: production observability provider/on-call owner, production domains/TLS proxy topology, OCR provider and representative redacted source documents. Safe interim assumptions prevent unsafe integrations or automatic posting.
+- Final combined CI remains pending.
