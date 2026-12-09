@@ -24,7 +24,10 @@ class UnitController extends Controller
     public function store(Request $request, AuditLogger $audit)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
-        $request->merge(['unit_code' => strtoupper(trim((string) $request->input('unit_code')))]);
+        $request->merge([
+            'unit_code' => strtoupper(trim((string) $request->input('unit_code'))),
+            'display_name' => trim((string) $request->input('display_name')),
+        ]);
         $data = $request->validate([
             'unit_code' => ['required', 'string', 'min:1', 'max:32', 'regex:/^[A-Z][A-Z0-9_-]*$/'],
             'display_name' => ['required', 'string', 'min:1', 'max:80'],
