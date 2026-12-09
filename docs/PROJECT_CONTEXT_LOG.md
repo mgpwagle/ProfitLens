@@ -496,3 +496,11 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Correlation ID is propagated through handled exception responses; server-error regression test added.
 - Owner decisions logged: production observability provider/on-call owner, production domains/TLS proxy topology, OCR provider and representative redacted source documents. Safe interim assumptions prevent unsafe integrations or automatic posting.
 - Final combined CI remains pending.
+
+## 9 December 2026 — source-file workflow and catalogue foundation
+- Added tenant-scoped file listing and read-only CSV preview (25 rows, 100 columns max, duplicate/blank header checks, no posting).
+- Added workspace units, business products and manual product aliases with composite tenant foreign keys, scoped uniqueness, row locks and audit events.
+- Added web and Flutter owner onboarding, workspace/business setup, multipart upload, recent file listing and CSV preview.
+- Added security response headers, production exception class-only reporting, and CORS exposure for request IDs.
+- Client/API tests added. Latest API candidate passed feature tests and MySQL migration/integration tests but the Docker/CORS step failed due a workflow assertion checking expose headers on a preflight response; CI check has been corrected to inspect an actual CORS response. Latest combined API/client runs are still pending.
+- Ingestion, catalogue, ledger and all ten AI feature modules remain incomplete; no business ledger posting is implemented.
