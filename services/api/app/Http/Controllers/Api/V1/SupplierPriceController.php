@@ -213,7 +213,7 @@ class SupplierPriceController extends Controller
             $canonicalPrice, $canonicalQuantity, $canonicalDiscount, $data['currency'], (bool) $data['tax_inclusive'], $data['source_file_id'] ?? null, $data['source_row_number'] ?? null, $observedAt,
         ], JSON_THROW_ON_ERROR));
         $duplicate = false;
-        DB::transaction(function () use ($workspaceId, $businessId, $productId, &$priceId, &$duplicate, $observedAt, $canonicalPrice, $canonicalQuantity, $canonicalDiscount, $fingerprint, $data, $request, $audit): void {
+        DB::transaction(function () use ($workspaceId, $businessId, $productId, &$priceId, &$duplicate, $observedAt, $canonicalPrice, $canonicalQuantity, $canonicalDiscount, $fingerprint, $data, $request, $audit, $access, $membership): void {
             $workspace = DB::table('workspaces')->where('id', $workspaceId)
                 ->where('status', 'ACTIVE')->lockForUpdate()->first();
             abort_unless($workspace !== null, 403, 'Workspace access denied.');
