@@ -187,14 +187,11 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
 
   Future<void> _chooseFile() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final picked = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'csv', 'xls', 'xlsx'],
-        allowMultiple: false,
-        withData: false,
       );
-      if (result == null || result.files.isEmpty) return;
-      final picked = result.files.single;
+      if (picked == null) return;
       if (picked.path == null) {
         setState(() => _error = 'This file provider did not return a readable local file. Save the file on this device and retry.');
         return;
