@@ -511,3 +511,9 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - Added web/Android forms and API clients for supplier/customer setup.
 - API workflow on the previous candidate `e7ee3557` passed all checks including Docker Compose readiness and actual CORS response header verification. Latest API workflow for the extended catalogue is pending.
 - Latest client workflow web passed; Android analysis and widget tests passed. APK build was blocked by Maven Central HTTP 429 during Gradle dependency download; retry required.
+
+## 9 December 2026 — F2 supplier price intelligence foundation
+- Added supplier price observations with workspace base-currency enforcement, explicit tax basis, exact decimal strings, immutable history and duplicate-request fingerprinting.
+- Added normalized price history only where confirmed unit conversion exists; unconvertible observations remain explicitly flagged. Tax-inclusive/exclusive prices are not mixed; no FX is applied.
+- Added web and Android product/unit setup and manual supplier price entry/history screens.
+- F2 remains IN PROGRESS: source-invoice linkage, quantity/pack normalization, freight/discount/tax policy, trend/outlier analysis, entitlements and independent review remain open.
