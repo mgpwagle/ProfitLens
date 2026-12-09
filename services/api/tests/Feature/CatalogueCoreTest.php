@@ -105,6 +105,41 @@ class CatalogueCoreTest extends TestCase
         $this->assertSame(1, DB::table('products')->where('workspace_id', $workspaceA)->count());
     }
 
+    public function test_supplier_and_customer_masters_are_business_scoped_and_minimize_contact_data(): void
+    {
+        [$tokenA, $workspaceA] = $this->createWorkspace('party-a@example.com');
+        [$tokenB, $workspaceB] = $this->createWorkspace('party-b@example.com');
+        $headersA = ['X-Workspace-ID' => $workspaceA];
+        $headersB = ['X-Workspace-ID' => $workspaceB];
+
+        $businessId = $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses', [
+            'business_code' => 'MAIN', 'legal_name' => 'Main Store', 'timezone_name' => 'Asia/Kolkata',
+        ])->assertCreated()->json('data.id');
+
+        $supplier = $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/suppliers', [
+            'code' => 'SUP-001', 'display_name' => 'Local Wholesale Co',
+        ])->assertCreated()->assertJsonPath('data.code', 'SUP-001');
+        $customer = $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/customers', [
+            'code' => 'CUST-001', 'display_name' => 'Walk-in Customer',
+        ])->assertCreated()->assertJsonPath('data.code', 'CUST-001');
+
+        $this->withToken($tokenA)->withHeaders($headersA)->getJson('/api/v1/workspace/businesses/'.$businessId.'/suppliers')
+            ->assertOk()->assertJsonPath('data.0.id', $supplier->json('data.id'));
+        $this->withToken($tokenA)->withHeaders($headersA)->getJson('/api/v1/workspace/businesses/'.$businessId.'/customers')
+            ->assertOk()->assertJsonPath('data.0.id', $customer->json('data.id'));
+
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/suppliers', [
+            'code' => 'sup-001', 'display_name' => 'Duplicate Supplier',
+        ])->assertUnprocessable();
+        $this->withToken($tokenB)->withHeaders($headersB)->getJson('/api/v1/workspace/businesses/'.$businessId.'/suppliers')
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('audit_events', ['workspace_id' => $workspaceA, 'event_type' => 'SUPPLIER_CREATED']);
+        $this->assertDatabaseHas('audit_events', ['workspace_id' => $workspaceA, 'event_type' => 'CUSTOMER_CREATED']);
+        $this->assertArrayNotHasKey('email', $supplier->json('data'));
+        $this->assertArrayNotHasKey('phone', $customer->json('data'));
+    }
+
     private function createWorkspace(string $email): array
     {
         $this->postJson('/api/v1/auth/register', [
