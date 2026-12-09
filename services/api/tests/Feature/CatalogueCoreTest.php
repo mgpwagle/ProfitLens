@@ -194,6 +194,72 @@ class CatalogueCoreTest extends TestCase
         $this->assertDatabaseHas('audit_events', ['workspace_id' => $workspaceId, 'event_type' => 'PRODUCT_UNIT_CONVERSION_REVOKED']);
     }
 
+    public function test_supplier_price_history_normalizes_confirmed_units_and_separates_tax_basis(): void
+    {
+        [$tokenA, $workspaceA] = $this->createWorkspace('price-a@example.com');
+        [$tokenB, $workspaceB] = $this->createWorkspace('price-b@example.com');
+        $headersA = ['X-Workspace-ID' => $workspaceA];
+        $headersB = ['X-Workspace-ID' => $workspaceB];
+
+        $eachId = $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/units', [
+            'unit_code' => 'EA', 'display_name' => 'Each', 'dimension_key' => 'COUNT',
+        ])->assertCreated()->json('data.id');
+        $caseId = $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/units', [
+            'unit_code' => 'CASE', 'display_name' => 'Case', 'dimension_key' => 'COUNT',
+        ])->assertCreated()->json('data.id');
+        $businessId = $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses', [
+            'business_code' => 'MAIN', 'legal_name' => 'Main Store', 'timezone_name' => 'Asia/Kolkata',
+        ])->assertCreated()->json('data.id');
+        $productId = $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products', [
+            'sku' => 'PRICE-1', 'name' => 'Packaged Goods', 'base_unit_id' => $eachId,
+        ])->assertCreated()->json('data.id');
+        $supplierA = $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/suppliers', [
+            'code' => 'SUP-A', 'display_name' => 'Supplier A',
+        ])->assertCreated()->json('data.id');
+        $supplierB = $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/suppliers', [
+            'code' => 'SUP-B', 'display_name' => 'Supplier B',
+        ])->assertCreated()->json('data.id');
+
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/unit-conversions', [
+            'from_unit_id' => $caseId, 'to_unit_id' => $eachId, 'conversion_factor' => '12',
+        ])->assertCreated();
+
+        $basePath = '/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/supplier-prices';
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
+            'supplier_id' => $supplierA, 'unit_id' => $caseId, 'quoted_price' => '120.0000',
+            'currency' => 'INR', 'tax_inclusive' => true, 'observed_at' => '2026-12-08 10:00:00',
+        ])->assertCreated();
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
+            'supplier_id' => $supplierB, 'unit_id' => $eachId, 'quoted_price' => '11.0000',
+            'currency' => 'INR', 'tax_inclusive' => true, 'observed_at' => '2026-12-08 11:00:00',
+        ])->assertCreated();
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
+            'supplier_id' => $supplierA, 'unit_id' => $eachId, 'quoted_price' => '9.5000',
+            'currency' => 'INR', 'tax_inclusive' => false, 'observed_at' => '2026-12-08 12:00:00',
+        ])->assertCreated();
+
+        $history = $this->withToken($tokenA)->withHeaders($headersA)->getJson($basePath)
+            ->assertOk()
+            ->assertJsonPath('data.summary.observation_count', 3)
+            ->assertJsonPath('data.summary.normalized_count', 3)
+            ->assertJsonPath('data.summary.fx_conversion_applied', false);
+        $prices = $history->json('data.prices');
+        $this->assertSame('NORMALIZED', $prices[0]['normalization_state']);
+        $this->assertEqualsWithDelta(10.0, (float) $prices[2]['normalized_unit_price'], 0.0001);
+        $lowest = collect($history->json('data.summary.lowest_by_tax_basis'))->keyBy('tax_basis');
+        $this->assertEqualsWithDelta(10.0, (float) $lowest['TAX_INCLUSIVE']['normalized_unit_price'], 0.0001);
+        $this->assertEqualsWithDelta(9.5, (float) $lowest['TAX_EXCLUSIVE']['normalized_unit_price'], 0.0001);
+
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
+            'supplier_id' => $supplierA, 'unit_id' => $eachId, 'quoted_price' => '5.00',
+            'currency' => 'USD', 'tax_inclusive' => false, 'observed_at' => '2026-12-08 12:00:00',
+        ])->assertUnprocessable();
+
+        $this->withToken($tokenB)->withHeaders($headersB)->getJson($basePath)->assertNotFound();
+        $this->assertSame(3, DB::table('supplier_product_prices')->where('workspace_id', $workspaceA)->count());
+        $this->assertDatabaseHas('audit_events', ['workspace_id' => $workspaceA, 'event_type' => 'SUPPLIER_PRICE_OBSERVED']);
+    }
+
     private function createWorkspace(string $email): array
     {
         $this->postJson('/api/v1/auth/register', [
