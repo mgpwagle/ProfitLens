@@ -29,11 +29,11 @@ class OutboxService
         ?string $causationId = null,
         int $schemaVersion = 1,
     ): string {
-        if (! DB::table('workspaces')->where('id', $workspaceId)->where('status', 'ACTIVE')->exists()) {
-            throw new InvalidArgumentException('Outbox events require an active workspace context.');
-        }
         if (DB::transactionLevel() < 1) {
             throw new LogicException('Outbox events must be appended inside the producer database transaction.');
+        }
+        if (! DB::table('workspaces')->where('id', $workspaceId)->where('status', 'ACTIVE')->lockForUpdate()->exists()) {
+            throw new InvalidArgumentException('Outbox events require an active workspace context.');
         }
         if ($aggregateVersion < 1 || $schemaVersion < 1 || $aggregateType === '' || $aggregateId === '' || $eventType === '') {
             throw new InvalidArgumentException('The outbox event envelope is incomplete.');
