@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
+use RuntimeException;
 use Tests\TestCase;
 
 class ApiRequestContextTest extends TestCase
@@ -31,7 +33,7 @@ class ApiRequestContextTest extends TestCase
 
     public function test_unhandled_api_errors_also_return_the_correlation_id(): void
     {
-        \\Illuminate\\Support\\Facades\\Route::get('/api/v1/testing/request-context-failure', static function () {
+        Route::get('/api/v1/testing/request-context-failure', static function () {
             throw new \\RuntimeException('sensitive internal detail');
         });
 
