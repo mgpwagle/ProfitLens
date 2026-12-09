@@ -230,11 +230,16 @@ void main() {
       try {
         final uploaded = await api.uploadWorkspaceFile(source, businessId: 'b-1');
         expect(uploaded['id'], 'f-1');
-        final request = requests.whereType<http.MultipartRequest>().single;
-        expect(request.headers['X-Workspace-ID'], 'w-1');
-        expect(request.headers['Authorization'], 'Bearer test-token');
-        expect(request.fields['business_id'], 'b-1');
-        expect(request.files.single.filename, 'inventory.csv');
+        final request = requests.where((item) => item.url.path.endsWith('/workspace/files')).single;
+        expect(request, isA<http.Request>());
+        final sent = request as http.Request;
+        expect(sent.headers['x-workspace-id'], 'w-1');
+        expect(sent.headers['authorization'], 'Bearer test-token');
+        expect(sent.headers['content-type'], startsWith('multipart/form-data; boundary='));
+        final multipartBody = utf8.decode(sent.bodyBytes);
+        expect(multipartBody, contains('name="business_id"'));
+        expect(multipartBody, contains('b-1'));
+        expect(multipartBody, contains('filename="inventory.csv"'));
       } finally {
         await temp.delete(recursive: true);
         api.close();
