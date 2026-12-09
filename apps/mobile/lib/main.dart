@@ -63,6 +63,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   final _quotedPrice = TextEditingController();
   final _aliasName = TextEditingController();
   final _conversionFactor = TextEditingController();
+  final _priceSourceRow = TextEditingController();
 
   _OnboardingStage _stage = _OnboardingStage.account;
   bool _registerMode = false;
@@ -75,6 +76,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   String? _conversionFromUnitId;
   String? _conversionToUnitId;
   String? _priceSupplierId;
+  String? _priceSourceFileId;
   bool _taxInclusive = true;
   String? _userName;
   String? _workspaceId;
@@ -177,6 +179,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       _conversionFromUnitId = null;
       _conversionToUnitId = null;
       _priceSupplierId = null;
+      _priceSourceFileId = null;
+      _priceSourceRow.clear();
       _priceHistory = null;
     });
     _businesses = (await _api.businesses()).whereType<Map<String, dynamic>>().toList();
@@ -333,8 +337,12 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
         quotedPrice: _quotedPrice.text.trim(),
         currency: _currency,
         taxInclusive: _taxInclusive,
+        sourceFileId: _priceSourceFileId,
+        sourceRowNumber: _priceSourceFileId == null ? null : int.tryParse(_priceSourceRow.text.trim()),
       );
       _quotedPrice.clear();
+      _priceSourceFileId = null;
+      _priceSourceRow.clear();
       _priceHistory = await _api.supplierPriceHistory(_businessId!, _selectedProductId!);
       if (mounted) setState(() {});
     });
@@ -509,6 +517,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             _conversionFromUnitId = null;
             _conversionToUnitId = null;
             _priceSupplierId = null;
+            _priceSourceFileId = null;
+            _priceSourceRow.clear();
             _priceHistory = null;
             _selectedFilePath = null;
             _selectedFileName = null;
@@ -539,6 +549,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
     _quotedPrice.dispose();
     _aliasName.dispose();
     _conversionFactor.dispose();
+    _priceSourceRow.dispose();
     super.dispose();
   }
 
