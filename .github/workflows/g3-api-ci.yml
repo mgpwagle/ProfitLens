@@ -7,6 +7,8 @@ on:
       - 'services/api/**'
       - 'infra/docker/**'
       - 'SETUP.md'
+      - 'scripts/**'
+      - 'docs/operations/**'
       - '.github/workflows/g3-api-ci.yml'
 
 permissions:
@@ -46,6 +48,13 @@ jobs:
           cp infra/docker/.env.example infra/docker/.env
           sed -i 's|^APP_KEY=.*|APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=|' services/api/.env
           docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml config --quiet
+      - name: Validate operational shell scripts
+        working-directory: .
+        run: |
+          bash -n scripts/backup-mysql.sh scripts/restore-mysql.sh
+          sudo apt-get update
+          sudo apt-get install --yes shellcheck
+          shellcheck scripts/backup-mysql.sh scripts/restore-mysql.sh
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
