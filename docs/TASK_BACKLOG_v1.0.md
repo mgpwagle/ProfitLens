@@ -1042,3 +1042,6 @@ These tasks are separate from the P1 local owner smoke test. P1 remains IN PROGR
 
 
 **TENANT-02 correction — 9 December 2026:** Final run #214 (`48364368834`) failed PHPStan parsing in `InboxProcessor.php` (incorrectly escaped `InvalidArgumentException` namespace); review also found the active-workspace guard condition had an incorrect negation. Corrected the active-workspace null checks and exception namespace in `OutboxService.php` and `InboxProcessor.php`. Fix commits: `79226f55` and `215eb687`. A new API CI run is expected from the final fix commit; TENANT-02 remains IN PROGRESS pending green CI and remaining scope review.
+
+
+**TENANT-02 follow-up — 9 December 2026:** Workflow #218 (`48365204161`) passed PHPStan but failed the repository PHP syntax sweep because the earlier route-policy test edit contained literal escaped newline text and omitted middleware imports. Rebuilt `WorkspaceRoutePolicyCoverageTest.php` with valid PHP and explicit imports (commit `cace84ec`). Also added a cross-workspace file deletion regression test proving another tenant cannot mark a file for deletion or remove its stored object (commit `3e101d00`). A new final-code CI run is required; TENANT-02 remains IN PROGRESS.
