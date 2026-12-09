@@ -43,6 +43,23 @@ class WorkspaceFileAuthorizationTest extends TestCase
             ->assertNotFound();
     }
 
+
+    public function test_legacy_xls_spreadsheet_upload_is_accepted(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace] = $this->createWorkspace('legacy-xls@example.com');
+
+        $response = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->create('legacy-stock.xls', 10, 'application/vnd.ms-excel'),
+            ])->assertCreated();
+
+        $fileId = $response->json('data.id');
+        $record = DB::table('workspace_files')->where('id', $fileId)->first();
+        $this->assertSame('xls', pathinfo($record->storage_path, PATHINFO_EXTENSION));
+        Storage::disk('private')->assertExists($record->storage_path);
+    }
+
     public function test_file_upload_rejects_unsupported_type_and_cross_workspace_business(): void
     {
         Storage::fake('private');
