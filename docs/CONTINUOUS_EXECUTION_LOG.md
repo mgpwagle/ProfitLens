@@ -194,3 +194,12 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - Regression tests added for source row provenance, cross-business file rejection, source-file retention, latest supplier ranking, trend calculation, tax-basis separation and outlier data sufficiency.
 - Current implementation remains IN PROGRESS pending latest API/client CI. F2 acceptance still requires source invoice line extraction, quantity and pack-size history, discounts/freight/landed-cost basis, review notes/status and full BRD evidence drill-down.
 
+
+### 2026-12-09 — F2 quantity, discount and evidence refinements
+- Supplier price observations now retain observed quantity and gross quoted unit price plus explicit per-unit discount. Both use decimal-string API inputs; discount must be lower than gross price.
+- Comparable net unit price is calculated as `(gross quoted unit price - discount per unit) / confirmed base units per quoted unit`, using DECIMAL SQL arithmetic. Quantity is retained as evidence context and does not multiply the per-unit price.
+- Idempotency fingerprint now includes quantity, discount and optional source CSV row.
+- Web and Android forms capture quantity and per-unit discount, and show gross, net normalized price, quantity, tax basis and source row.
+- Regression tests cover discount normalization and reject a discount that erases the entire gross price.
+- F2 remains IN PROGRESS: purchase invoice line ingestion, freight/landed cost, supplier-product history from approved invoices, data coverage/outlier interpretation and owner acceptance remain open.
+
