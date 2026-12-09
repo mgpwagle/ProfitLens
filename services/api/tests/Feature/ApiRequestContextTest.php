@@ -34,7 +34,7 @@ class ApiRequestContextTest extends TestCase
     public function test_unhandled_api_errors_also_return_the_correlation_id(): void
     {
         Route::get('/api/v1/testing/request-context-failure', static function () {
-            throw new \\RuntimeException('sensitive internal detail');
+            throw new RuntimeException('sensitive internal detail');
         });
 
         $this->withHeader('X-Request-ID', 'failure-trace-42')
