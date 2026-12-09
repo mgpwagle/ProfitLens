@@ -10,6 +10,7 @@ class ApiRequestContextTest extends TestCase
     public function test_valid_request_id_is_returned_and_added_to_log_context(): void
     {
         Log::shouldReceive('withContext')->once()->with(['correlation_id' => 'owner-test-123']);
+        Log::shouldReceive('withoutContext')->once();
         Log::shouldReceive('info')->once()->with('api.request.completed', \Mockery::on(
             fn (array $context): bool => $context['method'] === 'GET'
                 && $context['path'] === '/api/v1/health/live'
@@ -29,6 +30,7 @@ class ApiRequestContextTest extends TestCase
             fn (array $context): bool => isset($context['correlation_id'])
                 && preg_match('/\A[0-9a-f-]{36}\z/i', $context['correlation_id']) === 1
         ));
+        Log::shouldReceive('withoutContext')->once();
         Log::shouldReceive('info')->once();
 
         $response = $this->withHeader('X-Request-ID', "bad-id\nsecret=do-not-log")
