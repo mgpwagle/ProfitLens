@@ -387,6 +387,32 @@ class ProfitLensApiClient {
     return response['data'] as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> createProductAlias(String businessId, String productId, String alias) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/products/${Uri.encodeComponent(productId)}/aliases',
+      method: 'POST',
+      workspace: true,
+      body: {'alias': alias},
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createProductUnitConversion(
+    String businessId,
+    String productId, {
+    required String fromUnitId,
+    required String toUnitId,
+    required String factor,
+  }) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/products/${Uri.encodeComponent(productId)}/unit-conversions',
+      method: 'POST',
+      workspace: true,
+      body: {'from_unit_id': fromUnitId, 'to_unit_id': toUnitId, 'conversion_factor': factor},
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> supplierPriceHistory(String businessId, String productId) async {
     final response = await _request(
       '/workspace/businesses/${Uri.encodeComponent(businessId)}/products/${Uri.encodeComponent(productId)}/supplier-prices',
