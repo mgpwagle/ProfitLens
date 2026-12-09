@@ -119,7 +119,8 @@ void main() {
       expect(await api.workspaces(), hasLength(1));
       await api.createWorkspace(name: 'Retail', baseCurrency: 'INR');
       await api.selectWorkspace('w-1');
-      expect(await api.businesses(), hasLength(1));\n      expect(await api.files(), hasLength(1));
+      expect(await api.businesses(), hasLength(1));
+      expect(await api.files(), hasLength(1));
       expect(await api.featureAccess('F1'), containsPair('enabled', true));
       expect(await api.sessions(), hasLength(1));
       expect(await api.revokeSession('s-1'), isTrue);
