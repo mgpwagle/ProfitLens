@@ -116,7 +116,14 @@ class SupplierPriceController extends Controller
 
         $priceId = (string) Str::uuid();
         $observedAt = Carbon::parse($data['observed_at'])->utc()->format('Y-m-d H:i:s.u');
-        DB::transaction(function () use ($workspaceId, $businessId, $productId, $priceId, $observedAt, $data, $request, $audit): void {
+        [$integerPart, $fractionPart] = array_pad(explode('.', $data['quoted_price'], 2), 2, '');
+        $canonicalPrice = $integerPart.'.'.str_pad($fractionPart, 4, '0');
+        $fingerprint = hash('sha256', json_encode([
+            $workspaceId, $businessId, $data['supplier_id'], $productId, $data['unit_id'],
+            $canonicalPrice, $data['currency'], (bool) $data['tax_inclusive'], $observedAt,
+        ], JSON_THROW_ON_ERROR));
+        $duplicate = false;
+        DB::transaction(function () use ($workspaceId, $businessId, $productId, &$priceId, &$duplicate, $observedAt, $canonicalPrice, $fingerprint, $data, $request, $audit): void {
             $workspace = DB::table('workspaces')->where('id', $workspaceId)
                 ->where('status', 'ACTIVE')->lockForUpdate()->first();
             abort_unless($workspace !== null, 403, 'Workspace access denied.');
@@ -140,6 +147,18 @@ class SupplierPriceController extends Controller
                 ->where('id', $product->base_unit_id)->first();
             abort_unless($baseUnit !== null && $baseUnit->dimension_key === $unit->dimension_key, 422, 'The quoted unit must match the product measurement dimension.');
 
+            $existing = DB::table('supplier_product_prices')
+                ->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)
+                ->where('request_fingerprint', $fingerprint)
+                ->first();
+            if ($existing !== null) {
+                $priceId = (string) $existing->id;
+                $duplicate = true;
+
+                return;
+            }
+
             DB::table('supplier_product_prices')->insert([
                 'id' => $priceId,
                 'workspace_id' => $workspaceId,
@@ -147,7 +166,8 @@ class SupplierPriceController extends Controller
                 'supplier_id' => $data['supplier_id'],
                 'product_id' => $productId,
                 'unit_id' => $data['unit_id'],
-                'quoted_price' => $data['quoted_price'],
+                'quoted_price' => $canonicalPrice,
+                'request_fingerprint' => $fingerprint,
                 'currency' => $data['currency'],
                 'tax_inclusive' => (bool) $data['tax_inclusive'],
                 'observed_at' => $observedAt,
@@ -170,11 +190,11 @@ class SupplierPriceController extends Controller
             'supplier_id' => $data['supplier_id'],
             'product_id' => $productId,
             'unit_id' => $data['unit_id'],
-            'quoted_price' => $data['quoted_price'],
+            'quoted_price' => $canonicalPrice,
             'currency' => $data['currency'],
             'tax_inclusive' => (bool) $data['tax_inclusive'],
             'observed_at' => $data['observed_at'],
             'status' => 'CONFIRMED',
-        ]], 201);
+        ]], $duplicate ? 200 : 201);
     }
 }
