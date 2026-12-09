@@ -73,11 +73,13 @@ return new class extends Migration
             $table->string('status', 20)->default('CONFIRMED');
             $table->char('confirmed_by_user_id', 36);
             $table->dateTime('confirmed_at', 6);
+            $table->char('revoked_by_user_id', 36)->nullable();
+            $table->dateTime('revoked_at', 6)->nullable();
             $table->dateTime('created_at', 6);
             $table->unique(['workspace_id', 'id'], 'uq_product_conversions_workspace_id');
-            $table->unique(
-                ['workspace_id', 'business_id', 'product_id', 'from_unit_id', 'to_unit_id'],
-                'uq_product_conversion_pair'
+            $table->index(
+                ['workspace_id', 'business_id', 'product_id', 'from_unit_id', 'to_unit_id', 'status'],
+                'ix_product_conversion_pair_status'
             );
             $table->foreign(['workspace_id', 'business_id'], 'fk_product_conversion_business')
                 ->references(['workspace_id', 'id'])->on('businesses');
@@ -88,6 +90,7 @@ return new class extends Migration
             $table->foreign(['workspace_id', 'to_unit_id'], 'fk_product_conversion_to_unit')
                 ->references(['workspace_id', 'id'])->on('units');
             $table->foreign('confirmed_by_user_id', 'fk_product_conversion_confirmer')->references('id')->on('users');
+            $table->foreign('revoked_by_user_id', 'fk_product_conversion_revoker')->references('id')->on('users');
         });
 
         Schema::create('suppliers', function (Blueprint $table): void {
