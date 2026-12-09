@@ -21,7 +21,7 @@ class WorkspaceFileController extends Controller
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $data = $request->validate([
-            'file' => ['required', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,webp,csv,xlsx'],
+            'file' => ['required', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,webp,csv,xls,xlsx'],
             'business_id' => [
                 'nullable',
                 'uuid',
