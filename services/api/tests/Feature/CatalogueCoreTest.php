@@ -235,7 +235,7 @@ class CatalogueCoreTest extends TestCase
         ])->assertOk();
         $this->assertSame($firstObservation->json('data.id'), $duplicateObservation->json('data.id'));
         $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
-            'supplier_id' => $supplierB, 'unit_id' => $eachId, 'quoted_price' => '11.0000',
+            'supplier_id' => $supplierB, 'unit_id' => $eachId, 'quoted_price' => '11.0000', 'quantity' => '5', 'discount_per_unit' => '1.0000',
             'currency' => 'INR', 'tax_inclusive' => true, 'observed_at' => '2026-12-08 11:00:00',
         ])->assertCreated();
         $this->withToken($tokenA)->withHeaders($headersA)->postJson($basePath, [
@@ -257,7 +257,10 @@ class CatalogueCoreTest extends TestCase
         $this->assertSame('NORMALIZED', $prices[0]['normalization_state']);
         $this->assertEqualsWithDelta(10.0, (float) $prices[3]['normalized_unit_price'], 0.0001);
         $lowest = collect($history->json('data.summary.lowest_by_tax_basis'))->keyBy('tax_basis');
-        $this->assertEqualsWithDelta(11.0, (float) $lowest['TAX_INCLUSIVE']['normalized_unit_price'], 0.0001);
+        $this->assertEqualsWithDelta(10.0, (float) $lowest['TAX_INCLUSIVE']['normalized_unit_price'], 0.0001);
+        $this->assertEqualsWithDelta(10.0, (float) $prices[2]['normalized_unit_price'], 0.0001);
+        $this->assertSame('5.0000', $prices[2]['quantity']);
+        $this->assertSame('1.0000', $prices[2]['discount_per_unit']);
         $trend = collect($history->json('data.summary.supplier_trends'))->firstWhere('supplier_id', $supplierA);
         $this->assertEqualsWithDelta(10.0, (float) $trend['change_percent'], 0.01);
         $this->assertEqualsWithDelta(9.5, (float) $lowest['TAX_EXCLUSIVE']['normalized_unit_price'], 0.0001);
