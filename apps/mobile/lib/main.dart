@@ -67,7 +67,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   String? _error;
   String? _notice;
   List<Map<String, dynamic>> _workspaces = [];
-  List<Map<String, dynamic>> _businesses = [];\n  List<Map<String, dynamic>> _files = [];
+  List<Map<String, dynamic>> _businesses = [];
+  List<Map<String, dynamic>> _files = [];
   late Future<String> _apiStatus;
 
   @override
@@ -137,7 +138,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
     _workspaceId = id;
     _workspaceLabel = workspace['name'] as String? ?? 'Workspace';
     _currency = workspace['base_currency'] as String? ?? 'INR';
-    _businesses = (await _api.businesses()).whereType<Map<String, dynamic>>().toList();\n    _files = (await _api.files()).whereType<Map<String, dynamic>>().toList();
+    _businesses = (await _api.businesses()).whereType<Map<String, dynamic>>().toList();
+    _files = (await _api.files()).whereType<Map<String, dynamic>>().toList();
     if (_businesses.isEmpty) {
       setState(() => _stage = _OnboardingStage.business);
     } else {
@@ -215,7 +217,9 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
         File(_selectedFilePath!),
         businessId: _businessId,
       );
+      final latestFiles = (await _api.files()).whereType<Map<String, dynamic>>().toList();
       setState(() {
+        _files = latestFiles;
         _notice = '${result['file_name']} was securely stored. Extraction and review are not enabled yet; upload has not changed balances or stock.';
         _selectedFilePath = null;
         _selectedFileName = null;
@@ -237,7 +241,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             _businessId = null;
             _businessLabel = null;
             _workspaces = [];
-            _businesses = [];\n        _files = [];
+            _businesses = [];
+        _files = [];
             _selectedFilePath = null;
             _selectedFileName = null;
           });
