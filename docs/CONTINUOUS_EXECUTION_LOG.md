@@ -99,3 +99,14 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - First active slice: TENANT-02 final scope review, then OPS-02 and SEC-01; continue into ingestion/ledger foundation and feature modules in dependency order.
 - Limitation: this chat cannot run unattended or continue committing after the active session ends. Work can proceed while the session is active; no overnight/background execution is implied.
 - No implementation task is marked complete by this log entry.
+
+### 2026-12-09 — OPS-02 implementation slice: request correlation and queue signals
+- Added global API request correlation middleware. It accepts only a bounded safe `X-Request-ID`, otherwise generates a UUID; returns the ID in the response header; logs method, path, status/workspace and duration without request bodies, query strings, credentials or exception messages; clears log context after each request to prevent cross-request leakage in long-lived workers.
+- Configured JSON-formatted stderr logging by default.
+- Extended `profitlens:queue-health` to emit structured operational log events, including critical events for unsupported monitor configuration and threshold failures. Added a five-minute scheduled check and a critical log event when the scheduled command fails.
+- Added `docs/operations/OBSERVABILITY.md` describing request correlation, queue health, health endpoint boundaries and production alerting still required.
+- Added feature tests for accepted/rejected correlation IDs, context cleanup and JSON formatter default. Existing queue health tests cover configured queue tables, unsupported drivers and payload non-disclosure.
+- Internal review findings: request ID validation blocks newline/control injection; log payload intentionally excludes request/response bodies and exception messages; request context is explicitly cleared; queue summary is aggregate-only. Production log aggregation, metrics, alert delivery, paging ownership and real incident drills remain unimplemented.
+- **Status: IN PROGRESS — CI evidence pending.** Do not close OPS-02 until the latest API workflow passes and a production-like alert-delivery drill is completed.
+- Current execution HEAD when this entry was drafted: `527f53d2098446a14da6175f02dd64dc3cd8578f` (later commits may supersede this).
+
