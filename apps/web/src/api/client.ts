@@ -83,6 +83,7 @@ export type UserProfile = { id: string; email: string; display_name: string };
 export type Workspace = { workspace_id: string; name: string; base_currency: string; role_key?: string };
 export type Business = { id: string; business_code: string; legal_name: string; timezone_name: string; status: string };
 export type UploadedWorkspaceFile = { id: string; business_id: string | null; file_name: string; mime_type: string; file_size_bytes: number; sha256: string; created_at: string };
+export type WorkspaceFile = UploadedWorkspaceFile & { status: string };
 
 export async function register(input: { email: string; display_name: string; password: string }): Promise<UserProfile> {
   const result = await apiRequest<ApiEnvelope<{ user: UserProfile }>>('/auth/register', { method: 'POST', body: input });
@@ -176,6 +177,11 @@ export async function uploadWorkspaceFile(file: File, businessId?: string): Prom
     );
   }
   return (body as ApiEnvelope<UploadedWorkspaceFile>).data;
+}
+
+export async function getWorkspaceFiles(): Promise<WorkspaceFile[]> {
+  const result = await apiRequest<ApiEnvelope<WorkspaceFile[]>>('/workspace/files', { workspace: true });
+  return result.data;
 }
 
 export async function getWorkspaceFeature(featureKey: string): Promise<{ feature_key: string; enabled: boolean }> {
