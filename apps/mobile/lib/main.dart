@@ -193,6 +193,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       _products = [];
       _priceHistory = null;
       _selectedProductId = null;
+      _productUnitId = null;
       _priceSupplierId = null;
     });
   }
@@ -461,6 +462,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             _units = [];
             _products = [];
             _selectedProductId = null;
+            _productUnitId = null;
             _priceSupplierId = null;
             _priceHistory = null;
             _selectedFilePath = null;
