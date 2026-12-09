@@ -78,7 +78,7 @@ void main() {
             ]
           });
         }
-        if (path.endsWith('/workspace/files')) {
+        if (path.endsWith('/workspace/files/f-1/csv-preview')) {\n          return jsonResponse({'data': {'file_id': 'f-1', 'file_name': 'stock.csv', 'columns': ['SKU', 'Quantity'], 'rows': [{'row_number': 2, 'values': {'SKU': 'A-1', 'Quantity': '5'}, 'validation_state': 'REVIEW_REQUIRED', 'errors': []}], 'preview_only': true, 'posting_enabled': false}});\n        }\n        if (path.endsWith('/workspace/files')) {
           return jsonResponse({'data': [{'id': 'f-1', 'file_name': 'invoice.pdf', 'status': 'AVAILABLE'}]});
         }
         if (path.endsWith('/workspace/features/F1')) {
@@ -120,7 +120,7 @@ void main() {
       await api.createWorkspace(name: 'Retail', baseCurrency: 'INR');
       await api.selectWorkspace('w-1');
       expect(await api.businesses(), hasLength(1));
-      expect(await api.files(), hasLength(1));
+      expect(await api.files(), hasLength(1));\n      expect(await api.csvPreview('f-1'), containsPair('preview_only', true));
       expect(await api.featureAccess('F1'), containsPair('enabled', true));
       expect(await api.sessions(), hasLength(1));
       expect(await api.revokeSession('s-1'), isTrue);
