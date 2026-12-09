@@ -323,6 +323,30 @@ class CatalogueCoreTest extends TestCase
             'currency' => 'INR', 'tax_inclusive' => true, 'observed_at' => '2026-12-08 11:00:00',
             'source_file_id' => $sourceFileId,
         ])->assertUnprocessable();
+
+        $otherBusinessId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses', [
+            'business_code' => 'OTHER', 'legal_name' => 'Other Store', 'timezone_name' => 'Asia/Kolkata',
+        ])->assertCreated()->json('data.id');
+        $otherFileId = (string) \Illuminate\Support\Str::uuid();
+        DB::table('workspace_files')->insert([
+            'id' => $otherFileId,
+            'workspace_id' => $workspaceId,
+            'business_id' => $otherBusinessId,
+            'created_by_user_id' => $userId,
+            'original_name' => 'other-business.csv',
+            'storage_disk' => 'private',
+            'storage_path' => 'test/'.$otherFileId.'.csv',
+            'mime_type' => 'text/csv',
+            'file_size_bytes' => 128,
+            'sha256' => hash('sha256', 'other-business-csv'),
+            'status' => 'AVAILABLE',
+            'created_at' => now(),
+        ]);
+        $this->withToken($token)->withHeaders($headers)->postJson($pricePath, [
+            'supplier_id' => $supplierId, 'unit_id' => $unitId, 'quoted_price' => '27.00',
+            'currency' => 'INR', 'tax_inclusive' => true, 'observed_at' => '2026-12-08 12:00:00',
+            'source_file_id' => $otherFileId, 'source_row_number' => 9,
+        ])->assertNotFound();
     }
 
     private function createWorkspace(string $email): array
