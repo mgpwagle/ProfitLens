@@ -1,0 +1,123 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class CatalogueCoreTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_owner_can_create_units_products_and_manual_aliases(): void
+    {
+        [$token, $workspaceId] = $this->createWorkspace('catalogue-owner@example.com');
+        $headers = ['X-Workspace-ID' => $workspaceId];
+
+        $unit = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/units', [
+            'unit_code' => 'ea',
+            'display_name' => 'Each',
+            'dimension_key' => 'COUNT',
+        ])->assertCreated()
+            ->assertJsonPath('data.unit_code', 'EA')
+            ->assertJsonPath('data.dimension_key', 'COUNT');
+        $unitId = $unit->json('data.id');
+
+        $business = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses', [
+            'business_code' => 'MAIN',
+            'legal_name' => 'Main Store',
+            'timezone_name' => 'Asia/Kolkata',
+        ])->assertCreated();
+        $businessId = $business->json('data.id');
+
+        $product = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products', [
+            'sku' => 'milk-1l',
+            'name' => 'Milk 1 Litre',
+            'base_unit_id' => $unitId,
+        ])->assertCreated()
+            ->assertJsonPath('data.sku', 'MILK-1L')
+            ->assertJsonPath('data.status', 'ACTIVE');
+        $productId = $product->json('data.id');
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/aliases', [
+            'alias' => 'Milk 1 Litre Pack',
+        ])->assertCreated()
+            ->assertJsonPath('data.normalized_alias', 'milk 1 litre pack');
+
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/workspace/units')
+            ->assertOk()->assertJsonPath('data.0.id', $unitId);
+        $this->withToken($token)->withHeaders($headers)->getJson('/api/v1/workspace/businesses/'.$businessId.'/products')
+            ->assertOk()->assertJsonPath('data.0.id', $productId);
+
+        $this->assertDatabaseHas('audit_events', ['workspace_id' => $workspaceId, 'event_type' => 'UNIT_CREATED']);
+        $this->assertDatabaseHas('audit_events', ['workspace_id' => $workspaceId, 'event_type' => 'PRODUCT_CREATED']);
+        $this->assertDatabaseHas('audit_events', ['workspace_id' => $workspaceId, 'event_type' => 'PRODUCT_ALIAS_CREATED']);
+    }
+
+    public function test_catalogue_rejects_duplicate_codes_aliases_and_cross_workspace_units(): void
+    {
+        [$tokenA, $workspaceA] = $this->createWorkspace('catalogue-a@example.com');
+        [$tokenB, $workspaceB] = $this->createWorkspace('catalogue-b@example.com');
+        $headersA = ['X-Workspace-ID' => $workspaceA];
+        $headersB = ['X-Workspace-ID' => $workspaceB];
+
+        $unitA = $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/units', [
+            'unit_code' => 'EA', 'display_name' => 'Each', 'dimension_key' => 'COUNT',
+        ])->assertCreated()->json('data.id');
+        $unitB = $this->withToken($tokenB)->withHeaders($headersB)->postJson('/api/v1/workspace/units', [
+            'unit_code' => 'EA', 'display_name' => 'Each', 'dimension_key' => 'COUNT',
+        ])->assertCreated()->json('data.id');
+
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/units', [
+            'unit_code' => 'ea', 'display_name' => 'Each duplicate', 'dimension_key' => 'COUNT',
+        ])->assertUnprocessable();
+
+        $businessId = $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses', [
+            'business_code' => 'MAIN', 'legal_name' => 'Main Store', 'timezone_name' => 'Asia/Kolkata',
+        ])->assertCreated()->json('data.id');
+
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products', [
+            'sku' => 'SKU-1', 'name' => 'Product One', 'base_unit_id' => $unitB,
+        ])->assertUnprocessable();
+
+        $productId = $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products', [
+            'sku' => 'SKU-1', 'name' => 'Product One', 'base_unit_id' => $unitA,
+        ])->assertCreated()->json('data.id');
+
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products', [
+            'sku' => 'sku-1', 'name' => 'Product Duplicate', 'base_unit_id' => $unitA,
+        ])->assertUnprocessable();
+
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/aliases', [
+            'alias' => 'Milk Pack',
+        ])->assertCreated();
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/aliases', [
+            'alias' => '  MILK   PACK ',
+        ])->assertUnprocessable();
+
+        $this->withToken($tokenB)->withHeaders($headersB)->getJson('/api/v1/workspace/businesses/'.$businessId.'/products')
+            ->assertNotFound();
+
+        $this->assertSame(1, DB::table('products')->where('workspace_id', $workspaceA)->count());
+    }
+
+    private function createWorkspace(string $email): array
+    {
+        $this->postJson('/api/v1/auth/register', [
+            'email' => $email,
+            'display_name' => 'Catalogue Owner',
+            'password' => 'a-very-long-secret-password',
+        ])->assertCreated();
+        $token = $this->postJson('/api/v1/auth/login', [
+            'email' => $email,
+            'password' => 'a-very-long-secret-password',
+        ])->assertOk()->json('data.token');
+        $workspaceId = $this->withToken($token)->postJson('/api/v1/workspaces', [
+            'name' => 'Catalogue Workspace',
+            'base_currency' => 'INR',
+        ])->assertCreated()->json('data.workspace_id');
+
+        return [$token, $workspaceId];
+    }
+}
