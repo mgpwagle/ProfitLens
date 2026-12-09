@@ -162,10 +162,12 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   }
 
   void _selectBusiness(Map<String, dynamic> business) {
-    _businessId = business['id'] as String;
-    _businessLabel = business['legal_name'] as String? ?? 'Business';
-    _suppliers = [];
-    _customers = [];
+    setState(() {
+      _businessId = business['id'] as String;
+      _businessLabel = business['legal_name'] as String? ?? 'Business';
+      _suppliers = [];
+      _customers = [];
+    });
   }
 
   Future<void> _loadParties(String businessId) async {
