@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\WorkspaceFileController;
 use App\Http\Controllers\Api\V1\UnitController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\BusinessPartyController;
+use App\Http\Controllers\Api\V1\SupplierPriceController;
 use App\Http\Controllers\Api\V1\WorkspaceScopeController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
@@ -61,6 +62,8 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::post('/workspace/businesses/{businessId}/suppliers', [BusinessPartyController::class, 'storeSupplier'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/businesses/{businessId}/customers', [BusinessPartyController::class, 'customers'])->middleware('workspace.permission:business.read');
         Route::post('/workspace/businesses/{businessId}/customers', [BusinessPartyController::class, 'storeCustomer'])->middleware('workspace.permission:business.manage');
+        Route::get('/workspace/businesses/{businessId}/products/{productId}/supplier-prices', [SupplierPriceController::class, 'history'])->middleware('workspace.permission:business.read');
+        Route::post('/workspace/businesses/{businessId}/products/{productId}/supplier-prices', [SupplierPriceController::class, 'store'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/files', [WorkspaceFileController::class, 'index'])->middleware('workspace.permission:records.read');
         Route::post('/workspace/files', [WorkspaceFileController::class, 'store'])->middleware('workspace.permission:records.create');
         Route::get('/workspace/files/{fileId}/csv-preview', [WorkspaceFileController::class, 'csvPreview'])->middleware('workspace.permission:records.read');
