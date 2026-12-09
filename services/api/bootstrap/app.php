@@ -45,6 +45,16 @@ return Application::configure(basePath: dirname(__DIR__))
             if (is_string($correlationId)) {
                 $response->headers->set('X-Request-ID', $correlationId);
             }
+            $response->headers->set('X-Content-Type-Options', 'nosniff');
+            $response->headers->set('X-Frame-Options', 'DENY');
+            $response->headers->set('Referrer-Policy', 'no-referrer');
+            $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+            if (request()->is('api/*')) {
+                $response->headers->set('Cache-Control', 'no-store');
+            }
+            if (request()->isSecure() && app()->environment('production')) {
+                $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
+            }
             Log::withoutContext();
 
             return $response;
