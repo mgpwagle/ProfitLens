@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BusinessController;
 use App\Http\Controllers\Api\V1\WorkspaceController;
 use App\Http\Controllers\Api\V1\WorkspaceFileController;
+use App\Http\Controllers\Api\V1\UnitController;
+use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\WorkspaceScopeController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
@@ -46,6 +48,11 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
     Route::middleware(ResolveWorkspace::class)->group(function (): void {
         Route::get('/workspace/businesses', [BusinessController::class, 'index'])->middleware('workspace.permission:business.read');
         Route::post('/workspace/businesses', [BusinessController::class, 'store'])->middleware('workspace.permission:business.manage');
+        Route::get('/workspace/units', [UnitController::class, 'index'])->middleware('workspace.permission:business.read');
+        Route::post('/workspace/units', [UnitController::class, 'store'])->middleware('workspace.permission:business.manage');
+        Route::get('/workspace/businesses/{businessId}/products', [ProductController::class, 'index'])->middleware('workspace.permission:business.read');
+        Route::post('/workspace/businesses/{businessId}/products', [ProductController::class, 'store'])->middleware('workspace.permission:business.manage');
+        Route::post('/workspace/businesses/{businessId}/products/{productId}/aliases', [ProductController::class, 'addAlias'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/files', [WorkspaceFileController::class, 'index'])->middleware('workspace.permission:records.read');
         Route::post('/workspace/files', [WorkspaceFileController::class, 'store'])->middleware('workspace.permission:records.create');
         Route::get('/workspace/files/{fileId}/csv-preview', [WorkspaceFileController::class, 'csvPreview'])->middleware('workspace.permission:records.read');
