@@ -240,6 +240,9 @@ class SupplierPriceController extends Controller
                     ->lockForUpdate()->first();
                 abort_unless($sourceFile !== null, 404);
                 abort_unless($sourceFile->business_id === null || $sourceFile->business_id === $businessId, 404);
+                if ($sourceFile->business_id === null) {
+                    abort_unless($access->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, null), 404);
+                }
                 abort_unless(
                     strtolower((string) $sourceFile->mime_type) === 'text/csv'
                         || str_ends_with(strtolower((string) $sourceFile->original_name), '.csv'),
