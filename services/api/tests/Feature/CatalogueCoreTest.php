@@ -317,6 +317,9 @@ class CatalogueCoreTest extends TestCase
         $this->assertSame($sourceFileId, $history->json('data.prices.0.source_file_id'));
         $this->assertSame(7, $history->json('data.prices.0.source_row_number'));
         $this->assertSame('supplier-invoice.csv', $history->json('data.prices.0.source_file_name'));
+        $this->withToken($token)->withHeaders($headers)->deleteJson('/api/v1/workspace/files/'.$sourceFileId)
+            ->assertStatus(409);
+        $this->assertDatabaseHas('workspace_files', ['id' => $sourceFileId, 'status' => 'AVAILABLE', 'deleted_at' => null]);
 
         $this->withToken($token)->withHeaders($headers)->postJson($pricePath, [
             'supplier_id' => $supplierId, 'unit_id' => $unitId, 'quoted_price' => '26.00',
