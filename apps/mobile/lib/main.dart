@@ -296,6 +296,31 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
     });
   }
 
+  Future<void> _createProductAlias() async {
+    if (_businessId == null || _selectedProductId == null) return;
+    await _run(() async {
+      await _api.createProductAlias(_businessId!, _selectedProductId!, _aliasName.text.trim());
+      _aliasName.clear();
+      setState(() => _notice = 'Product alias saved for this business.');
+    });
+  }
+
+  Future<void> _createUnitConversion() async {
+    if (_businessId == null || _selectedProductId == null || _conversionFromUnitId == null || _conversionToUnitId == null) return;
+    await _run(() async {
+      await _api.createProductUnitConversion(
+        _businessId!,
+        _selectedProductId!,
+        fromUnitId: _conversionFromUnitId!,
+        toUnitId: _conversionToUnitId!,
+        factor: _conversionFactor.text.trim(),
+      );
+      _conversionFactor.clear();
+      _priceHistory = await _api.supplierPriceHistory(_businessId!, _selectedProductId!);
+      if (mounted) setState(() => _notice = 'Unit conversion confirmed and saved. One source unit equals the factor of target units.');
+    });
+  }
+
   Future<void> _createSupplierPrice() async {
     if (_businessId == null || _selectedProductId == null || _priceSupplierId == null) return;
     final product = _products.firstWhere((item) => item['id'] == _selectedProductId);
