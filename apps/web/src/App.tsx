@@ -13,8 +13,9 @@ import {
   register,
   setActiveWorkspace,
   uploadWorkspaceFile,
+  previewWorkspaceCsv,
 } from './api/client';
-import type { Business, UserProfile, Workspace, WorkspaceFile } from './api/client';
+import type { Business, CsvPreview, UserProfile, Workspace, WorkspaceFile } from './api/client';
 
 type HealthResponse = { status: string; service?: string };
 type Phase = 'account' | 'workspace' | 'business' | 'documents';
@@ -34,6 +35,7 @@ export default function App() {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [files, setFiles] = useState<WorkspaceFile[]>([]);
+  const [csvPreview, setCsvPreview] = useState<CsvPreview | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
   const [businessCode, setBusinessCode] = useState('MAIN');
   const [legalName, setLegalName] = useState('');
@@ -84,6 +86,7 @@ export default function App() {
     const records = await getWorkspaceBusinesses();
     setBusinesses(records);
     setFiles(await getWorkspaceFiles());
+    setCsvPreview(null);
     if (records.length === 0) {
       setPhase('business');
     } else {
@@ -136,6 +139,12 @@ export default function App() {
       setBusiness(created);
       setPhase('documents');
       setNotice('Business profile created. You can now upload source documents.');
+    });
+  };
+
+  const handlePreview = (fileId: string) => {
+    void runAction(async () => {
+      setCsvPreview(await previewWorkspaceCsv(fileId));
     });
   };
 
@@ -256,7 +265,12 @@ export default function App() {
                 </label>
                 <button className="button-primary" type="submit" disabled={busy || !file}>{busy ? 'Uploading securely…' : 'Upload source document'}</button>
               </form>
-              {files.length > 0 && <div className="file-list"><div className="file-list-heading"><strong>Recent source files</strong><span>{files.length} shown</span></div>{files.map((item) => <div className="file-row" key={item.id}><span className="file-type">{item.mime_type.split('/').pop()?.toUpperCase() ?? 'FILE'}</span><div><strong>{item.file_name}</strong><span>{Math.ceil(item.file_size_bytes / 1024)} KB · {item.status.toLowerCase()}</span></div></div>)}</div>}
+              {files.length > 0 && <div className="file-list"><div className="file-list-heading"><strong>Recent source files</strong><span>{files.length} shown</span></div>{files.map((item) => <div className="file-row" key={item.id}><span className="file-type">{item.mime_type.split('/').pop()?.toUpperCase() ?? 'FILE'}</span><div><strong>{item.file_name}</strong><span>{Math.ceil(item.file_size_bytes / 1024)} KB · {item.status.toLowerCase()}</span></div>{item.file_name.toLowerCase().endsWith('.csv') && <button className="preview-button" type="button" onClick={() => handlePreview(item.id)} disabled={busy}>Preview</button>}</div>)}</div>}
+              {csvPreview && <section className="csv-preview">
+                <div className="csv-preview-heading"><div><strong>CSV preview · {csvPreview.file_name}</strong><span>Read-only sample · {csvPreview.preview_row_count} rows{csvPreview.has_more ? ' · more rows available' : ''}</span></div><button type="button" className="button-quiet" onClick={() => setCsvPreview(null)}>Close</button></div>
+                <div className="csv-table-wrap"><table><thead><tr>{csvPreview.columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{csvPreview.rows.map((row) => <tr key={row.row_number}>{csvPreview.columns.map((column) => <td key={column}>{row.values[column] ?? '—'}</td>)}</tr>)}</tbody></table></div>
+                <p className="form-footnote">Preview only. No financial or inventory records have been created.</p>
+              </section>}
               <div className="notice info">Upload stores the original source file only. OCR, spreadsheet parsing, human review and ledger posting are not enabled yet. No balances or inventory are changed by uploading.</div>
               <button className="button-quiet" type="button" onClick={() => setPhase('business')}>Add another business</button>
             </div>
