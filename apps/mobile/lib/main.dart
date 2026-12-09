@@ -209,6 +209,13 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       _selectedProductId = null;
       _productUnitId = null;
       _priceSupplierId = null;
+      _priceSourceFileId = null;
+      _priceSourceRow.clear();
+      _quotedPrice.clear();
+      _priceQuantity.text = '1';
+      _discountPerUnit.text = '0';
+      _aliasName.clear();
+      _conversionFactor.clear();
     });
   }
 
@@ -524,6 +531,11 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             _conversionToUnitId = null;
             _priceSupplierId = null;
             _priceSourceFileId = null;
+            _quotedPrice.clear();
+            _priceQuantity.text = '1';
+            _discountPerUnit.text = '0';
+            _aliasName.clear();
+            _conversionFactor.clear();
             _priceSourceRow.clear();
             _priceHistory = null;
             _selectedFilePath = null;
