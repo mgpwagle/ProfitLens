@@ -120,6 +120,8 @@ return new class extends Migration
             $table->char('request_fingerprint', 64);
             $table->char('currency', 3);
             $table->boolean('tax_inclusive');
+            $table->char('source_file_id', 36)->nullable();
+            $table->unsignedInteger('source_row_number')->nullable();
             $table->dateTime('observed_at', 6);
             $table->string('source_type', 20)->default('MANUAL');
             $table->string('status', 20)->default('CONFIRMED');
@@ -137,6 +139,7 @@ return new class extends Migration
                 ->references(['workspace_id', 'id'])->on('products');
             $table->foreign(['workspace_id', 'unit_id'], 'fk_supplier_prices_unit')
                 ->references(['workspace_id', 'id'])->on('units');
+            $table->foreign('source_file_id', 'fk_supplier_prices_source_file')->references('id')->on('workspace_files');
             $table->foreign('confirmed_by_user_id', 'fk_supplier_prices_confirmer')->references('id')->on('users');
         });
 
