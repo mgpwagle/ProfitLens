@@ -349,6 +349,42 @@ class ProfitLensApiClient {
     return response['data'] as List<dynamic>;
   }
 
+  Future<List<dynamic>> suppliers(String businessId) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/suppliers',
+      workspace: true,
+    );
+    return response['data'] as List<dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createSupplier(String businessId, {required String code, required String displayName}) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/suppliers',
+      method: 'POST',
+      workspace: true,
+      body: {'code': code, 'display_name': displayName},
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> customers(String businessId) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/customers',
+      workspace: true,
+    );
+    return response['data'] as List<dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createCustomer(String businessId, {required String code, required String displayName}) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/customers',
+      method: 'POST',
+      workspace: true,
+      body: {'code': code, 'display_name': displayName},
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> csvPreview(String fileId) async {
     final response = await _request(
       '/workspace/files/${Uri.encodeComponent(fileId)}/csv-preview',
