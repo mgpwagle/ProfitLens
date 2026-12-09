@@ -95,6 +95,9 @@ class CatalogueCoreTest extends TestCase
         $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/aliases', [
             'alias' => '  MILK   PACK ',
         ])->assertUnprocessable();
+        $this->withToken($tokenA)->withHeaders($headersA)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/aliases', [
+            'alias' => '   ',
+        ])->assertUnprocessable();
 
         $this->withToken($tokenB)->withHeaders($headersB)->getJson('/api/v1/workspace/businesses/'.$businessId.'/products')
             ->assertNotFound();
