@@ -127,7 +127,7 @@ jobs:
           export AGE_IDENTITY=/tmp/profitlens-ci-age-identity
           export BACKUP_DIR=/tmp/profitlens-ci-backups
           export TARGET_DATABASE=profitlens_restore_drill
-          docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml exec -T mysql sh -ec 'mysql --user=root --password="$MYSQL_ROOT_PASSWORD" profitlens -e "CREATE TABLE backup_roundtrip_probe (id INT PRIMARY KEY, marker VARCHAR(64)); INSERT INTO backup_roundtrip_probe VALUES (1, '''backup-restore-ok''');"'
+          docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.yml exec -T mysql sh -ec 'mysql --user=root --password="$MYSQL_ROOT_PASSWORD" profitlens -e "CREATE TABLE backup_roundtrip_probe (id INT PRIMARY KEY, marker VARCHAR(64)); INSERT INTO backup_roundtrip_probe VALUES (1, CONVERT(0x6261636b75702d726573746f72652d6f6b USING utf8mb4));"'
           bash scripts/backup-mysql.sh
           archive="$(find "$BACKUP_DIR" -maxdepth 1 -name '*.sql.gz.age' -print -quit)"
           test -n "$archive"
