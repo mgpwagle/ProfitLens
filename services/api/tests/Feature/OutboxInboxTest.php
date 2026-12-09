@@ -43,6 +43,39 @@ class OutboxInboxTest extends TestCase
         $this->assertSame(2, (int) DB::table('outbox_events')->where('event_id', $second)->value('sequence_no'));
     }
 
+    public function test_outbox_rejects_missing_or_suspended_workspace_context(): void
+    {
+        $workspaceId = $this->createWorkspace();
+        DB::table('workspaces')->where('id', $workspaceId)->update(['status' => 'SUSPENDED']);
+
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(fn () => app(OutboxService::class)->append(
+            $workspaceId, 'invoice', 'suspended-invoice', 1, 'invoice.created',
+            ['invoice_id' => 'suspended-invoice'], 'INGESTION',
+        ));
+    }
+
+    public function test_inbox_refuses_to_run_consumer_effect_for_suspended_workspace(): void
+    {
+        $workspaceId = $this->createWorkspace();
+        $eventId = DB::transaction(fn () => app(OutboxService::class)->append(
+            $workspaceId, 'invoice', 'suspended-consumer', 1, 'invoice.created',
+            ['invoice_id' => 'suspended-consumer'], 'INGESTION',
+        ));
+        $event = (array) DB::table('outbox_events')->where('event_id', $eventId)->first();
+        DB::table('workspaces')->where('id', $workspaceId)->update(['status' => 'SUSPENDED']);
+        $effectCalled = false;
+
+        try {
+            app(InboxProcessor::class)->process('suspended-consumer', $event, function () use (&$effectCalled): void {
+                $effectCalled = true;
+            });
+            $this->fail('Suspended workspace events must not be processed.');
+        } catch (InvalidArgumentException) {
+            $this->assertFalse($effectCalled);
+        }
+    }
+
     public function test_outbox_rejects_sensitive_payload_keys(): void
     {
         $workspaceId = $this->createWorkspace();
