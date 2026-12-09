@@ -80,6 +80,8 @@ void main() {
         }
         if (path.endsWith('/workspace/units') && request.method == 'POST') return jsonResponse({'data': {'id': 'u-2', 'unit_code': 'BOX', 'display_name': 'Box', 'dimension_key': 'COUNT'}}, 201);
         if (path.endsWith('/workspace/units')) return jsonResponse({'data': [{'id': 'u-1', 'unit_code': 'EA', 'display_name': 'Each', 'dimension_key': 'COUNT'}]});
+        if (path.endsWith('/products/p-1/aliases')) return jsonResponse({'data': {'id': 'alias-1', 'product_id': 'p-1', 'alias': 'Milk Pack', 'normalized_alias': 'milk pack'}}, 201);
+        if (path.endsWith('/products/p-1/unit-conversions')) return jsonResponse({'data': {'id': 'conversion-1', 'status': 'CONFIRMED'}}, 201);
         if (path.endsWith('/products/p-1/supplier-prices') && request.method == 'POST') return jsonResponse({'data': {'id': 'price-1', 'status': 'CONFIRMED'}}, 201);
         if (path.endsWith('/products/p-1/supplier-prices')) return jsonResponse({'data': {'product_id': 'p-1', 'prices': [], 'summary': {'observation_count': 0}}});
         if (path.endsWith('/products') && request.method == 'POST') return jsonResponse({'data': {'id': 'p-2', 'name': 'Product Two', 'base_unit_id': 'u-1', 'status': 'ACTIVE'}}, 201);
