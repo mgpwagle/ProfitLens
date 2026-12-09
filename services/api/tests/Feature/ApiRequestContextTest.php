@@ -42,7 +42,7 @@ class ApiRequestContextTest extends TestCase
             ->assertStatus(500)
             ->assertHeader('X-Request-ID', 'failure-trace-42')
             ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeader('Cache-Control', 'no-store')
+            ->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('error.code', 'INTERNAL_ERROR');
     }
 
