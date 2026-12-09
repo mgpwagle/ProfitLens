@@ -480,3 +480,12 @@ For a multi-commit change batch, list all commit SHAs. If a check fails, log the
 - The round-trip test created a disposable age identity, encrypted a MySQL logical backup, restored it into the separate `profitlens_restore_drill` database, verified the restored sentinel row equals `backup-restore-ok`, and checked the archive SHA-256 sidecar. This is hosted CI evidence; it is not a production-like environment recovery drill.
 - OPS-01 remains IN PROGRESS until a separate isolated restore drill is completed and recovery assumptions are decided/documented: RPO/RTO, backup retention, off-site copy/replication, age key escrow/recovery, and coverage for private uploaded objects and application encryption keys. No production DR readiness is claimed.
 - OPS-02 and SEC-01 remain BACKLOG. Continue with OPS-01 closeout rather than starting dependent operational/security sign-off prematurely.
+
+
+## 9 December 2026 — OPS-02 observability implementation started
+- Added API request correlation middleware with safe `X-Request-ID` acceptance/fallback, response header propagation, sanitized structured request completion/failure events and log-context cleanup.
+- Set JSON as the default stderr log formatter.
+- Added structured queue-health logs, critical unsupported-configuration/threshold events and a five-minute scheduled queue-health check.
+- Added `docs/operations/OBSERVABILITY.md`.
+- Added correlation/logging regression tests. CI for the final combined slice is pending; no pass claim is made here.
+- OPS-02 remains IN PROGRESS. External aggregation, metrics, alert routing/paging, ownership and production-like alert drills remain open.
