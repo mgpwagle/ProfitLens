@@ -344,7 +344,12 @@ class ProfitLensApiClient {
     return decoded['data'] as Map<String, dynamic>;
   }
 
-  Future<List<dynamic>> files() async {\n    final response = await _request('/workspace/files', workspace: true);\n    return response['data'] as List<dynamic>;\n  }\n\n  Future<Map<String, dynamic>> featureAccess(String featureKey) async {
+  Future<List<dynamic>> files() async {
+    final response = await _request('/workspace/files', workspace: true);
+    return response['data'] as List<dynamic>;
+  }
+
+  Future<Map<String, dynamic>> featureAccess(String featureKey) async {
     final response = await _request(
       '/workspace/features/${Uri.encodeComponent(featureKey)}',
       workspace: true,
