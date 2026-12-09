@@ -9,7 +9,7 @@ class ApiRequestContextTest extends TestCase
 {
     public function test_stderr_logging_uses_json_formatter_by_default(): void
     {
-        $this->assertSame(\\Monolog\\Formatter\\JsonFormatter::class, config('logging.channels.stderr.formatter'));
+        $this->assertSame(\Monolog\Formatter\JsonFormatter::class, config('logging.channels.stderr.formatter'));
     }
 
     public function test_valid_request_id_is_returned_and_added_to_log_context(): void
