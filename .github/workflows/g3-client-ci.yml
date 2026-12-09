@@ -6,6 +6,7 @@ on:
     paths:
       - 'apps/web/**'
       - 'apps/mobile/**'
+      # Keep catalogue and supplier-price web/Android workflows under the same CI gate.
       - '.github/workflows/g3-client-ci.yml'
 
 permissions:
