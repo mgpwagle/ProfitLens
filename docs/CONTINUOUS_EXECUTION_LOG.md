@@ -292,3 +292,11 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - Transaction read endpoint is tenant/business scoped, paginated, supports transaction type/date filters, and returns normalized line details.
 - Latest inspected main commit: b74f6ade150edecf29cf2d7e561cf2dd793f6727. GitHub Actions has not produced a run or status for the API-content commits through the connected GitHub workflow interface; no CI pass is claimed. Migration and test execution remain unverified.
 - Remaining external acceptance gates: select/configure OCR provider and supply redacted representative PDF/image/XLS/XLSX/CSV bills. Legacy XLS binary parsing is not implemented in the local deterministic parser. Goods receipt, sales fulfilment, inventory movements, accounting journals, payment allocations and reversal workflows remain separate pending domains; invoice approval intentionally does not mutate stock.
+
+
+### 2026-12-10 — XLSX parser security hardening (IN PROGRESS)
+- Hardened ZIP inspection against duplicate/ambiguous entry names, oversized individual entries, excessive compression ratios, expanded archive size, external worksheet relationships and unsafe worksheet targets. XML parsing now rejects DTD/entity declarations and remains non-networked.
+- Added three regression tests for zip-bomb-style compression, XML entity declarations and external worksheet relationships. Added `tests/Unit` to the PHPUnit test suites; before this change the new unit tests would not have been discovered by the configured test runner.
+- **Validation status:** source and test files were re-fetched from GitHub after commit and visually inspected. No PHP runtime, PHPUnit, Pint, PHPStan, MySQL migration or CI workflow run is available for these latest commits. The connected GitHub Actions run lookup returns no push runs/statuses for the commits, so this slice is NOT marked passed.
+- Next checks: execute `vendor/bin/phpunit`, Pint and PHPStan in API CI; inspect any failure and fix before closing. XLSX parsing remains limited to the first worksheet and 500 data rows/100 columns. Legacy XLS, PDF/image OCR, sample-based accuracy and owner/provider approval remain open.
+- Latest code/config commit at this entry: `38b4a5e4af2390abea8055b12ae337240cfae597`.
