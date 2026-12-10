@@ -166,6 +166,7 @@ class DocumentIntakeController extends Controller
             'line_items' => $payload['line_items'] ?? [],
         ];
         $errors = $this->validateArithmetic($data);
+        $duplicateDocumentId = null;
         $supplier = mb_strtolower(trim((string) ($data['supplier_name'] ?? '')));
         $invoice = mb_strtolower(trim((string) ($data['invoice_number'] ?? '')));
         if ($supplier !== '' && $invoice !== '') {
@@ -174,6 +175,7 @@ class DocumentIntakeController extends Controller
                 ->whereRaw('LOWER(TRIM(supplier_name)) = ?', [$supplier])
                 ->whereRaw('LOWER(TRIM(invoice_number)) = ?', [$invoice])->first();
             if ($duplicate) {
+                $duplicateDocumentId = $duplicate->id;
                 $errors[] = ['code' => 'POSSIBLE_DUPLICATE_INVOICE', 'duplicate_document_id' => $duplicate->id];
             }
         }
@@ -187,13 +189,18 @@ class DocumentIntakeController extends Controller
             'extracted_at' => now()->toISOString(),
             'automatic_posting' => false,
         ];
-        DB::transaction(function () use ($workspaceId, $businessId, $documentId, $userId, $data, $errors, $extractionMetadata, $audit): void {
+        DB::transaction(function () use ($workspaceId, $businessId, $documentId, $userId, $data, $errors, $duplicateDocumentId, $extractionMetadata, $audit): void {
+            $lockedDocument = DB::table('business_documents')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $documentId)->lockForUpdate()->first();
+            abort_if($lockedDocument === null, 404);
+            abort_unless(in_array($lockedDocument->status, ['NEEDS_REVIEW', 'REJECTED'], true), 409, 'This document is no longer eligible for extraction.');
             DB::table('business_documents')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $documentId)->update([
                     ...$data,
                     'line_items' => json_encode($data['line_items'], JSON_THROW_ON_ERROR),
                     'extraction_payload' => json_encode($extractionMetadata, JSON_THROW_ON_ERROR),
                     'validation_errors' => json_encode($errors, JSON_THROW_ON_ERROR),
+                    'duplicate_of_id' => $duplicateDocumentId,
                     'review_version' => DB::raw('review_version + 1'),
                     'status' => 'NEEDS_REVIEW',
                     'updated_at' => now(),
@@ -287,6 +294,7 @@ class DocumentIntakeController extends Controller
         abort_unless(in_array($document->status, ['NEEDS_REVIEW', 'REJECTED'], true), 409, 'This document is no longer editable.');
 
         $errors = $this->validateArithmetic($data);
+        $duplicateDocumentId = null;
         $supplier = mb_strtolower(trim((string) ($data['supplier_name'] ?? '')));
         $invoice = mb_strtolower(trim((string) ($data['invoice_number'] ?? '')));
         if ($supplier !== '' && $invoice !== '') {
@@ -295,11 +303,16 @@ class DocumentIntakeController extends Controller
                 ->whereRaw('LOWER(TRIM(supplier_name)) = ?', [$supplier])
                 ->whereRaw('LOWER(TRIM(invoice_number)) = ?', [$invoice])->first();
             if ($duplicate) {
+                $duplicateDocumentId = $duplicate->id;
                 $errors[] = ['code' => 'POSSIBLE_DUPLICATE_INVOICE', 'duplicate_document_id' => $duplicate->id];
             }
         }
 
-        DB::transaction(function () use ($data, $errors, $workspaceId, $businessId, $documentId, $userId, $audit): void {
+        DB::transaction(function () use ($data, $errors, $duplicateDocumentId, $workspaceId, $businessId, $documentId, $userId, $audit): void {
+            $lockedDocument = DB::table('business_documents')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $documentId)->lockForUpdate()->first();
+            abort_if($lockedDocument === null, 404);
+            abort_unless(in_array($lockedDocument->status, ['NEEDS_REVIEW', 'REJECTED'], true), 409, 'This document is no longer editable.');
             DB::table('business_documents')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $documentId)->update([
                     'document_type' => $data['document_type'],
@@ -313,6 +326,7 @@ class DocumentIntakeController extends Controller
                     'grand_total' => $data['grand_total'] ?? null,
                     'line_items' => json_encode($data['line_items'] ?? [], JSON_THROW_ON_ERROR),
                     'validation_errors' => json_encode($errors, JSON_THROW_ON_ERROR),
+                    'duplicate_of_id' => $duplicateDocumentId,
                     'review_version' => DB::raw('review_version + 1'),
                     'reviewed_by_user_id' => $userId, 'reviewed_at' => now(), 'updated_at' => now(),
                     'status' => 'NEEDS_REVIEW',
@@ -346,6 +360,8 @@ class DocumentIntakeController extends Controller
                 return ['record_id' => $existing->id, 'already_recorded' => true];
             }
             abort_unless($document->status === 'NEEDS_REVIEW', 409, 'Only a reviewed document can be approved.');
+            abort_if($document->reviewed_at === null, 422, 'A human review must be saved before approval.');
+            abort_if($document->duplicate_of_id !== null, 422, 'Resolve the duplicate invoice before approval.');
             $errors = json_decode($document->validation_errors ?: '[]', true, 512, JSON_THROW_ON_ERROR);
             abort_if($errors !== [], 422, 'Resolve all validation errors before approval.');
             abort_if(

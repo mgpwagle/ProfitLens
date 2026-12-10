@@ -244,6 +244,69 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->assertDatabaseCount('business_document_records', 0);
     }
 
+    public function test_duplicate_supplier_invoice_is_linked_and_cannot_be_approved(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace, $business] = $this->ownerAndBusiness('ingest-duplicate-invoice@example.com');
+        $payload = [
+            'document_type' => 'PURCHASE_INVOICE', 'supplier_name' => 'Acme Supplies',
+            'invoice_number' => 'DUP-200', 'invoice_date' => '2026-12-10',
+            'currency' => 'INR', 'subtotal' => '100.00', 'discount_total' => '0.00',
+            'tax_total' => '18.00', 'grand_total' => '118.00',
+            'line_items' => [[
+                'description' => 'Widget', 'quantity' => '2.0000', 'unit' => 'EA',
+                'rate' => '50.0000', 'tax_amount' => '18.00', 'line_total' => '100.00',
+            ]],
+        ];
+
+        $documentIds = [];
+        foreach (['duplicate-a.pdf', 'duplicate-b.pdf'] as $name) {
+            $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+                ->postJson('/api/v1/workspace/files', [
+                    'file' => UploadedFile::fake()->createWithContent($name, '%PDF-1.4 '.$name),
+                    'business_id' => $business,
+                ])->assertCreated()->json('data.id');
+            $documentIds[] = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+                ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$fileId}/intake")
+                ->assertCreated()->json('data.id');
+        }
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->putJson("/api/v1/workspace/businesses/{$business}/documents/{$documentIds[0]}/review", $payload)
+            ->assertOk()->assertJsonPath('data.approval_allowed', true);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->putJson("/api/v1/workspace/businesses/{$business}/documents/{$documentIds[1]}/review", $payload)
+            ->assertOk()->assertJsonPath('data.approval_allowed', false)
+            ->assertJsonPath('data.validation_errors.0.code', 'POSSIBLE_DUPLICATE_INVOICE');
+
+        $this->assertDatabaseHas('business_documents', [
+            'id' => $documentIds[1], 'duplicate_of_id' => $documentIds[0],
+        ]);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$documentIds[1]}/approve")
+            ->assertUnprocessable();
+        $this->assertDatabaseCount('business_document_records', 0);
+    }
+
+    public function test_document_cannot_be_approved_before_a_human_review_is_saved(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace, $business] = $this->ownerAndBusiness('ingest-human-review-required@example.com');
+        $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent('unreviewed.csv', "item,qty,rate\nWidget,1,10\n"),
+                'business_id' => $business,
+            ])->assertCreated()->json('data.id');
+        $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$fileId}/intake")
+            ->assertCreated()->json('data.id');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/approve")
+            ->assertUnprocessable();
+        $this->assertDatabaseCount('business_document_records', 0);
+    }
+
     public function test_document_revisions_preserve_intake_review_and_recorded_snapshots(): void
     {
         Storage::fake('private');

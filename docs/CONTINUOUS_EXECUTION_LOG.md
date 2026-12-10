@@ -268,3 +268,11 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - Document intake, extraction, manual review, rejection and approval now capture immutable structured snapshots inside the same database transaction as the state change. Snapshots retain parsed fields, line items, confidence/source references, validation findings and review version; original file bytes are not copied.
 - Added a tenant/business-authorized revisions endpoint, wired the web review panel to display immutable revision history, and added a regression test covering intake → review → recorded history.
 - This is a code candidate only until CI validates PHP syntax/static analysis, feature tests and MySQL migration/transaction behavior. ING-T008 is not closed: source-document approval is not a purchase/sales/expense or stock ledger posting.
+
+
+### 2026-12-10 — Review/approval race and invoice duplicate safeguards (awaiting CI)
+- Extraction and manual review now re-lock the document row and re-check its lifecycle state inside the write transaction, preventing a delayed extraction/review request from restoring a document after it has been recorded.
+- Supplier + invoice-number duplicate candidates are now linked through `duplicate_of_id`; a linked duplicate is blocked from approval until resolved.
+- Approval now requires a saved human review (`reviewed_at`) and rejects duplicate-linked documents, in addition to existing arithmetic/required-field checks.
+- Added regression tests for duplicate invoice linking/approval blocking and the human-review-before-approval gate.
+- Prior revision-history candidate passed PHPStan, PHP syntax/formatting, feature tests, MySQL migration smoke and MySQL transactional integration; API image/Compose/backup steps were still running at the last check. This follow-up is not yet tested.
