@@ -378,6 +378,18 @@ export async function getBusinessDocumentHistory(businessId: string, documentId:
   );
   return result.data;
 }
+export type DocumentRevision = {
+  id: string; revision_number: number; event_type: string;
+  snapshot: Record<string, unknown>; actor_user_id: string | null; created_at: string;
+};
+export async function getBusinessDocumentRevisions(businessId: string, documentId: string): Promise<DocumentRevision[]> {
+  const result = await apiRequest<ApiEnvelope<DocumentRevision[]>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/documents/${encodeURIComponent(documentId)}/revisions`,
+    { workspace: true },
+  );
+  return result.data;
+}
+
 export async function extractBusinessDocument(businessId: string, documentId: string) {
   const result = await apiRequest<ApiEnvelope<{
     id: string; status: string; extraction_state: string; field_confidence: Record<string, number>;

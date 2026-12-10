@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  approveBusinessDocument, extractBusinessDocument, getBusinessDocument, getBusinessDocumentHistory, getBusinessDocuments, getWorkspaceFilePreview,
+  approveBusinessDocument, extractBusinessDocument, getBusinessDocument, getBusinessDocumentHistory, getBusinessDocumentRevisions, getBusinessDocuments, getWorkspaceFilePreview,
   rejectBusinessDocument, saveBusinessDocumentReview, startBusinessDocumentIntake,
 } from '../api/client';
-import type { BusinessDocument, DocumentHistoryEvent, DocumentLineItem, DocumentQueueItem, WorkspaceFile } from '../api/client';
+import type { BusinessDocument, DocumentHistoryEvent, DocumentLineItem, DocumentQueueItem, DocumentRevision, WorkspaceFile } from '../api/client';
 
 type Props = { businessId: string; files: WorkspaceFile[] };
 type Draft = {
@@ -21,6 +21,7 @@ export default function DocumentReviewPanel({ businessId, files }: Props) {
   const [queue, setQueue] = useState<DocumentQueueItem[]>([]);
   const [selected, setSelected] = useState<BusinessDocument | null>(null);
   const [history, setHistory] = useState<DocumentHistoryEvent[]>([]);
+  const [revisions, setRevisions] = useState<DocumentRevision[]>([]);
   const [sourcePreviewUrl, setSourcePreviewUrl] = useState<string | null>(null);
   const [sourcePreviewError, setSourcePreviewError] = useState('');
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -73,13 +74,14 @@ export default function DocumentReviewPanel({ businessId, files }: Props) {
     await refresh();
     const detail = await getBusinessDocument(businessId, result.id);
     openDetail(detail);
-    setHistory(await getBusinessDocumentHistory(businessId, result.id));
+    const [events, snapshots] = await Promise.all([getBusinessDocumentHistory(businessId, result.id), getBusinessDocumentRevisions(businessId, result.id)]);
+    setHistory(events); setRevisions(snapshots);
     setNotice(result.duplicate ? 'This file was already added. Opened the existing review.' : 'Document added to review. No business balances or stock have changed.');
   });
 
   const open = (id: string) => void run(async () => {
-    const [detail, events] = await Promise.all([getBusinessDocument(businessId, id), getBusinessDocumentHistory(businessId, id)]);
-    openDetail(detail); setHistory(events);
+    const [detail, events, snapshots] = await Promise.all([getBusinessDocument(businessId, id), getBusinessDocumentHistory(businessId, id), getBusinessDocumentRevisions(businessId, id)]);
+    openDetail(detail); setHistory(events); setRevisions(snapshots);
   });
   const openDetail = (doc: BusinessDocument) => {
     setSelected(doc);
@@ -102,8 +104,8 @@ export default function DocumentReviewPanel({ businessId, files }: Props) {
       const result = await saveBusinessDocumentReview(businessId, selected.id, {
         ...draft, line_items: parsed,
       });
-      const [detail, events] = await Promise.all([getBusinessDocument(businessId, selected.id), getBusinessDocumentHistory(businessId, selected.id)]);
-      setSelected(detail); setHistory(events); await refresh();
+      const [detail, events, snapshots] = await Promise.all([getBusinessDocument(businessId, selected.id), getBusinessDocumentHistory(businessId, selected.id), getBusinessDocumentRevisions(businessId, selected.id)]);
+      setSelected(detail); setHistory(events); setRevisions(snapshots); await refresh();
       setNotice(result.approval_allowed ? 'Review saved. Validation passed; you may approve this source record.' : `Review saved with ${result.validation_errors.length} validation issue(s). Correct them before approval.`);
     });
   };
@@ -112,8 +114,8 @@ export default function DocumentReviewPanel({ businessId, files }: Props) {
     if (!selected) return;
     void run(async () => {
       const result = await extractBusinessDocument(businessId, selected.id);
-      const [detail, events] = await Promise.all([getBusinessDocument(businessId, selected.id), getBusinessDocumentHistory(businessId, selected.id)]);
-      setSelected(detail); setHistory(events);
+      const [detail, events, snapshots] = await Promise.all([getBusinessDocument(businessId, selected.id), getBusinessDocumentHistory(businessId, selected.id), getBusinessDocumentRevisions(businessId, selected.id)]);
+      setSelected(detail); setHistory(events); setRevisions(snapshots);
       setNotice(`Extraction returned unverified values with ${Object.keys(result.field_confidence ?? {}).length} confidence scores. Verify and correct them before approval.`);
     });
   };
@@ -196,6 +198,14 @@ export default function DocumentReviewPanel({ businessId, files }: Props) {
           <span>{event.event_type.replaceAll('BUSINESS_DOCUMENT_', '').replaceAll('_', ' ').toLowerCase()}</span>
           <time>{new Date(event.created_at).toLocaleString()}</time>
         </div>)}
+      </section>
+      <section className="document-history">
+        <strong>Immutable revision snapshots</strong>
+        {revisions.map((revision) => <div className="document-history-row" key={revision.id}>
+          <span>v{revision.revision_number} · {revision.event_type.replaceAll('_', ' ').toLowerCase()} · {String(revision.snapshot.status ?? '')}</span>
+          <time>{new Date(revision.created_at).toLocaleString()}</time>
+        </div>)}
+        {revisions.length === 0 && <span className="form-footnote">No revision snapshots are available yet.</span>}
       </section>
       <p className="form-footnote">Approval creates a single reviewed source-document record. Inventory, sales and accounting ledgers are not yet updated by this milestone.</p>
     </form>}
