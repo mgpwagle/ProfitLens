@@ -1,4 +1,10 @@
 
+### 2026-12-10 — CSV/XLSX parser validation evidence (IN PROGRESS)
+- XLSX parser was hardened to normalize ZIP entry separators and use bounded, non-network XML parsing while preserving worksheet cell references and inline-string handling. An attempted stricter namespace child traversal exposed empty cell references in the XLSX fixture; it was reverted to the verified SimpleXML element access path.
+- Latest API run #349 (`48471810172`, commit `32139c5d`) passed PHPStan, PHP syntax/Pint, all feature tests including CSV/XLSX extraction and formula-free worksheet fixture, MySQL migration smoke, MySQL transactional integration, API container build, Compose readiness and encrypted backup/restore.
+- Current deterministic formats: CSV and XLSX. Legacy XLS, PDF and images still require the configured external extraction provider. The provider remains disabled by default until owner approval and credentials are supplied.
+
+
 ### 2026-12-10 — Native XLSX invoice extraction (IN PROGRESS)
 - Added `XlsxInvoiceParser` using bounded ZIP/XML parsing, first-sheet relationship resolution, shared/inline strings, Excel date-style conversion, and safe conversion into the common CSV invoice mapper. Formula cells, error cells, external links, embedded objects, macros, path traversal, oversized archives and excessive rows/columns are rejected; formulas are never executed.
 - The document extraction endpoint now routes XLSX to the deterministic parser without requiring an external provider. CSV remains deterministic; image/PDF and legacy XLS use the configured provider adapter.

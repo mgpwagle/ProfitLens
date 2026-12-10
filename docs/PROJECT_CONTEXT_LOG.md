@@ -1,4 +1,6 @@
 
+- Latest API CI #349 passed with CSV and XLSX deterministic extraction tests, MySQL transactional tests, Docker Compose readiness and encrypted backup/restore. CSV/XLSX parsers do not auto-post; results remain in human review.
+
 - Native XLSX extraction is now being implemented with bounded ZIP/XML parsing and no formula execution; CSV and XLSX can be parsed without an external provider. Legacy XLS and PDF/image still need provider support.
 
 - Deterministic CSV invoice extraction is implemented; it maps header aliases and line items with row provenance, remains unverified and cannot auto-post. XLS/XLSX native parsing and OCR for image/PDF still require additional parser/provider work.
