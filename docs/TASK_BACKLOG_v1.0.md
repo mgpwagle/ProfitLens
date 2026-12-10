@@ -237,15 +237,15 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| ING-T001 | Implement upload API and file metadata lifecycle | P0 | PLAT-T012, PLAT-T007 | Supported files upload with tenant and ownership checks | IN PROGRESS |
+| ING-T001 | Implement upload API and file metadata lifecycle | P0 | PLAT-T012, PLAT-T007 | Secure tenant-scoped file upload plus business-document intake lifecycle, review states and audit | IN PROGRESS — secure upload/list/download and business document intake/list/detail/review/reject/approve endpoints added; source-file hash dedup and business-record snapshot posting are implemented. Still pending format parsing, extraction provider and end-to-end client workflow. |
 | ING-T002 | Implement image/PDF/spreadsheet validation and safe parsing | P0 | ING-T001 | Invalid, oversized and malformed files rejected safely | BACKLOG |
-| ING-T003 | Implement duplicate document fingerprinting | P0 | ING-T001 | Re-upload does not create duplicate posted records | BACKLOG |
+| ING-T003 | Implement duplicate document fingerprinting | P0 | ING-T001 | Re-upload does not create duplicate posted records | IN PROGRESS — workspace/business SHA-256 fingerprint prevents duplicate intake for the same file; supplier+invoice duplicate candidates are flagged during review. Needs race/concurrency and invoice-normalization test coverage. |
 | ING-T004 | Implement OCR/extraction provider adapter | P1 | ARCH-T042, PLAT-T013 | Provider output maps to provider-neutral extraction schema | BACKLOG |
 | ING-T005 | Implement field confidence and source-coordinate references | P1 | ING-T004 | Extracted values link to source page/region when available | BACKLOG |
-| ING-T006 | Implement deterministic totals, tax and arithmetic validation | P0 | ING-T004, ARCH-T056 | Mismatched totals are flagged, never silently accepted | BACKLOG |
-| ING-T007 | Implement review/correction queue and approval workflow | P0 | ING-T005, ING-T006 | Owner can correct fields and approve/reject with audit trail | BACKLOG |
-| ING-T008 | Implement idempotent posting orchestration | P0 | ING-T007, ledger schema | Repeated approve/retry cannot post twice | BACKLOG |
-| ING-T009 | Test multi-page, low-quality, duplicate and malformed document cases | P0 | ING-T001–T008 | Test evidence covers supported file classes and failure cases | BACKLOG |
+| ING-T006 | Implement deterministic totals, tax and arithmetic validation | P0 | ING-T004, ARCH-T056 | Mismatched totals are flagged, never silently accepted | IN PROGRESS — deterministic line extension, subtotal, tax sum and grand-total checks block approval on mismatch; currency-specific rounding and tax-inclusive/exclusive rules remain. |
+| ING-T007 | Implement review/correction queue and approval workflow | P0 | ING-T005, ING-T006 | Owner can correct fields and approve/reject with audit trail | IN PROGRESS — tenant-scoped document list/detail, editable header/lines, validation feedback, reject and approval endpoints with audit events added; web/mobile review UI and source coordinates pending. |
+| ING-T008 | Implement idempotent posting orchestration | P0 | ING-T007, ledger schema | Repeated approve/retry cannot post twice | IN PROGRESS — approval transaction creates one immutable business_document_record per source document and returns the existing record on retry. This is a reviewed source-document record only; inventory/financial ledger posting is not implemented yet. |
+| ING-T009 | Test multi-page, low-quality, duplicate and malformed document cases | P0 | ING-T001–T008 | Test evidence covers supported file classes and failure cases | IN PROGRESS — workflow regression tests added for review/approval idempotency and arithmetic mismatch; multi-page/OCR/format-fuzz and duplicate concurrency coverage pending. |
 
 ## 14. Trusted operational ledger tasks (P5)
 
