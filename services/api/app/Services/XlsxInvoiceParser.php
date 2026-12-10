@@ -39,7 +39,7 @@ class XlsxInvoiceParser
                 $uncompressed = 0;
                 for ($i = 0; $i < $zip->numFiles; $i++) {
                     $stat = $zip->statIndex($i);
-                    $name = (string) ($stat['name'] ?? '');
+                    $name = str_replace('\\', '/', (string) ($stat['name'] ?? ''));
                     $uncompressed += (int) ($stat['size'] ?? 0);
                     if ($name === '' || str_contains($name, '..') || str_starts_with($name, '/') ||
                         str_starts_with($name, 'xl/externalLinks/') || str_starts_with($name, 'xl/embeddings/') ||
@@ -72,15 +72,16 @@ class XlsxInvoiceParser
                 try {
                     foreach ($rows as $row) {
                         $values = [];
-                        foreach ($row->c as $cell) {
-                            if (isset($cell->f)) {
+                        foreach ($row->children('http://schemas.openxmlformats.org/spreadsheetml/2006/main')->c as $cell) {
+                            $cellChildren = $cell->children('http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+                            if (isset($cellChildren->f)) {
                                 throw new RuntimeException('XLSX formulas are not evaluated. Replace formula cells with verified values before upload.');
                             }
                             $reference = (string) $cell['r'];
                             $column = $this->columnIndex($reference);
                             $type = (string) $cell['t'];
                             $style = (int) ($cell['s'] ?? 0);
-                            $value = (string) ($cell->v ?? '');
+                            $value = (string) ($cellChildren->v ?? '');
                             if ($type === 's') {
                                 $value = $shared[(int) $value] ?? '';
                             } elseif ($type === 'inlineStr') {
@@ -143,7 +144,7 @@ class XlsxInvoiceParser
         $strings = [];
         foreach ($items ?: [] as $item) {
             $text = '';
-            foreach ($item->xpath('.//m:t') ?: [] as $part) {
+            foreach ($item->xpath('.//*[local-name()="t"]') ?: [] as $part) {
                 $text .= (string) $part;
             }
             $strings[] = $text;
@@ -208,7 +209,8 @@ class XlsxInvoiceParser
     private function inlineString(SimpleXMLElement $cell): string
     {
         $text = '';
-        foreach ($cell->is->xpath('.//*[local-name()="t"]') ?: [] as $part) {
+        $inline = $cell->children('http://schemas.openxmlformats.org/spreadsheetml/2006/main')->is;
+        foreach ($inline->xpath('.//*[local-name()="t"]') ?: [] as $part) {
             $text .= (string) $part;
         }
 
