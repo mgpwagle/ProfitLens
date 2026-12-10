@@ -50,7 +50,7 @@ return new class extends Migration
             $table->char('workspace_id', 36);
             $table->char('business_id', 36);
             $table->char('product_id', 36);
-            $table->char('goods_receipt_line_id', 36);
+            $table->char('goods_receipt_line_id', 36)->nullable();
             $table->string('movement_type', 24);
             $table->decimal('quantity_delta', 20, 4);
             $table->date('movement_date');
