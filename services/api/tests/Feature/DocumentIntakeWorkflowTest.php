@@ -419,10 +419,10 @@ class DocumentIntakeWorkflowTest extends TestCase
             ]],
         ];
 
-        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+        $firstReceiptId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($url, $firstPayload)->assertCreated()
             ->assertJsonPath('data.status', 'POSTED')
-            ->assertJsonPath('data.idempotent_replay', false);
+            ->assertJsonPath('data.idempotent_replay', false)->json('data.id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($url, $firstPayload)->assertOk()
             ->assertJsonPath('data.idempotent_replay', true);
@@ -451,7 +451,19 @@ class DocumentIntakeWorkflowTest extends TestCase
             ->getJson("/api/v1/workspace/businesses/{$business}/stock")
             ->assertOk()->assertJsonPath('data.0.product_id', $productId)
             ->assertJsonPath('data.0.quantity_on_hand', '2.0000');
-        $this->assertDatabaseCount('inventory_movements', 2);
+
+        $reverseUrl = "/api/v1/workspace/businesses/{$business}/goods-receipts/{$firstReceiptId}/reverse";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($reverseUrl, ['reason' => 'Supplier returned incorrect goods'])
+            ->assertOk()->assertJsonPath('data.status', 'REVERSED')
+            ->assertJsonPath('data.already_reversed', false);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($reverseUrl, ['reason' => 'Supplier returned incorrect goods'])
+            ->assertOk()->assertJsonPath('data.already_reversed', true);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/stock")
+            ->assertOk()->assertJsonPath('data.0.quantity_on_hand', '0.5000');
+        $this->assertDatabaseCount('inventory_movements', 3);
         $this->assertDatabaseCount('goods_receipts', 2);
     }
 
