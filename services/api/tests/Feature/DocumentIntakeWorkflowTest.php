@@ -463,6 +463,10 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson("/api/v1/workspace/businesses/{$business}/stock")
             ->assertOk()->assertJsonPath('data.0.quantity_on_hand', '0.5000');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/stock/movements?product_id={$productId}")
+            ->assertOk()->assertJsonPath('total', 3)
+            ->assertJsonPath('data.0.movement_type', 'PURCHASE_RECEIPT_REVERSAL');
         $this->assertDatabaseCount('inventory_movements', 3);
         $this->assertDatabaseCount('goods_receipts', 2);
     }
