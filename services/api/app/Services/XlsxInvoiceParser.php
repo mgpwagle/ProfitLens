@@ -37,14 +37,29 @@ class XlsxInvoiceParser
                     throw new RuntimeException('XLSX archive contains an invalid number of entries.');
                 }
                 $uncompressed = 0;
+                $entryNames = [];
                 for ($i = 0; $i < $zip->numFiles; $i++) {
                     $stat = $zip->statIndex($i);
                     $name = str_replace('\\', '/', (string) ($stat['name'] ?? ''));
-                    $uncompressed += (int) ($stat['size'] ?? 0);
+                    $normalizedName = strtolower($name);
+                    $entrySize = (int) ($stat['size'] ?? 0);
+                    $compressedSize = (int) ($stat['comp_size'] ?? 0);
+                    $uncompressed += $entrySize;
+
+                    // Reject ambiguous archive paths and highly-compressed entries before
+                    // reading XML into memory. The upload limit alone does not stop zip bombs.
                     if ($name === '' || str_contains($name, '..') || str_starts_with($name, '/') ||
-                        str_starts_with($name, 'xl/externalLinks/') || str_starts_with($name, 'xl/embeddings/') ||
-                        str_starts_with($name, 'xl/activeX/') || str_ends_with($name, 'vbaProject.bin')) {
+                        isset($entryNames[$normalizedName]) ||
+                        str_starts_with($normalizedName, 'xl/externallinks/') ||
+                        str_starts_with($normalizedName, 'xl/embeddings/') ||
+                        str_starts_with($normalizedName, 'xl/activex/') ||
+                        str_ends_with($normalizedName, 'vbaproject.bin')) {
                         throw new RuntimeException('XLSX archive contains an unsupported or unsafe entry.');
+                    }
+                    $entryNames[$normalizedName] = true;
+                    if ($entrySize > 20 * 1024 * 1024 ||
+                        ($entrySize > 1024 * 1024 && ($compressedSize === 0 || $entrySize / $compressedSize > 200))) {
+                        throw new RuntimeException('XLSX archive contains an oversized or highly-compressed entry.');
                     }
                     if ($uncompressed > 100 * 1024 * 1024) {
                         throw new RuntimeException('XLSX expanded content exceeds the safe parsing limit.');
@@ -193,8 +208,13 @@ class XlsxInvoiceParser
         $relationships = $this->xml($relationshipsContents);
         foreach ($relationships->xpath('//*[local-name()="Relationship"]') ?: [] as $relationship) {
             if ((string) $relationship['Id'] === $relationshipId) {
+                if (strtolower((string) $relationship['TargetMode']) === 'external' ||
+                    ! str_ends_with(strtolower((string) $relationship['Type']), '/worksheet')) {
+                    throw new RuntimeException('XLSX first worksheet relationship is not a safe internal worksheet.');
+                }
                 $target = ltrim((string) $relationship['Target'], '/');
-                if (str_contains($target, '..')) {
+                if ($target === '' || str_contains($target, '..') || str_contains($target, '\\\\') ||
+                    str_contains($target, '?') || str_contains($target, '#')) {
                     throw new RuntimeException('XLSX worksheet relationship is unsafe.');
                 }
 
@@ -232,6 +252,9 @@ class XlsxInvoiceParser
     {
         $previous = libxml_use_internal_errors(true);
         try {
+            if (preg_match('/<!\\s*(?:DOCTYPE|ENTITY)\\b/i', $contents)) {
+                throw new RuntimeException('XLSX XML document types and entities are not supported.');
+            }
             $xml = simplexml_load_string($contents, SimpleXMLElement::class, LIBXML_NONET | LIBXML_NOBLANKS | LIBXML_NOCDATA);
             if (! $xml instanceof SimpleXMLElement) {
                 throw new RuntimeException('XLSX contains malformed XML.');
