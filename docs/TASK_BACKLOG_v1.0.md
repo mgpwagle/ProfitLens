@@ -1162,3 +1162,9 @@ This addendum is the current OPS-02 status; older historical backlog snapshots r
 - Follow-up implementation: business transaction listing/read API now returns transaction headers and line details under workspace/business authorization; pagination and type/date filters included. CI pending.
 
 - Transaction posting follow-up: tenant/business-scoped transaction listing and line-detail read API implemented; type/date filters and pagination added. Review readiness now reports missing required fields/line items and unsupported document types; duplicate invoice matching includes document type. CI and database migration execution are still unverified. ING-T008 remains IN PROGRESS pending full goods receipt, fulfilment, inventory and accounting workflows.
+
+
+## 2026-12-10 — XLSX parser security follow-up
+- ZIP parsing now rejects duplicate entry names, per-entry expansion above 20 MB, compression ratios above 200:1 for entries larger than 1 MB, archive expansion above 100 MB, macro/embedding/external-link entries and unsafe worksheet relationships.
+- XML DTD/entity declarations are rejected. Added unit tests for compressed archive abuse, entity declarations and external worksheet links; configured PHPUnit to discover `tests/Unit` as well as feature tests.
+- **Status: IN PROGRESS / NOT CI-VERIFIED.** The connected GitHub Actions interface reports no push workflow runs or commit statuses for the current API commits. Do not treat the tests as executed until CI or a local API environment runs them.
