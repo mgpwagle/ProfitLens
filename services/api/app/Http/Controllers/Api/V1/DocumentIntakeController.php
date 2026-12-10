@@ -459,6 +459,63 @@ class DocumentIntakeController extends Controller
         return response()->json(['data' => ['id' => $documentId, 'status' => 'REJECTED']]);
     }
 
+    public function transactions(Request $request, string $businessId, WorkspaceBusinessAccess $access)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $this->authorizeBusiness($request, $workspaceId, $businessId, $access);
+        $filters = $request->validate([
+            'type' => ['sometimes', 'in:PURCHASE,SALE,EXPENSE'],
+            'from' => ['sometimes', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+        $query = DB::table('business_transactions')
+            ->where('workspace_id', $workspaceId)->where('business_id', $businessId);
+        if (isset($filters['type'])) {
+            $query->where('transaction_type', $filters['type']);
+        }
+        if (isset($filters['from'])) {
+            $query->whereDate('transaction_date', '>=', $filters['from']);
+        }
+        if (isset($filters['to'])) {
+            $query->whereDate('transaction_date', '<=', $filters['to']);
+        }
+        $transactions = $query->orderByDesc('transaction_date')->orderByDesc('created_at')
+            ->paginate((int) ($filters['per_page'] ?? 25));
+        $ids = collect($transactions->items())->pluck('id')->all();
+        $lines = $ids === [] ? collect() : DB::table('business_transaction_lines')
+            ->where('workspace_id', $workspaceId)->whereIn('transaction_id', $ids)
+            ->orderBy('line_number')->get()->groupBy('transaction_id');
+
+        $transactions->getCollection()->transform(static function ($transaction) use ($lines): array {
+            return [
+                'id' => $transaction->id,
+                'transaction_type' => $transaction->transaction_type,
+                'counterparty_name' => $transaction->counterparty_name,
+                'invoice_number' => $transaction->invoice_number,
+                'transaction_date' => $transaction->transaction_date,
+                'currency' => $transaction->currency,
+                'subtotal' => $transaction->subtotal,
+                'discount_total' => $transaction->discount_total,
+                'tax_total' => $transaction->tax_total,
+                'grand_total' => $transaction->grand_total,
+                'status' => $transaction->status,
+                'source_document_id' => $transaction->source_document_id,
+                'lines' => ($lines->get($transaction->id) ?? collect())->map(static fn ($line): array => [
+                    'line_number' => (int) $line->line_number,
+                    'description' => $line->description,
+                    'quantity' => $line->quantity,
+                    'unit' => $line->unit,
+                    'rate' => $line->rate,
+                    'tax_amount' => $line->tax_amount,
+                    'line_total' => $line->line_total,
+                ])->values()->all(),
+            ];
+        });
+
+        return response()->json($transactions);
+    }
+
     public function revisions(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');

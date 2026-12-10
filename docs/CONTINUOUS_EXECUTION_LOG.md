@@ -285,3 +285,5 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - OTHER/unknown document types cannot be posted as operational transactions.
 - Added regression assertions for transaction header and line persistence.
 - **Status: IN PROGRESS — candidate not yet committed or CI-tested.** Expense receipt mapping currently uses the common counterparty field; accounting journal, payment allocation, goods receipt, fulfilment, returns and inventory movement ledger remain separate work.
+
+- Follow-up: added a tenant/business-scoped, paginated transaction read endpoint with type/date filters and line details; regression test verifies a recorded purchase can be read back. The transaction migration namespace escaping was corrected after source inspection. CI validation is still required.
