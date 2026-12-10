@@ -1,4 +1,11 @@
 
+### 2026-12-10 — Original PDF/image preview for human verification (IN PROGRESS)
+- Added tenant/business-authorized `GET /workspace/files/{fileId}/preview`, limited to PDF/JPEG/PNG/WebP, with private/no-store, nosniff, sandbox CSP and preview audit event. Unsupported file classes are rejected rather than rendered inline.
+- Web review panel now fetches the original file through the authenticated API and displays PDF/image beside editable invoice fields; object URLs are revoked when the selected document changes or the panel unmounts.
+- Added regression coverage for safe MIME allowlist and cross-workspace preview denial. API/web CI for this latest change is pending.
+- Mobile inline preview is still pending; PDF/XLS/XLSX parsing, OCR provider selection, accuracy evaluation and ledger posting remain open.
+
+
 ### 2026-12-10 — Extraction trigger, confidence evidence and document activity history (IN PROGRESS)
 - Added `GET /workspace/businesses/{businessId}/documents/{documentId}/history`, returning scoped audit activity for intake, extraction, review, rejection and recording. The API uses workspace/business authorization and exposes actor/time/event metadata only.
 - Added web and Android client calls for extraction. The web review panel exposes a Run AI extraction action, confidence/source-reference evidence and activity history. Android review dialog exposes the extraction action and activity events. Extraction is still unavailable until the operator configures an approved provider.

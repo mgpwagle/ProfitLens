@@ -497,6 +497,33 @@ class WorkspaceFileAuthorizationTest extends TestCase
         Storage::disk('private')->assertExists($before->storage_path);
     }
 
+    public function test_inline_document_preview_is_limited_to_safe_mime_types_and_tenant_scoped(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace] = $this->createWorkspace('file-preview-owner@example.com');
+        [$otherToken, $otherWorkspace] = $this->createWorkspace('file-preview-other@example.com');
+        $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent('invoice.pdf', '%PDF-1.4 preview'),
+            ])->assertCreated()->json('data.id');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->get('/api/v1/workspace/files/'.$fileId.'/preview')
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Cache-Control', 'private, no-store');
+
+        $this->withToken($otherToken)->withHeader('X-Workspace-ID', $otherWorkspace)
+            ->getJson('/api/v1/workspace/files/'.$fileId.'/preview')->assertNotFound();
+
+        $csvId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent('rows.csv', "name,qty\nA,1\n"),
+            ])->assertCreated()->json('data.id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson('/api/v1/workspace/files/'.$csvId.'/preview')->assertStatus(415);
+    }
+
     /** @return array{string, string} */
     private function createWorkspace(string $email): array
     {

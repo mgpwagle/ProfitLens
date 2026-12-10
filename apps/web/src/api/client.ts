@@ -389,3 +389,21 @@ export async function extractBusinessDocument(businessId: string, documentId: st
   );
   return result.data;
 }
+
+
+export async function getWorkspaceFilePreview(fileId: string): Promise<Blob> {
+  if (accessToken && (accessTokenExpiresAt === null || !Number.isFinite(accessTokenExpiresAt) || Date.now() >= accessTokenExpiresAt)) {
+    clearClientSession();
+    throw new ApiError('Your session has expired. Please sign in again.', 401, 'SESSION_EXPIRED');
+  }
+  if (!activeWorkspaceId) throw new ApiError('Select a workspace before previewing a file.', 400, 'WORKSPACE_REQUIRED');
+  const headers: Record<string, string> = { Accept: 'application/pdf, image/jpeg, image/png, image/webp', 'X-Workspace-ID': activeWorkspaceId };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const response = await fetch(`${API_BASE_URL}/workspace/files/${encodeURIComponent(fileId)}/preview`, { headers });
+  if (response.status === 401) clearClientSession();
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as ApiErrorBody | null;
+    throw new ApiError(body?.error?.message ?? 'The source document preview is unavailable.', response.status, body?.error?.code);
+  }
+  return response.blob();
+}

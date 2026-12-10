@@ -1,4 +1,6 @@
 
+- Original source preview added to web document review for PDF/JPEG/PNG/WebP via a tenant-scoped inline endpoint. Mobile preview and spreadsheet parsing remain pending.
+
 - Ingestion now includes document activity-history API, web/Android extraction actions and confidence/source-reference evidence display. Provider remains disabled by default; no source document is sent externally until endpoint/token are configured by an approved operator.
 
 - Provider-neutral OCR adapter added in the current G3 ingestion work; disabled by default. Do not enable until the owner approves the provider's data-processing terms and configures endpoint/token. OCR output remains unverified and cannot auto-post.

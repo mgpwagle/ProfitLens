@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  approveBusinessDocument, extractBusinessDocument, getBusinessDocument, getBusinessDocumentHistory, getBusinessDocuments,
+  approveBusinessDocument, extractBusinessDocument, getBusinessDocument, getBusinessDocumentHistory, getBusinessDocuments, getWorkspaceFilePreview,
   rejectBusinessDocument, saveBusinessDocumentReview, startBusinessDocumentIntake,
 } from '../api/client';
 import type { BusinessDocument, DocumentHistoryEvent, DocumentLineItem, DocumentQueueItem, WorkspaceFile } from '../api/client';
@@ -21,6 +21,8 @@ export default function DocumentReviewPanel({ businessId, files }: Props) {
   const [queue, setQueue] = useState<DocumentQueueItem[]>([]);
   const [selected, setSelected] = useState<BusinessDocument | null>(null);
   const [history, setHistory] = useState<DocumentHistoryEvent[]>([]);
+  const [sourcePreviewUrl, setSourcePreviewUrl] = useState<string | null>(null);
+  const [sourcePreviewError, setSourcePreviewError] = useState('');
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [lines, setLines] = useState('[]');
   const [rejectReason, setRejectReason] = useState('');
@@ -29,6 +31,30 @@ export default function DocumentReviewPanel({ businessId, files }: Props) {
   const [notice, setNotice] = useState('');
 
   const refresh = async () => setQueue(await getBusinessDocuments(businessId));
+  useEffect(() => {
+    if (!selected?.source_file_id) {
+      setSourcePreviewUrl(null);
+      setSourcePreviewError('');
+      return;
+    }
+    let active = true;
+    let objectUrl: string | null = null;
+    setSourcePreviewUrl(null);
+    setSourcePreviewError('');
+    getWorkspaceFilePreview(selected.source_file_id)
+      .then((blob) => {
+        objectUrl = URL.createObjectURL(blob);
+        if (active) setSourcePreviewUrl(objectUrl);
+        else URL.revokeObjectURL(objectUrl);
+      })
+      .catch((e) => { if (active) setSourcePreviewError(e instanceof Error ? e.message : 'Original document preview unavailable.'); });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [businessId, selected?.source_file_id]);
+
+
   useEffect(() => {
     let active = true;
     getBusinessDocuments(businessId).then((rows) => { if (active) setQueue(rows); })
@@ -131,6 +157,13 @@ export default function DocumentReviewPanel({ businessId, files }: Props) {
       <div className="csv-preview-heading"><div><strong>Review extracted information</strong><span>{selected.source_format} · {selected.status} · version {selected.review_version}</span></div>
         <button type="button" className="button-quiet" onClick={() => setSelected(null)}>Close</button></div>
       <div className="notice info">OCR provider: {String(selected.extraction_payload?.state ?? 'not available')}. Verify every field against the original bill. Nothing is automatically posted.</div>
+      {sourcePreviewError && <div className="notice info">{sourcePreviewError}</div>}
+      {sourcePreviewUrl && <section className="source-document-preview">
+        <strong>Original uploaded bill</strong>
+        {selected.source_format === 'PDF'
+          ? <iframe title="Original bill PDF" src={sourcePreviewUrl} />
+          : <img src={sourcePreviewUrl} alt="Original uploaded bill" />}
+      </section>}
       <div className="form-grid">
         <label>Document type<select value={draft.document_type} onChange={e => setDraft({...draft, document_type:e.target.value})}>
           <option value="PURCHASE_INVOICE">Purchase invoice</option><option value="SALES_INVOICE">Sales invoice</option>

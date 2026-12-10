@@ -298,6 +298,41 @@ class WorkspaceFileController extends Controller
         return response()->json(['data' => ['id' => $fileId, 'status' => 'DELETION_PENDING']], 202);
     }
 
+    public function preview(Request $request, string $fileId, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess, FileStorageGuard $storageGuard)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $record = DB::table('workspace_files')->where('workspace_id', $workspaceId)
+            ->where('id', $fileId)->whereNull('deleted_at')->where('status', 'AVAILABLE')->first();
+        $membership = $request->attributes->get('workspace_membership');
+        if (! $record || ! $businessAccess->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $record->business_id)) {
+            return response()->json(['error' => ['code' => 'FILE_NOT_FOUND', 'message' => 'The requested file was not found.']], 404);
+        }
+
+        abort_unless(in_array($record->mime_type, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true), 415, 'Only PDF and image files can be previewed inline.');
+        try {
+            $storageGuard->assertReady($record->storage_disk);
+        } catch (Throwable $storageException) {
+            Log::error('Workspace file storage is not configured safely.', [
+                'workspace_id' => $workspaceId,
+                'storage_exception' => $storageException::class,
+            ]);
+
+            return response()->json(['error' => ['code' => 'FILE_STORAGE_UNAVAILABLE', 'message' => 'Secure file storage is not configured.']], 503);
+        }
+        if (! Storage::disk($record->storage_disk)->exists($record->storage_path)) {
+            return response()->json(['error' => ['code' => 'FILE_NOT_FOUND', 'message' => 'The requested file was not found.']], 404);
+        }
+
+        $audit->record('WORKSPACE_FILE_PREVIEWED', $workspaceId, $request->user()->id, ['file_id' => $fileId]);
+
+        return Storage::disk($record->storage_disk)->response($record->storage_path, $record->original_name, [
+            'Content-Type' => $record->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+            'Content-Security-Policy' => "sandbox; default-src 'none'",
+        ], 'inline');
+    }
+
     public function download(Request $request, string $fileId, AuditLogger $audit, WorkspaceBusinessAccess $businessAccess, FileStorageGuard $storageGuard)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
