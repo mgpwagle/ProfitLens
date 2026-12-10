@@ -94,12 +94,24 @@ class GoodsReceiptController extends Controller
 
             foreach ($data['lines'] as $index => $line) {
                 $sourceLine = $transactionLines->get($line['transaction_line_id']);
-                $product = DB::table('products')->where('workspace_id', $workspaceId)
-                    ->where('business_id', $businessId)->where('id', $line['product_id'])
-                    ->where('status', 'ACTIVE')->first();
+                $product = DB::table('products')
+                    ->join('units', function ($join): void {
+                        $join->on('units.id', '=', 'products.base_unit_id')
+                            ->on('units.workspace_id', '=', 'products.workspace_id');
+                    })
+                    ->where('products.workspace_id', $workspaceId)
+                    ->where('products.business_id', $businessId)
+                    ->where('products.id', $line['product_id'])
+                    ->where('products.status', 'ACTIVE')
+                    ->first(['products.id', 'units.unit_code as base_unit_code']);
                 if ($product === null) {
                     throw ValidationException::withMessages([
                         "lines.{$index}.product_id" => 'The product is not active in this business.',
+                    ]);
+                }
+                if (strtoupper(trim((string) $sourceLine->unit)) !== strtoupper($product->base_unit_code)) {
+                    throw ValidationException::withMessages([
+                        "lines.{$index}.product_id" => 'The purchase unit must match the product base unit. Confirm a product unit conversion before receiving different units.',
                     ]);
                 }
 
