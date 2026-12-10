@@ -202,6 +202,18 @@ class GoodsReceiptController extends Controller
                 DB::raw('COALESCE(SUM(inventory_movements.quantity_delta), 0) as quantity_on_hand'),
             ]);
 
-        return response()->json(['data' => $stock]);
+        $data = $stock->map(static function ($row): array {
+            return [
+                'product_id' => $row->product_id,
+                'sku' => $row->sku,
+                'name' => $row->name,
+                'base_unit_id' => $row->base_unit_id,
+                'base_unit_code' => $row->base_unit_code,
+                'quantity_on_hand' => BigDecimal::of((string) $row->quantity_on_hand)
+                    ->toScale(4, RoundingMode::HALF_UP)->__toString(),
+            ];
+        });
+
+        return response()->json(['data' => $data]);
     }
 }
