@@ -1,0 +1,286 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Services\AuditLogger;
+use App\Services\WorkspaceBusinessAccess;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class DocumentIntakeController extends Controller
+{
+    public function index(Request $request, string $businessId, WorkspaceBusinessAccess $access)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $this->authorizeBusiness($request, $workspaceId, $businessId, $access);
+        $documents = DB::table('business_documents')
+            ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+            ->orderByDesc('created_at')->limit(100)->get([
+                'id', 'source_file_id', 'document_type', 'source_format', 'status',
+                'supplier_name', 'invoice_number', 'invoice_date', 'currency', 'grand_total',
+                'duplicate_of_id', 'review_version', 'created_at', 'updated_at',
+            ]);
+
+        return response()->json(['data' => $documents]);
+    }
+
+    public function intake(Request $request, string $businessId, string $fileId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $userId = (string) $request->user()->id;
+        $this->authorizeBusiness($request, $workspaceId, $businessId, $access);
+        $file = DB::table('workspace_files')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $fileId)
+            ->whereNull('deleted_at')->where('status', 'AVAILABLE')->first();
+        abort_if($file === null, 404, 'The source file is unavailable.');
+
+        $existing = DB::table('business_documents')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('content_fingerprint', $file->sha256)->first();
+        if ($existing) {
+            return response()->json(['data' => [
+                'id' => $existing->id, 'status' => $existing->status,
+                'duplicate' => true, 'duplicate_document_id' => $existing->id,
+            ]], 200);
+        }
+
+        $extension = strtolower(pathinfo($file->original_name, PATHINFO_EXTENSION));
+        $format = match ($extension) {
+            'jpg', 'jpeg', 'png', 'webp' => 'IMAGE',
+            'pdf' => 'PDF',
+            'csv' => 'CSV',
+            'xls' => 'XLS',
+            'xlsx' => 'XLSX',
+            default => 'UNKNOWN',
+        };
+        $id = (string) Str::uuid();
+        DB::transaction(function () use ($id, $workspaceId, $businessId, $fileId, $file, $format, $userId, $audit): void {
+            DB::table('business_documents')->insert([
+                'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                'source_file_id' => $fileId, 'document_type' => 'UNKNOWN',
+                'source_format' => $format, 'status' => 'NEEDS_REVIEW',
+                'content_fingerprint' => $file->sha256,
+                'extraction_payload' => json_encode([
+                    'provider' => null, 'state' => 'NOT_CONFIGURED',
+                    'message' => 'OCR provider is not configured; enter or correct extracted fields manually.',
+                    'automatic_posting' => false,
+                ], JSON_THROW_ON_ERROR),
+                'validation_errors' => json_encode([], JSON_THROW_ON_ERROR),
+                'created_by_user_id' => $userId, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $audit->record('BUSINESS_DOCUMENT_INTAKE_CREATED', $workspaceId, $userId, [
+                'record_id' => $id, 'source_file_id' => $fileId, 'source_format' => $format,
+            ]);
+        });
+
+        return response()->json(['data' => [
+            'id' => $id, 'status' => 'NEEDS_REVIEW', 'source_format' => $format,
+            'extraction_state' => 'NOT_CONFIGURED', 'automatic_posting' => false,
+        ]], 201);
+    }
+
+    public function show(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $this->authorizeBusiness($request, $workspaceId, $businessId, $access);
+        $document = DB::table('business_documents')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $documentId)->first();
+        abort_if($document === null, 404);
+
+        return response()->json(['data' => $this->decodeDocument($document)]);
+    }
+
+    public function review(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $userId = (string) $request->user()->id;
+        $this->authorizeBusiness($request, $workspaceId, $businessId, $access);
+        $data = $request->validate([
+            'document_type' => ['required', 'in:PURCHASE_INVOICE,SALES_INVOICE,EXPENSE_RECEIPT,OTHER'],
+            'supplier_name' => ['nullable', 'string', 'max:200'],
+            'invoice_number' => ['nullable', 'string', 'max:100'],
+            'invoice_date' => ['nullable', 'date_format:Y-m-d'],
+            'currency' => ['nullable', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'subtotal' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            'discount_total' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            'tax_total' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            'grand_total' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            'line_items' => ['nullable', 'array', 'max:500'],
+            'line_items.*.description' => ['required_with:line_items', 'string', 'max:200'],
+            'line_items.*.quantity' => ['required_with:line_items', 'numeric', 'gt:0', 'decimal:0,4'],
+            'line_items.*.unit' => ['nullable', 'string', 'max:32'],
+            'line_items.*.rate' => ['required_with:line_items', 'numeric', 'min:0', 'decimal:0,4'],
+            'line_items.*.tax_amount' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            'line_items.*.line_total' => ['required_with:line_items', 'numeric', 'min:0', 'decimal:0,2'],
+        ]);
+        $document = DB::table('business_documents')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $documentId)->first();
+        abort_if($document === null, 404);
+        abort_unless(in_array($document->status, ['NEEDS_REVIEW', 'REJECTED'], true), 409, 'This document is no longer editable.');
+
+        $errors = $this->validateArithmetic($data);
+        $supplier = mb_strtolower(trim((string) ($data['supplier_name'] ?? '')));
+        $invoice = mb_strtolower(trim((string) ($data['invoice_number'] ?? '')));
+        if ($supplier !== '' && $invoice !== '') {
+            $duplicate = DB::table('business_documents')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', '<>', $documentId)
+                ->whereRaw('LOWER(TRIM(supplier_name)) = ?', [$supplier])
+                ->whereRaw('LOWER(TRIM(invoice_number)) = ?', [$invoice])->first();
+            if ($duplicate) {
+                $errors[] = ['code' => 'POSSIBLE_DUPLICATE_INVOICE', 'duplicate_document_id' => $duplicate->id];
+            }
+        }
+
+        DB::transaction(function () use ($data, $errors, $workspaceId, $businessId, $documentId, $userId, $audit): void {
+            DB::table('business_documents')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $documentId)->update([
+                    'document_type' => $data['document_type'],
+                    'supplier_name' => $data['supplier_name'] ?? null,
+                    'invoice_number' => $data['invoice_number'] ?? null,
+                    'invoice_date' => $data['invoice_date'] ?? null,
+                    'currency' => $data['currency'] ?? null,
+                    'subtotal' => $data['subtotal'] ?? null,
+                    'discount_total' => $data['discount_total'] ?? 0,
+                    'tax_total' => $data['tax_total'] ?? null,
+                    'grand_total' => $data['grand_total'] ?? null,
+                    'line_items' => json_encode($data['line_items'] ?? [], JSON_THROW_ON_ERROR),
+                    'validation_errors' => json_encode($errors, JSON_THROW_ON_ERROR),
+                    'review_version' => DB::raw('review_version + 1'),
+                    'reviewed_by_user_id' => $userId, 'reviewed_at' => now(), 'updated_at' => now(),
+                    'status' => 'NEEDS_REVIEW',
+                ]);
+            $audit->record('BUSINESS_DOCUMENT_REVIEW_SAVED', $workspaceId, $userId, [
+                'record_id' => $documentId, 'validation_error_count' => count($errors),
+            ]);
+        });
+
+        return response()->json(['data' => [
+            'id' => $documentId, 'status' => 'NEEDS_REVIEW',
+            'validation_errors' => $errors, 'review_version' => (int) $document->review_version + 1,
+            'approval_allowed' => $errors === [],
+        ]]);
+    }
+
+    public function approve(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $userId = (string) $request->user()->id;
+        $this->authorizeBusiness($request, $workspaceId, $businessId, $access);
+
+        $result = DB::transaction(function () use ($workspaceId, $businessId, $documentId, $userId, $audit) {
+            $document = DB::table('business_documents')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $documentId)->lockForUpdate()->first();
+            abort_if($document === null, 404);
+            $existing = DB::table('business_document_records')->where('workspace_id', $workspaceId)
+                ->where('document_id', $documentId)->first();
+            if ($existing) {
+                return ['record_id' => $existing->id, 'already_recorded' => true];
+            }
+            abort_unless($document->status === 'NEEDS_REVIEW', 409, 'Only a reviewed document can be approved.');
+            $errors = json_decode($document->validation_errors ?: '[]', true, 512, JSON_THROW_ON_ERROR);
+            abort_if($errors !== [], 422, 'Resolve all validation errors before approval.');
+            abort_if(
+                ! $document->supplier_name || ! $document->invoice_number || ! $document->invoice_date
+                || ! $document->currency || $document->subtotal === null || $document->tax_total === null
+                || $document->grand_total === null,
+                422,
+                'Supplier, invoice number, date, currency and totals are required.'
+            );
+            $lines = json_decode($document->line_items ?: '[]', true, 512, JSON_THROW_ON_ERROR);
+            abort_if(count($lines) === 0, 422, 'At least one reviewed line item is required.');
+
+            $recordId = (string) Str::uuid();
+            $snapshot = [
+                'document_id' => $documentId, 'document_type' => $document->document_type,
+                'supplier_name' => $document->supplier_name, 'invoice_number' => $document->invoice_number,
+                'invoice_date' => $document->invoice_date, 'currency' => $document->currency,
+                'subtotal' => $document->subtotal, 'discount_total' => $document->discount_total,
+                'tax_total' => $document->tax_total, 'grand_total' => $document->grand_total,
+                'line_items' => $lines, 'source_file_id' => $document->source_file_id,
+                'review_version' => $document->review_version,
+            ];
+            DB::table('business_document_records')->insert([
+                'id' => $recordId, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                'document_id' => $documentId, 'record_type' => $document->document_type,
+                'record_snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+                'created_by_user_id' => $userId, 'created_at' => now(),
+            ]);
+            DB::table('business_documents')->where('workspace_id', $workspaceId)->where('id', $documentId)
+                ->update(['status' => 'RECORDED', 'updated_at' => now()]);
+            $audit->record('BUSINESS_DOCUMENT_RECORDED', $workspaceId, $userId, [
+                'record_id' => $documentId, 'business_record_id' => $recordId,
+            ]);
+
+            return ['record_id' => $recordId, 'already_recorded' => false];
+        });
+
+        return response()->json(['data' => $result], $result['already_recorded'] ? 200 : 201);
+    }
+
+    public function reject(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $userId = (string) $request->user()->id;
+        $this->authorizeBusiness($request, $workspaceId, $businessId, $access);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:500']]);
+        $updated = DB::table('business_documents')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $documentId)
+            ->whereIn('status', ['NEEDS_REVIEW', 'REJECTED'])->update([
+                'status' => 'REJECTED', 'rejection_reason' => $data['reason'],
+                'rejected_by_user_id' => $userId, 'rejected_at' => now(), 'updated_at' => now(),
+            ]);
+        abort_if($updated === 0, 409, 'The document cannot be rejected in its current state.');
+        $audit->record('BUSINESS_DOCUMENT_REJECTED', $workspaceId, $userId, ['record_id' => $documentId]);
+
+        return response()->json(['data' => ['id' => $documentId, 'status' => 'REJECTED']]);
+    }
+
+    private function authorizeBusiness(Request $request, string $workspaceId, string $businessId, WorkspaceBusinessAccess $access): void
+    {
+        $membership = $request->attributes->get('workspace_membership');
+        abort_unless($access->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $businessId), 404);
+        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)->where('id', $businessId)->exists(), 404);
+    }
+
+    private function decodeDocument(object $document): array
+    {
+        $data = (array) $document;
+        foreach (['line_items', 'extraction_payload', 'validation_errors'] as $key) {
+            $data[$key] = json_decode($data[$key] ?: ($key === 'line_items' || $key === 'validation_errors' ? '[]' : '{}'), true, 512, JSON_THROW_ON_ERROR);
+        }
+
+        return $data;
+    }
+
+    private function validateArithmetic(array $data): array
+    {
+        $errors = [];
+        $lines = $data['line_items'] ?? [];
+        $lineTotal = 0.0;
+        $lineTax = 0.0;
+        foreach ($lines as $index => $line) {
+            $expected = round((float) $line['quantity'] * (float) $line['rate'], 2);
+            $actual = round((float) $line['line_total'], 2);
+            if (abs($expected - $actual) > 0.01) {
+                $errors[] = ['code' => 'LINE_TOTAL_MISMATCH', 'line' => $index + 1];
+            }
+            $lineTotal += $actual;
+            $lineTax += (float) ($line['tax_amount'] ?? 0);
+        }
+        if (isset($data['subtotal']) && $lines !== [] && abs(round($lineTotal, 2) - (float) $data['subtotal']) > 0.01) {
+            $errors[] = ['code' => 'SUBTOTAL_MISMATCH'];
+        }
+        if (isset($data['tax_total']) && $lines !== [] && abs(round($lineTax, 2) - (float) $data['tax_total']) > 0.01) {
+            $errors[] = ['code' => 'TAX_TOTAL_MISMATCH'];
+        }
+        if (isset($data['subtotal'], $data['discount_total'], $data['tax_total'], $data['grand_total'])) {
+            $expectedGrand = round((float) $data['subtotal'] - (float) ($data['discount_total'] ?? 0) + (float) $data['tax_total'], 2);
+            if (abs($expectedGrand - (float) $data['grand_total']) > 0.01) {
+                $errors[] = ['code' => 'GRAND_TOTAL_MISMATCH'];
+            }
+        }
+
+        return $errors;
+    }
+}
