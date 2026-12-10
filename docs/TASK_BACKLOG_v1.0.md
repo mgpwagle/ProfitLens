@@ -1181,3 +1181,8 @@ This addendum is the current OPS-02 status; older historical backlog snapshots r
 - Added audited full goods-receipt reversal by appending compensating negative inventory movements. Original stock movement remains unchanged; one reversal per original movement is enforced. Reversal is blocked if current stock would become negative; repeated requests return the already-reversed result.
 - Regression test now covers partial receipts, replay, excess receipt rejection, full reversal replay and recomputed on-hand stock.
 - **Not CI-verified.** Migration alteration/foreign keys and feature test require execution on SQLite and MySQL 8. Next inventory work: verified unit conversions, stock movement history, sales fulfilment/stock-out and return workflows.
+
+
+## 2026-12-10 — Stock movement history
+- Added tenant/business-scoped paginated movement history with optional product and date filters; includes source receipt-line and reversal references. Regression test asserts the posted and compensating movement rows are visible.
+- **Validation pending:** workflow #372 was cancelled before jobs became available; no pass claim. Re-run API CI on the latest code and verify both SQLite and MySQL migrations.
