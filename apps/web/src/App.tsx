@@ -566,7 +566,7 @@ export default function App() {
                 <div className="csv-table-wrap"><table><thead><tr>{csvPreview.columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{csvPreview.rows.map((row) => <tr key={row.row_number}>{csvPreview.columns.map((column) => <td key={column}>{row.values[column] ?? '—'}</td>)}</tr>)}</tbody></table></div>
                 <p className="form-footnote">Preview only. No financial or inventory records have been created.</p>
               </section>}
-              <DocumentReviewPanel businessId={business.id} files={files} />
+              {business && <DocumentReviewPanel businessId={business.id} files={files} />}
               <div className="notice info">Human review, correction and approval are available. OCR and spreadsheet extraction are not configured yet. Approval saves a reviewed source-document record; it does not post inventory or accounting ledger movements.</div>
               <button className="button-quiet" type="button" onClick={() => setPhase('business')}>Add another business</button>
             </div>

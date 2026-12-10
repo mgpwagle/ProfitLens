@@ -3,8 +3,8 @@ import type { FormEvent } from 'react';
 import {
   approveBusinessDocument, getBusinessDocument, getBusinessDocuments,
   rejectBusinessDocument, saveBusinessDocumentReview, startBusinessDocumentIntake,
-} from './api/client';
-import type { BusinessDocument, DocumentLineItem, DocumentQueueItem, WorkspaceFile } from './api/client';
+} from '../api/client';
+import type { BusinessDocument, DocumentLineItem, DocumentQueueItem, WorkspaceFile } from '../api/client';
 
 type Props = { businessId: string; files: WorkspaceFile[] };
 type Draft = {
