@@ -102,24 +102,54 @@ class GoodsReceiptController extends Controller
             foreach ($data['lines'] as $index => $line) {
                 $sourceLine = $transactionLines->get($line['transaction_line_id']);
                 $product = DB::table('products')
-                    ->join('units', function ($join): void {
-                        $join->on('units.id', '=', 'products.base_unit_id')
-                            ->on('units.workspace_id', '=', 'products.workspace_id');
+                    ->join('units as base_units', function ($join): void {
+                        $join->on('base_units.id', '=', 'products.base_unit_id')
+                            ->on('base_units.workspace_id', '=', 'products.workspace_id');
                     })
                     ->where('products.workspace_id', $workspaceId)
                     ->where('products.business_id', $businessId)
                     ->where('products.id', $line['product_id'])
                     ->where('products.status', 'ACTIVE')
-                    ->first(['products.id', 'units.unit_code as base_unit_code']);
+                    ->first([
+                        'products.id', 'products.base_unit_id',
+                        'base_units.unit_code as base_unit_code',
+                    ]);
                 if ($product === null) {
                     throw ValidationException::withMessages([
                         "lines.{$index}.product_id" => 'The product is not active in this business.',
                     ]);
                 }
-                if (strtoupper(trim((string) $sourceLine->unit)) !== strtoupper($product->base_unit_code)) {
+
+                $sourceUnit = trim((string) $sourceLine->unit);
+                if ($sourceUnit === '') {
                     throw ValidationException::withMessages([
-                        "lines.{$index}.product_id" => 'The purchase unit must match the product base unit. Confirm a product unit conversion before receiving different units.',
+                        "lines.{$index}.transaction_line_id" => 'A purchase unit is required before receiving stock.',
                     ]);
+                }
+                $sourceUnitRecord = DB::table('units')->where('workspace_id', $workspaceId)
+                    ->whereRaw('UPPER(unit_code) = ?', [strtoupper($sourceUnit)])->first(['id']);
+                if ($sourceUnitRecord === null) {
+                    throw ValidationException::withMessages([
+                        "lines.{$index}.transaction_line_id" => 'The purchase unit is not configured in this workspace.',
+                    ]);
+                }
+
+                $conversionId = null;
+                $conversionFactor = BigDecimal::one();
+                if ($sourceUnitRecord->id !== $product->base_unit_id) {
+                    $conversion = DB::table('product_unit_conversions')
+                        ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+                        ->where('product_id', $product->id)
+                        ->where('from_unit_id', $sourceUnitRecord->id)
+                        ->where('to_unit_id', $product->base_unit_id)
+                        ->where('status', 'CONFIRMED')->first();
+                    if ($conversion === null) {
+                        throw ValidationException::withMessages([
+                            "lines.{$index}.product_id" => 'Confirm a purchase-unit to base-unit conversion for this product before receiving it.',
+                        ]);
+                    }
+                    $conversionId = $conversion->id;
+                    $conversionFactor = BigDecimal::of((string) $conversion->conversion_factor);
                 }
 
                 $alreadyReceived = DB::table('goods_receipt_lines')
@@ -135,6 +165,8 @@ class GoodsReceiptController extends Controller
                 $ordered = BigDecimal::of((string) $sourceLine->quantity);
                 $received = BigDecimal::of((string) $alreadyReceived);
                 $incoming = BigDecimal::of((string) $line['quantity_received']);
+                $baseQuantity = $incoming->multipliedBy($conversionFactor)
+                    ->toScale(4, RoundingMode::HALF_UP);
                 $remaining = $ordered->minus($received);
                 if ($incoming->isGreaterThan($remaining)) {
                     throw ValidationException::withMessages([
@@ -150,6 +182,8 @@ class GoodsReceiptController extends Controller
                     'source_transaction_line_id' => $sourceLine->id,
                     'product_id' => $product->id,
                     'quantity_received' => $incoming->toScale(4, RoundingMode::HALF_UP)->__toString(),
+                    'quantity_base' => $baseQuantity->__toString(),
+                    'unit_conversion_id' => $conversionId,
                     'created_at' => now(),
                 ]);
 
@@ -160,7 +194,7 @@ class GoodsReceiptController extends Controller
                     'product_id' => $product->id,
                     'goods_receipt_line_id' => $receiptLineId,
                     'movement_type' => 'PURCHASE_RECEIPT',
-                    'quantity_delta' => $incoming->toScale(4, RoundingMode::HALF_UP)->__toString(),
+                    'quantity_delta' => $baseQuantity->__toString(),
                     'movement_date' => $data['received_date'],
                     'created_by_user_id' => $userId,
                     'created_at' => now(),
