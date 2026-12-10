@@ -92,7 +92,7 @@ class ProfitLensApiClient {
         response = await _http
             .post(uri, headers: headers, body: body == null ? null : jsonEncode(body))
             .timeout(const Duration(seconds: 15));
-      } else if (method == 'DELETE') {
+      } else if (method == 'PUT') {\n        response = await _http.put(uri, headers: headers, body: body == null ? null : jsonEncode(body)).timeout(const Duration(seconds: 15));\n      } else if (method == 'DELETE') {
         response = await _http.delete(uri, headers: headers).timeout(const Duration(seconds: 15));
       } else {
         response = await _http.get(uri, headers: headers).timeout(const Duration(seconds: 15));
@@ -494,6 +494,53 @@ class ProfitLensApiClient {
     final response = await _request(
       '/workspace/files/${Uri.encodeComponent(fileId)}/csv-preview',
       workspace: true,
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> startDocumentIntake(String businessId, String fileId) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/documents/${Uri.encodeComponent(fileId)}/intake',
+      method: 'POST', workspace: true,
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> documents(String businessId) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/documents', workspace: true,
+    );
+    return response['data'] as List<dynamic>;
+  }
+
+  Future<Map<String, dynamic>> document(String businessId, String documentId) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/documents/${Uri.encodeComponent(documentId)}',
+      workspace: true,
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> saveDocumentReview(String businessId, String documentId, Map<String, dynamic> review) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/documents/${Uri.encodeComponent(documentId)}/review',
+      method: 'PUT', workspace: true, body: review,
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> approveDocument(String businessId, String documentId) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/documents/${Uri.encodeComponent(documentId)}/approve',
+      method: 'POST', workspace: true,
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> rejectDocument(String businessId, String documentId, String reason) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/documents/${Uri.encodeComponent(documentId)}/reject',
+      method: 'POST', workspace: true, body: {'reason': reason},
     );
     return response['data'] as Map<String, dynamic>;
   }

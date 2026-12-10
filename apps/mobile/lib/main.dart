@@ -1,6 +1,7 @@
 // Flutter 3.50 keeps the stable Material widgets while the package split settles.
 // ignore_for_file: deprecated_member_use
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -460,10 +461,116 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       final latestFiles = (await _api.files()).whereType<Map<String, dynamic>>().toList();
       setState(() {
         _files = latestFiles;
-        _notice = '${result['file_name']} was securely stored. Extraction and review are not enabled yet; upload has not changed balances or stock.';
+        _notice = '${result['file_name']} was securely stored. Tap Review bill in the source-file list to enter and verify its details.';
         _selectedFilePath = null;
         _selectedFileName = null;
       });
+    });
+  }
+
+  Future<void> _reviewDocument(String fileId) async {
+    final businessId = _businessId;
+    if (businessId == null) return;
+    await _run(() async {
+      final intake = await _api.startDocumentIntake(businessId, fileId);
+      final document = await _api.document(businessId, intake['id'] as String);
+      if (!mounted) return;
+      final type = TextEditingController(text: (document['document_type'] == 'UNKNOWN' ? 'PURCHASE_INVOICE' : document['document_type']) as String);
+      final supplier = TextEditingController(text: document['supplier_name'] as String? ?? '');
+      final invoice = TextEditingController(text: document['invoice_number'] as String? ?? '');
+      final date = TextEditingController(text: document['invoice_date'] as String? ?? '');
+      final currency = TextEditingController(text: document['currency'] as String? ?? 'INR');
+      final subtotal = TextEditingController(text: document['subtotal']?.toString() ?? '');
+      final discount = TextEditingController(text: document['discount_total']?.toString() ?? '0.00');
+      final tax = TextEditingController(text: document['tax_total']?.toString() ?? '');
+      final total = TextEditingController(text: document['grand_total']?.toString() ?? '');
+      final lines = TextEditingController(text: const JsonEncoder.withIndent('  ').convert(document['line_items'] ?? []));
+      final reason = TextEditingController();
+      try {
+        final action = await showDialog<String>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text('Review bill · ${document['source_format']}'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Extraction provider is not configured. Verify and enter every value from the original bill. Nothing is automatically posted.'),
+                    const SizedBox(height: 12),
+                    TextField(controller: type, decoration: const InputDecoration(labelText: 'Type: PURCHASE_INVOICE / SALES_INVOICE / EXPENSE_RECEIPT / OTHER')),
+                    TextField(controller: supplier, decoration: const InputDecoration(labelText: 'Supplier / issuer')),
+                    TextField(controller: invoice, decoration: const InputDecoration(labelText: 'Invoice number')),
+                    TextField(controller: date, decoration: const InputDecoration(labelText: 'Invoice date (YYYY-MM-DD)')),
+                    TextField(controller: currency, decoration: const InputDecoration(labelText: 'Currency (e.g. INR)')),
+                    TextField(controller: subtotal, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Subtotal')),
+                    TextField(controller: discount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Discount total')),
+                    TextField(controller: tax, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Tax total')),
+                    TextField(controller: total, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Grand total')),
+                    TextField(controller: lines, minLines: 5, maxLines: 12, decoration: const InputDecoration(labelText: 'Line items JSON (description, quantity, rate, tax_amount, line_total)')),
+                    TextField(controller: reason, decoration: const InputDecoration(labelText: 'Rejection reason (optional)')),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, 'cancel'), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(dialogContext, 'reject'), child: const Text('Reject')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, 'save'), child: const Text('Save review')),
+            ],
+          ),
+        );
+        if (action == 'reject') {
+          if (reason.text.trim().length < 3) throw const FormatException('Enter a rejection reason of at least 3 characters.');
+          await _api.rejectDocument(businessId, document['id'] as String, reason.text.trim());
+          if (mounted) setState(() => _notice = 'Document rejected. No stock or balances changed.');
+          return;
+        }
+        if (action != 'save') return;
+        final parsedLines = jsonDecode(lines.text);
+        if (parsedLines is! List) throw const FormatException('Line items must be a JSON array.');
+        final review = await _api.saveDocumentReview(businessId, document['id'] as String, {
+          'document_type': type.text.trim(),
+          'supplier_name': supplier.text.trim(),
+          'invoice_number': invoice.text.trim(),
+          'invoice_date': date.text.trim(),
+          'currency': currency.text.trim().toUpperCase(),
+          'subtotal': subtotal.text.trim(),
+          'discount_total': discount.text.trim().isEmpty ? '0.00' : discount.text.trim(),
+          'tax_total': tax.text.trim(),
+          'grand_total': total.text.trim(),
+          'line_items': parsedLines,
+        });
+        final errors = (review['validation_errors'] as List<dynamic>? ?? []);
+        if (review['approval_allowed'] != true) {
+          if (mounted) setState(() => _notice = 'Review saved with validation issues: ${errors.map((e) => (e as Map<String, dynamic>)['code']).join(', ')}. Correct them and review again.');
+          return;
+        }
+        if (!mounted) return;
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Approve reviewed document?'),
+            content: const Text('Validation passed. This creates one reviewed source-document record. It does not post stock or accounting ledger movements.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Keep in review')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Approve & record')),
+            ],
+          ),
+        );
+        if (confirm == true) {
+          final result = await _api.approveDocument(businessId, document['id'] as String);
+          if (mounted) setState(() => _notice = result['already_recorded'] == true ? 'Already recorded; no duplicate created.' : 'Approved source record saved once. Inventory and accounting ledgers are unchanged.');
+        } else if (mounted) {
+          setState(() => _notice = 'Review saved. Approval is still pending.');
+        }
+      } finally {
+        type.dispose(); supplier.dispose(); invoice.dispose(); date.dispose(); currency.dispose();
+        subtotal.dispose(); discount.dispose(); tax.dispose(); total.dispose(); lines.dispose(); reason.dispose();
+      }
+      final latestFiles = (await _api.files()).whereType<Map<String, dynamic>>().toList();
+      if (mounted) setState(() => _files = latestFiles);
     });
   }
 
@@ -971,12 +1078,11 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             leading: const Icon(Icons.description_outlined, color: Color(0xFF83CDBE)),
             title: Text(item['file_name'] as String? ?? 'Source document', maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text((item['status'] as String? ?? 'STORED').toLowerCase()),
-            trailing: (item['file_name'] as String? ?? '').toLowerCase().endsWith('.csv')
-                ? TextButton(
-                    onPressed: _busy ? null : () => _previewCsv(item['id'] as String),
-                    child: const Text('Preview'),
-                  )
-                : null,
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              if ((item['file_name'] as String? ?? '').toLowerCase().endsWith('.csv'))
+                TextButton(onPressed: _busy ? null : () => _previewCsv(item['id'] as String), child: const Text('Preview')),
+              TextButton(onPressed: _busy ? null : () => _reviewDocument(item['id'] as String), child: const Text('Review bill')),
+            ]),
           )),
         ],
         OutlinedButton.icon(
@@ -991,7 +1097,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
           ),
         const SizedBox(height: 8),
         Text(
-          'Supports photo, PDF, CSV, XLS and XLSX files up to 20 MB. Extraction, review and ledger posting are not enabled yet.',
+          'Supports photo, PDF, CSV, XLS and XLSX files up to 20 MB. Human review and approval are available; OCR extraction and ledger posting are not configured yet.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: const Color(0xFF91A8BD),
                 height: 1.5,
