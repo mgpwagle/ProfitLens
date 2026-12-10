@@ -1191,3 +1191,10 @@ This addendum is the current OPS-02 status; older historical backlog snapshots r
 - Concurrency follow-up: receipt and reversal operations now lock affected product rows in deterministic ID order. MySQL multi-connection race tests remain required; do not treat SQLite tests as evidence of row-lock correctness.
 
 - Latest API workflow run #376 (`48590206732`) for stock-mutation locking is pending; earlier run #372 was cancelled. Await #376 and fix any reported failure before treating this inventory slice as accepted.
+
+
+## 2026-12-10 — Unit-aware inventory and sales fulfilment
+- Purchase goods receipts apply confirmed product-specific purchase-unit → base-unit conversion and store source/base quantities separately.
+- Sales fulfilment posts stock-out movements only against SALE transactions, supports partial fulfilment and idempotent retries, validates remaining ordered quantity and available stock under product locks, and supports audited compensating reversal.
+- Added regression test for partial fulfilment, duplicate retry, over-fulfilment and reversal stock restoration.
+- **Status: IMPLEMENTED / NOT EXECUTED.** PHP/PHPUnit/MySQL and CI evidence is pending. Returns, warehouse locations, cost layers/COGS, and concurrency verification remain outstanding.
