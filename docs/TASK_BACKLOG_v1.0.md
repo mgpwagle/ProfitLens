@@ -1168,3 +1168,10 @@ This addendum is the current OPS-02 status; older historical backlog snapshots r
 - ZIP parsing now rejects duplicate entry names, per-entry expansion above 20 MB, compression ratios above 200:1 for entries larger than 1 MB, archive expansion above 100 MB, macro/embedding/external-link entries and unsafe worksheet relationships.
 - XML DTD/entity declarations are rejected. Added unit tests for compressed archive abuse, entity declarations and external worksheet links; configured PHPUnit to discover `tests/Unit` as well as feature tests.
 - **Status: IN PROGRESS / NOT CI-VERIFIED.** The connected GitHub Actions interface reports no push workflow runs or commit statuses for the current API commits. Do not treat the tests as executed until CI or a local API environment runs them.
+
+
+## 2026-12-10 — Inventory receipt foundation
+- Added goods receipt header/line tables and immutable movement rows; exposed partial purchase receipt posting and current stock aggregation endpoints.
+- Guardrails: purchase transaction only; source line must belong to purchase; product must be active in the same business; source unit must equal product base unit; cumulative receipts cannot exceed ordered quantity; idempotency key required; same-purchase receipt checks serialized by purchase-header lock.
+- Added feature regression test for partial receipt, idempotent replay, over-receipt and stock balance.
+- **Status: IMPLEMENTED, NOT EXECUTED / NOT CI-VERIFIED.** Runtime test, MySQL migration, static analysis and CI remain pending. This is only the first inventory slice; reversals, unit conversions, branches/warehouses, sales fulfilment, returns and concurrency verification remain open.
