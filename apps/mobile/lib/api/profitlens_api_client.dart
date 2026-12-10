@@ -92,7 +92,11 @@ class ProfitLensApiClient {
         response = await _http
             .post(uri, headers: headers, body: body == null ? null : jsonEncode(body))
             .timeout(const Duration(seconds: 15));
-      } else if (method == 'PUT') {\n        response = await _http.put(uri, headers: headers, body: body == null ? null : jsonEncode(body)).timeout(const Duration(seconds: 15));\n      } else if (method == 'DELETE') {
+      } else if (method == 'PUT') {
+        response = await _http
+            .put(uri, headers: headers, body: body == null ? null : jsonEncode(body))
+            .timeout(const Duration(seconds: 15));
+      } else if (method == 'DELETE') {
         response = await _http.delete(uri, headers: headers).timeout(const Duration(seconds: 15));
       } else {
         response = await _http.get(uri, headers: headers).timeout(const Duration(seconds: 15));
