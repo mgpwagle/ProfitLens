@@ -511,7 +511,7 @@ class WorkspaceFileAuthorizationTest extends TestCase
             ->get('/api/v1/workspace/files/'.$fileId.'/preview')
             ->assertOk()->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeader('Cache-Control', 'private, no-store');
+            ->assertHeader('Cache-Control', 'no-store, private');
 
         $this->withToken($otherToken)->withHeader('X-Workspace-ID', $otherWorkspace)
             ->getJson('/api/v1/workspace/files/'.$fileId.'/preview')->assertNotFound();
