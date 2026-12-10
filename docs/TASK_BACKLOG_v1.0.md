@@ -1175,3 +1175,9 @@ This addendum is the current OPS-02 status; older historical backlog snapshots r
 - Guardrails: purchase transaction only; source line must belong to purchase; product must be active in the same business; source unit must equal product base unit; cumulative receipts cannot exceed ordered quantity; idempotency key required; same-purchase receipt checks serialized by purchase-header lock.
 - Added feature regression test for partial receipt, idempotent replay, over-receipt and stock balance.
 - **Status: IMPLEMENTED, NOT EXECUTED / NOT CI-VERIFIED.** Runtime test, MySQL migration, static analysis and CI remain pending. This is only the first inventory slice; reversals, unit conversions, branches/warehouses, sales fulfilment, returns and concurrency verification remain open.
+
+
+## 2026-12-10 — Inventory correction controls
+- Added audited full goods-receipt reversal by appending compensating negative inventory movements. Original stock movement remains unchanged; one reversal per original movement is enforced. Reversal is blocked if current stock would become negative; repeated requests return the already-reversed result.
+- Regression test now covers partial receipts, replay, excess receipt rejection, full reversal replay and recomputed on-hand stock.
+- **Not CI-verified.** Migration alteration/foreign keys and feature test require execution on SQLite and MySQL 8. Next inventory work: verified unit conversions, stock movement history, sales fulfilment/stock-out and return workflows.
