@@ -135,7 +135,7 @@ class GoodsReceiptController extends Controller
                 }
 
                 $conversionId = null;
-                $conversionFactor = BigDecimal::one();
+                $conversionFactor = BigDecimal::of('1');
                 if ($sourceUnitRecord->id !== $product->base_unit_id) {
                     $conversion = DB::table('product_unit_conversions')
                         ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
