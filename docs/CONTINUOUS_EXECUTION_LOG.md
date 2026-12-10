@@ -261,3 +261,10 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - Regression tests cover discount normalization and reject a discount that erases the entire gross price.
 - F2 remains IN PROGRESS: purchase invoice line ingestion, freight/landed cost, supplier-product history from approved invoices, data coverage/outlier interpretation and owner acceptance remain open.
 
+
+
+### 2026-12-10 — Immutable document revision snapshots (awaiting CI)
+- Added migration `2026_12_10_000012_create_business_document_revisions.php` with workspace/business/document foreign keys and a unique per-document revision number.
+- Document intake, extraction, manual review, rejection and approval now capture immutable structured snapshots inside the same database transaction as the state change. Snapshots retain parsed fields, line items, confidence/source references, validation findings and review version; original file bytes are not copied.
+- Added a tenant/business-authorized revisions endpoint and a regression test covering intake → review → recorded history.
+- This is a code candidate only until CI validates PHP syntax/static analysis, feature tests and MySQL migration/transaction behavior. ING-T008 is not closed: source-document approval is not a purchase/sales/expense or stock ledger posting.

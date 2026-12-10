@@ -81,6 +81,7 @@ class DocumentIntakeController extends Controller
                 $audit->record('BUSINESS_DOCUMENT_INTAKE_CREATED', $workspaceId, $userId, [
                     'record_id' => $id, 'source_file_id' => $fileId, 'source_format' => $format,
                 ]);
+                $this->captureRevision($workspaceId, $businessId, $id, 'INTAKE_CREATED', $userId);
             });
         } catch (QueryException $exception) {
             $duplicate = DB::table('business_documents')->where('workspace_id', $workspaceId)
@@ -201,6 +202,7 @@ class DocumentIntakeController extends Controller
                 'record_id' => $documentId, 'line_item_count' => count($data['line_items']),
                 'validation_error_count' => count($errors),
             ]);
+            $this->captureRevision($workspaceId, $businessId, $documentId, 'EXTRACTION_COMPLETED', $userId);
         });
 
         return response()->json(['data' => [
@@ -318,6 +320,7 @@ class DocumentIntakeController extends Controller
             $audit->record('BUSINESS_DOCUMENT_REVIEW_SAVED', $workspaceId, $userId, [
                 'record_id' => $documentId, 'validation_error_count' => count($errors),
             ]);
+            $this->captureRevision($workspaceId, $businessId, $documentId, 'REVIEW_SAVED', $userId);
         });
 
         return response()->json(['data' => [
@@ -376,6 +379,7 @@ class DocumentIntakeController extends Controller
             $audit->record('BUSINESS_DOCUMENT_RECORDED', $workspaceId, $userId, [
                 'record_id' => $documentId, 'business_record_id' => $recordId,
             ]);
+            $this->captureRevision($workspaceId, $businessId, $documentId, 'RECORDED', $userId);
 
             return ['record_id' => $recordId, 'already_recorded' => false];
         });
@@ -401,9 +405,79 @@ class DocumentIntakeController extends Controller
                     'rejected_by_user_id' => $userId, 'rejected_at' => now(), 'updated_at' => now(),
                 ]);
             $audit->record('BUSINESS_DOCUMENT_REJECTED', $workspaceId, $userId, ['record_id' => $documentId]);
+            $this->captureRevision($workspaceId, $businessId, $documentId, 'REJECTED', $userId);
         });
 
         return response()->json(['data' => ['id' => $documentId, 'status' => 'REJECTED']]);
+    }
+
+    public function revisions(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $this->authorizeBusiness($request, $workspaceId, $businessId, $access);
+        abort_unless(DB::table('business_documents')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $documentId)->exists(), 404);
+
+        $revisions = DB::table('business_document_revisions')
+            ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+            ->where('document_id', $documentId)->orderBy('revision_number')
+            ->get(['id', 'revision_number', 'event_type', 'snapshot', 'actor_user_id', 'created_at'])
+            ->map(static function ($revision): array {
+                return [
+                    'id' => $revision->id,
+                    'revision_number' => (int) $revision->revision_number,
+                    'event_type' => $revision->event_type,
+                    'snapshot' => json_decode($revision->snapshot, true, 512, JSON_THROW_ON_ERROR),
+                    'actor_user_id' => $revision->actor_user_id,
+                    'created_at' => $revision->created_at,
+                ];
+            });
+
+        return response()->json(['data' => $revisions]);
+    }
+
+    private function captureRevision(string $workspaceId, string $businessId, string $documentId, string $eventType, ?string $actorUserId): void
+    {
+        $document = DB::table('business_documents')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $documentId)->lockForUpdate()->first();
+        if ($document === null) {
+            throw new \RuntimeException('Cannot capture a revision for a missing business document.');
+        }
+
+        $revisionNumber = ((int) DB::table('business_document_revisions')
+            ->where('workspace_id', $workspaceId)->where('document_id', $documentId)
+            ->max('revision_number')) + 1;
+        $snapshot = [
+            'document_id' => $documentId,
+            'document_type' => $document->document_type,
+            'source_format' => $document->source_format,
+            'status' => $document->status,
+            'supplier_name' => $document->supplier_name,
+            'invoice_number' => $document->invoice_number,
+            'invoice_date' => $document->invoice_date,
+            'currency' => $document->currency,
+            'subtotal' => $document->subtotal,
+            'discount_total' => $document->discount_total,
+            'tax_total' => $document->tax_total,
+            'grand_total' => $document->grand_total,
+            'line_items' => json_decode($document->line_items ?: '[]', true, 512, JSON_THROW_ON_ERROR),
+            'extraction_payload' => json_decode($document->extraction_payload ?: '{}', true, 512, JSON_THROW_ON_ERROR),
+            'validation_errors' => json_decode($document->validation_errors ?: '[]', true, 512, JSON_THROW_ON_ERROR),
+            'review_version' => (int) $document->review_version,
+            'rejection_reason' => $document->rejection_reason,
+        ];
+
+        DB::table('business_document_revisions')->insert([
+            'id' => (string) Str::uuid(),
+            'workspace_id' => $workspaceId,
+            'business_id' => $businessId,
+            'document_id' => $documentId,
+            'revision_number' => $revisionNumber,
+            'event_type' => $eventType,
+            'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+            'actor_user_id' => $actorUserId,
+            'created_at' => now(),
+        ]);
     }
 
     private function authorizeBusiness(Request $request, string $workspaceId, string $businessId, WorkspaceBusinessAccess $access): void

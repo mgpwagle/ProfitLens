@@ -244,6 +244,48 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->assertDatabaseCount('business_document_records', 0);
     }
 
+    public function test_document_revisions_preserve_intake_review_and_recorded_snapshots(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace, $business] = $this->ownerAndBusiness('ingest-revisions@example.com');
+        $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent('revision.csv', "item,qty,rate\nWidget,2,50\n"),
+                'business_id' => $business,
+            ])->assertCreated()->json('data.id');
+        $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$fileId}/intake")
+            ->assertCreated()->json('data.id');
+
+        $payload = [
+            'document_type' => 'PURCHASE_INVOICE', 'supplier_name' => 'Acme',
+            'invoice_number' => 'REV-100', 'invoice_date' => '2026-12-10',
+            'currency' => 'INR', 'subtotal' => '100.00', 'discount_total' => '0.00',
+            'tax_total' => '18.00', 'grand_total' => '118.00',
+            'line_items' => [[
+                'description' => 'Widget', 'quantity' => '2.0000', 'unit' => 'EA',
+                'rate' => '50.0000', 'tax_amount' => '18.00', 'line_total' => '100.00',
+            ]],
+        ];
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->putJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/review", $payload)
+            ->assertOk()->assertJsonPath('data.approval_allowed', true);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/approve")
+            ->assertCreated();
+
+        $response = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/revisions")
+            ->assertOk()->assertJsonPath('data.0.event_type', 'INTAKE_CREATED')
+            ->assertJsonPath('data.1.event_type', 'REVIEW_SAVED')
+            ->assertJsonPath('data.2.event_type', 'RECORDED')
+            ->assertJsonPath('data.2.snapshot.status', 'RECORDED')
+            ->assertJsonPath('data.2.snapshot.invoice_number', 'REV-100');
+
+        self::assertCount(3, $response->json('data'));
+        $this->assertDatabaseCount('business_document_revisions', 3);
+    }
+
     /** @return array{string, string, string} */
     private function ownerAndBusiness(string $email): array
     {
