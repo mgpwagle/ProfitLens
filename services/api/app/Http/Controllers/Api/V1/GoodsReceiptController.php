@@ -180,6 +180,86 @@ class GoodsReceiptController extends Controller
         ]], $receipt->id === $receiptId ? 201 : 200);
     }
 
+    public function reverse(
+        Request $request,
+        string $businessId,
+        string $receiptId,
+        WorkspaceBusinessAccess $businessAccess,
+        AuditLogger $audit
+    ) {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $userId = (string) $request->user()->id;
+        $membership = $request->attributes->get('workspace_membership');
+        abort_unless($businessAccess->allows(
+            $workspaceId,
+            $userId,
+            (string) $membership->role_key,
+            $businessId
+        ), 404);
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $result = DB::transaction(function () use ($workspaceId, $businessId, $receiptId, $userId, $data, $audit): array {
+            $receipt = DB::table('goods_receipts')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $receiptId)
+                ->lockForUpdate()->first();
+            abort_if($receipt === null, 404);
+            if ($receipt->status === 'REVERSED') {
+                return ['id' => $receiptId, 'status' => 'REVERSED', 'already_reversed' => true];
+            }
+            abort_unless($receipt->status === 'POSTED', 409, 'Only a posted goods receipt can be reversed.');
+
+            $lines = DB::table('goods_receipt_lines')->where('workspace_id', $workspaceId)
+                ->where('receipt_id', $receiptId)->get();
+            foreach ($lines as $line) {
+                $movement = DB::table('inventory_movements')->where('workspace_id', $workspaceId)
+                    ->where('goods_receipt_line_id', $line->id)->first();
+                abort_if($movement === null, 409, 'The original stock movement is missing.');
+                $onHand = BigDecimal::of((string) DB::table('inventory_movements')
+                    ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+                    ->where('product_id', $line->product_id)->sum('quantity_delta'));
+                $quantity = BigDecimal::of((string) $movement->quantity_delta);
+                if ($onHand->isLessThan($quantity)) {
+                    throw ValidationException::withMessages([
+                        'receipt' => 'This receipt cannot be reversed because some received stock has already been consumed or adjusted.',
+                    ]);
+                }
+
+                DB::table('inventory_movements')->insert([
+                    'id' => (string) Str::uuid(),
+                    'workspace_id' => $workspaceId,
+                    'business_id' => $businessId,
+                    'product_id' => $line->product_id,
+                    'goods_receipt_line_id' => null,
+                    'reversal_of_movement_id' => $movement->id,
+                    'movement_type' => 'PURCHASE_RECEIPT_REVERSAL',
+                    'quantity_delta' => $quantity->negated()->toScale(4, RoundingMode::HALF_UP)->__toString(),
+                    'movement_date' => now()->toDateString(),
+                    'created_by_user_id' => $userId,
+                    'created_at' => now(),
+                ]);
+            }
+
+            DB::table('goods_receipts')->where('workspace_id', $workspaceId)
+                ->where('id', $receiptId)->update([
+                    'status' => 'REVERSED',
+                    'reversed_by_user_id' => $userId,
+                    'reversed_at' => now(),
+                    'reversal_reason' => $data['reason'],
+                ]);
+            $audit->record('GOODS_RECEIPT_REVERSED', $workspaceId, $userId, [
+                'business_id' => $businessId,
+                'goods_receipt_id' => $receiptId,
+                'reason' => $data['reason'],
+            ]);
+
+            return ['id' => $receiptId, 'status' => 'REVERSED', 'already_reversed' => false];
+        });
+
+        return response()->json(['data' => $result], 200);
+    }
+
     public function stock(Request $request, string $businessId, WorkspaceBusinessAccess $businessAccess)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
