@@ -328,3 +328,6 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 ### 2026-12-10 — Stock mutation serialization follow-up (IN PROGRESS)
 - Goods receipt posting and receipt reversal now lock affected product rows in sorted product-ID order before stock-affecting writes/checks. This serializes receipts from different purchase invoices and reversals touching the same product, reducing concurrent over-receipt/negative-stock races on MySQL.
 - This concurrency guard still requires real MySQL integration tests; SQLite in-memory tests cannot establish row-lock behavior. Latest controller commit: `0c104e5bada1078504dc198f4ffd86cd48f2285e`.
+
+
+- Follow-up CI observation: API workflow run #376 (`48590206732`) was created for controller commit `0c104e5bada1078504dc198f4ffd86cd48f2285e`; it remains **PENDING** at the latest check. Run #372 was cancelled and is superseded by #376. No successful validation claim until #376 completes.
