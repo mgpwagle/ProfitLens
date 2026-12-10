@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\BusinessPartyController;
 use App\Http\Controllers\Api\V1\SupplierPriceController;
 use App\Http\Controllers\Api\V1\GoodsReceiptController;
+use App\Http\Controllers\Api\V1\SalesFulfilmentController;
 use App\Http\Controllers\Api\V1\WorkspaceScopeController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
@@ -69,6 +70,7 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::get('/workspace/businesses/{businessId}/documents', [DocumentIntakeController::class, 'index'])->middleware('workspace.permission:records.read');
         Route::get('/workspace/businesses/{businessId}/transactions', [DocumentIntakeController::class, 'transactions'])->middleware('workspace.permission:records.read');
         Route::post('/workspace/businesses/{businessId}/transactions/{transactionId}/goods-receipts', [GoodsReceiptController::class, 'store'])->middleware('workspace.permission:records.create');
+        Route::post('/workspace/businesses/{businessId}/transactions/{transactionId}/fulfilments', [SalesFulfilmentController::class, 'store'])->middleware('workspace.permission:records.create');
         Route::post('/workspace/businesses/{businessId}/goods-receipts/{receiptId}/reverse', [GoodsReceiptController::class, 'reverse'])->middleware('workspace.permission:records.create');
         Route::get('/workspace/businesses/{businessId}/stock', [GoodsReceiptController::class, 'stock'])->middleware('workspace.permission:records.read');
         Route::get('/workspace/businesses/{businessId}/stock/movements', [GoodsReceiptController::class, 'movements'])->middleware('workspace.permission:records.read');
