@@ -317,3 +317,9 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - Extended the goods-receipt feature test to verify reversal, replay and resulting stock quantity.
 - **Validation remains NOT EXECUTED / NOT CI-VERIFIED.** In particular, migration 000015's foreign-key/column alteration needs execution against both MySQL 8 and the SQLite test database before acceptance. PHP/PHPUnit/static-analysis runs are still unavailable; GitHub Actions API workflow run #372 (`48589953074`) was created for commit `3d4d9a4d011e5f1482bf8dc86671a1e5f20f4075` and is **PENDING** at last check; no pass/fail claim yet.
 - Latest code/test commit before migration-order fix: `f7de182340db3d9728c6d804caa7bd79c1ec385f`; latest API workflow candidate: `3d4d9a4d011e5f1482bf8dc86671a1e5f20f4075`.
+
+
+### 2026-12-10 — Stock movement history and CI follow-up (IN PROGRESS)
+- Added tenant/business-scoped, paginated `GET /workspace/businesses/{businessId}/stock/movements` with product/date filters and source/reversal movement identifiers. Added regression assertions for movement count and reversal movement type.
+- API workflow run #372 (`48589953074`) was created for migration-order commit `3d4d9a4d011e5f1482bf8dc86671a1e5f20f4075` but GitHub later marked it **CANCELLED** before jobs were available. The subsequent controller/route/test commits do not currently show a completed run. No CI pass is claimed.
+- Latest code/test commit: `24659cad15b5e53fff68208a1f0b3b42128255d9`. Run the API workflow against this final inventory slice and inspect SQLite + MySQL migration results before acceptance.
