@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  approveBusinessDocument, getBusinessDocument, getBusinessDocuments,
+  approveBusinessDocument, extractBusinessDocument, getBusinessDocument, getBusinessDocumentHistory, getBusinessDocuments,
   rejectBusinessDocument, saveBusinessDocumentReview, startBusinessDocumentIntake,
 } from '../api/client';
-import type { BusinessDocument, DocumentLineItem, DocumentQueueItem, WorkspaceFile } from '../api/client';
+import type { BusinessDocument, DocumentHistoryEvent, DocumentLineItem, DocumentQueueItem, WorkspaceFile } from '../api/client';
 
 type Props = { businessId: string; files: WorkspaceFile[] };
 type Draft = {
@@ -20,6 +20,7 @@ const emptyDraft: Draft = {
 export default function DocumentReviewPanel({ businessId, files }: Props) {
   const [queue, setQueue] = useState<DocumentQueueItem[]>([]);
   const [selected, setSelected] = useState<BusinessDocument | null>(null);
+  const [history, setHistory] = useState<DocumentHistoryEvent[]>([]);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [lines, setLines] = useState('[]');
   const [rejectReason, setRejectReason] = useState('');
@@ -46,10 +47,14 @@ export default function DocumentReviewPanel({ businessId, files }: Props) {
     await refresh();
     const detail = await getBusinessDocument(businessId, result.id);
     openDetail(detail);
+    setHistory(await getBusinessDocumentHistory(businessId, result.id));
     setNotice(result.duplicate ? 'This file was already added. Opened the existing review.' : 'Document added to review. No business balances or stock have changed.');
   });
 
-  const open = (id: string) => void run(async () => openDetail(await getBusinessDocument(businessId, id)));
+  const open = (id: string) => void run(async () => {
+    const [detail, events] = await Promise.all([getBusinessDocument(businessId, id), getBusinessDocumentHistory(businessId, id)]);
+    openDetail(detail); setHistory(events);
+  });
   const openDetail = (doc: BusinessDocument) => {
     setSelected(doc);
     setDraft({
@@ -71,9 +76,19 @@ export default function DocumentReviewPanel({ businessId, files }: Props) {
       const result = await saveBusinessDocumentReview(businessId, selected.id, {
         ...draft, line_items: parsed,
       });
-      const detail = await getBusinessDocument(businessId, selected.id);
-      setSelected(detail); await refresh();
+      const [detail, events] = await Promise.all([getBusinessDocument(businessId, selected.id), getBusinessDocumentHistory(businessId, selected.id)]);
+      setSelected(detail); setHistory(events); await refresh();
       setNotice(result.approval_allowed ? 'Review saved. Validation passed; you may approve this source record.' : `Review saved with ${result.validation_errors.length} validation issue(s). Correct them before approval.`);
+    });
+  };
+
+  const extract = () => {
+    if (!selected) return;
+    void run(async () => {
+      const result = await extractBusinessDocument(businessId, selected.id);
+      const [detail, events] = await Promise.all([getBusinessDocument(businessId, selected.id), getBusinessDocumentHistory(businessId, selected.id)]);
+      setSelected(detail); setHistory(events);
+      setNotice(`Extraction returned unverified values with ${Object.keys(result.field_confidence ?? {}).length} confidence scores. Verify and correct them before approval.`);
     });
   };
 
@@ -130,17 +145,25 @@ export default function DocumentReviewPanel({ businessId, files }: Props) {
         <label>Grand total<input inputMode="decimal" value={draft.grand_total} onChange={e => setDraft({...draft,grand_total:e.target.value})}/></label>
       </div>
       <label>Line items (JSON) <textarea rows={8} value={lines} onChange={e => setLines(e.target.value)} spellCheck={false}/></label>
-      {selected.extraction_payload?.field_confidence && <details className="document-evidence">
+      {Boolean(selected.extraction_payload?.field_confidence) && <details className="document-evidence">
         <summary>Extraction confidence and source references</summary>
         <pre>{JSON.stringify({ field_confidence: selected.extraction_payload.field_confidence, source_references: selected.extraction_payload.source_references }, null, 2)}</pre>
       </details>}
       {selected.validation_errors?.length > 0 && <div className="notice error"><strong>Validation issues</strong><ul>{selected.validation_errors.map((x,i)=><li key={i}>{x.code}{x.line ? ` · line ${x.line}` : ''}</li>)}</ul></div>}
       <div className="document-review-actions">
+        <button className="preview-button" type="button" disabled={busy || selected.status === 'RECORDED'} onClick={extract}>Run AI extraction</button>
         <button className="button-primary" type="submit" disabled={busy || selected.status === 'RECORDED'}>Save corrections & validate</button>
         <button className="preview-button" type="button" disabled={busy || selected.status !== 'NEEDS_REVIEW'} onClick={approve}>Approve & record</button>
         <input aria-label="Rejection reason" placeholder="Reason for rejection" value={rejectReason} onChange={e => setRejectReason(e.target.value)}/>
         <button className="button-quiet" type="button" disabled={busy || rejectReason.trim().length < 3} onClick={reject}>Reject</button>
       </div>
+      <section className="document-history">
+        <strong>Document activity history</strong>
+        {history.map((event) => <div className="document-history-row" key={event.id}>
+          <span>{event.event_type.replaceAll('BUSINESS_DOCUMENT_', '').replaceAll('_', ' ').toLowerCase()}</span>
+          <time>{new Date(event.created_at).toLocaleString()}</time>
+        </div>)}
+      </section>
       <p className="form-footnote">Approval creates a single reviewed source-document record. Inventory, sales and accounting ledgers are not yet updated by this milestone.</p>
     </form>}
   </section>;
