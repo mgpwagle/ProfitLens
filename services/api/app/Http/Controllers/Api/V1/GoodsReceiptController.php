@@ -260,6 +260,56 @@ class GoodsReceiptController extends Controller
         return response()->json(['data' => $result], 200);
     }
 
+    public function movements(Request $request, string $businessId, WorkspaceBusinessAccess $businessAccess)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $membership = $request->attributes->get('workspace_membership');
+        abort_unless($businessAccess->allows(
+            $workspaceId,
+            (string) $request->user()->id,
+            (string) $membership->role_key,
+            $businessId
+        ), 404);
+        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)
+            ->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
+
+        $filters = $request->validate([
+            'product_id' => ['sometimes', 'uuid'],
+            'from' => ['sometimes', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+        $query = DB::table('inventory_movements')
+            ->join('products', function ($join): void {
+                $join->on('products.id', '=', 'inventory_movements.product_id')
+                    ->on('products.workspace_id', '=', 'inventory_movements.workspace_id')
+                    ->on('products.business_id', '=', 'inventory_movements.business_id');
+            })
+            ->where('inventory_movements.workspace_id', $workspaceId)
+            ->where('inventory_movements.business_id', $businessId);
+        if (isset($filters['product_id'])) {
+            $query->where('inventory_movements.product_id', $filters['product_id']);
+        }
+        if (isset($filters['from'])) {
+            $query->whereDate('inventory_movements.movement_date', '>=', $filters['from']);
+        }
+        if (isset($filters['to'])) {
+            $query->whereDate('inventory_movements.movement_date', '<=', $filters['to']);
+        }
+
+        $movements = $query->orderByDesc('inventory_movements.movement_date')
+            ->orderByDesc('inventory_movements.created_at')
+            ->paginate((int) ($filters['per_page'] ?? 25), [
+                'inventory_movements.id', 'inventory_movements.product_id',
+                'inventory_movements.movement_type', 'inventory_movements.quantity_delta',
+                'inventory_movements.movement_date', 'inventory_movements.goods_receipt_line_id',
+                'inventory_movements.reversal_of_movement_id', 'inventory_movements.created_at',
+                'products.sku', 'products.name',
+            ]);
+
+        return response()->json($movements);
+    }
+
     public function stock(Request $request, string $businessId, WorkspaceBusinessAccess $businessAccess)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
