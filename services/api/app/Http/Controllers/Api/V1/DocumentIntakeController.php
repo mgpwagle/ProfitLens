@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use App\Services\AuditLogger;
 use App\Services\DocumentExtractionService;
 use Illuminate\Support\Facades\Log;
@@ -395,26 +397,38 @@ class DocumentIntakeController extends Controller
     {
         $errors = [];
         $lines = $data['line_items'] ?? [];
-        $lineTotal = 0.0;
-        $lineTax = 0.0;
+        $lineTotal = BigDecimal::zero();
+        $lineTax = BigDecimal::zero();
         foreach ($lines as $index => $line) {
-            $expected = round((float) $line['quantity'] * (float) $line['rate'], 2);
-            $actual = round((float) $line['line_total'], 2);
-            if (abs($expected - $actual) > 0.01) {
+            $expected = BigDecimal::of((string) $line['quantity'])
+                ->multipliedBy((string) $line['rate'])
+                ->toScale(2, RoundingMode::HALF_UP);
+            $actual = BigDecimal::of((string) $line['line_total'])->toScale(2, RoundingMode::HALF_UP);
+            if (! $expected->isEqualTo($actual)) {
                 $errors[] = ['code' => 'LINE_TOTAL_MISMATCH', 'line' => $index + 1];
             }
-            $lineTotal += $actual;
-            $lineTax += (float) ($line['tax_amount'] ?? 0);
+            $lineTotal = $lineTotal->plus($actual);
+            $lineTax = $lineTax->plus(BigDecimal::of((string) ($line['tax_amount'] ?? '0'))->toScale(2, RoundingMode::HALF_UP));
         }
-        if (isset($data['subtotal']) && $lines !== [] && abs(round($lineTotal, 2) - (float) $data['subtotal']) > 0.01) {
-            $errors[] = ['code' => 'SUBTOTAL_MISMATCH'];
+        if (isset($data['subtotal']) && $lines !== []) {
+            $subtotal = BigDecimal::of((string) $data['subtotal'])->toScale(2, RoundingMode::HALF_UP);
+            if (! $lineTotal->isEqualTo($subtotal)) {
+                $errors[] = ['code' => 'SUBTOTAL_MISMATCH'];
+            }
         }
-        if (isset($data['tax_total']) && $lines !== [] && abs(round($lineTax, 2) - (float) $data['tax_total']) > 0.01) {
-            $errors[] = ['code' => 'TAX_TOTAL_MISMATCH'];
+        if (isset($data['tax_total']) && $lines !== []) {
+            $taxTotal = BigDecimal::of((string) $data['tax_total'])->toScale(2, RoundingMode::HALF_UP);
+            if (! $lineTax->isEqualTo($taxTotal)) {
+                $errors[] = ['code' => 'TAX_TOTAL_MISMATCH'];
+            }
         }
         if (isset($data['subtotal'], $data['discount_total'], $data['tax_total'], $data['grand_total'])) {
-            $expectedGrand = round((float) $data['subtotal'] - (float) ($data['discount_total'] ?? 0) + (float) $data['tax_total'], 2);
-            if (abs($expectedGrand - (float) $data['grand_total']) > 0.01) {
+            $expectedGrand = BigDecimal::of((string) $data['subtotal'])
+                ->minus((string) ($data['discount_total'] ?? '0'))
+                ->plus((string) $data['tax_total'])
+                ->toScale(2, RoundingMode::HALF_UP);
+            $grandTotal = BigDecimal::of((string) $data['grand_total'])->toScale(2, RoundingMode::HALF_UP);
+            if (! $expectedGrand->isEqualTo($grandTotal)) {
                 $errors[] = ['code' => 'GRAND_TOTAL_MISMATCH'];
             }
         }
