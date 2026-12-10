@@ -80,6 +80,108 @@ class DocumentIntakeController extends Controller
         ]], 201);
     }
 
+    public function extract(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access, DocumentExtractionService $extractor, AuditLogger $audit)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $userId = (string) $request->user()->id;
+        $this->authorizeBusiness($request, $workspaceId, $businessId, $access);
+        $document = DB::table('business_documents')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $documentId)->first();
+        abort_if($document === null, 404);
+        abort_unless(in_array($document->status, ['NEEDS_REVIEW', 'REJECTED'], true), 409, 'This document is no longer eligible for extraction.');
+
+        $file = DB::table('workspace_files')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $document->source_file_id)
+            ->whereNull('deleted_at')->where('status', 'AVAILABLE')->first();
+        abort_if($file === null, 404, 'The source file is unavailable.');
+
+        try {
+            $stream = Storage::disk($file->storage_disk)->readStream($file->storage_path);
+            if (! is_resource($stream)) {
+                throw new \RuntimeException('The private source file could not be read.');
+            }
+            try {
+                $contents = stream_get_contents($stream);
+            } finally {
+                fclose($stream);
+            }
+            if (! is_string($contents) || $contents === '' || strlen($contents) > 20 * 1024 * 1024) {
+                throw new \RuntimeException('The source file is empty or exceeds the extraction limit.');
+            }
+            $payload = $extractor->extract($contents, $file->original_name, $file->mime_type, $document->source_format);
+        } catch (\Throwable $exception) {
+            Log::warning('Document extraction unavailable or rejected.', [
+                'workspace_id' => $workspaceId,
+                'record_id' => $documentId,
+                'exception_class' => $exception::class,
+            ]);
+
+            return response()->json(['error' => [
+                'code' => 'DOCUMENT_EXTRACTION_UNAVAILABLE',
+                'message' => 'Extraction is unavailable or returned invalid data. You can continue with manual review.',
+            ]], 503);
+        }
+
+        $data = [
+            'document_type' => $payload['document_type'] ?? 'OTHER',
+            'supplier_name' => $payload['supplier_name'] ?? null,
+            'invoice_number' => $payload['invoice_number'] ?? null,
+            'invoice_date' => $payload['invoice_date'] ?? null,
+            'currency' => $payload['currency'] ?? null,
+            'subtotal' => $payload['subtotal'] ?? null,
+            'discount_total' => $payload['discount_total'] ?? '0.00',
+            'tax_total' => $payload['tax_total'] ?? null,
+            'grand_total' => $payload['grand_total'] ?? null,
+            'line_items' => $payload['line_items'] ?? [],
+        ];
+        $errors = $this->validateArithmetic($data);
+        $supplier = mb_strtolower(trim((string) ($data['supplier_name'] ?? '')));
+        $invoice = mb_strtolower(trim((string) ($data['invoice_number'] ?? '')));
+        if ($supplier !== '' && $invoice !== '') {
+            $duplicate = DB::table('business_documents')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', '<>', $documentId)
+                ->whereRaw('LOWER(TRIM(supplier_name)) = ?', [$supplier])
+                ->whereRaw('LOWER(TRIM(invoice_number)) = ?', [$invoice])->first();
+            if ($duplicate) {
+                $errors[] = ['code' => 'POSSIBLE_DUPLICATE_INVOICE', 'duplicate_document_id' => $duplicate->id];
+            }
+        }
+
+        $extractionMetadata = [
+            'provider' => 'configured-http-adapter',
+            'schema_version' => 'profitlens.invoice.v1',
+            'state' => 'EXTRACTED_UNVERIFIED',
+            'field_confidence' => $payload['field_confidence'] ?? [],
+            'source_references' => $payload['source_references'] ?? [],
+            'extracted_at' => now()->toISOString(),
+            'automatic_posting' => false,
+        ];
+        DB::transaction(function () use ($workspaceId, $businessId, $documentId, $userId, $data, $errors, $extractionMetadata, $audit): void {
+            DB::table('business_documents')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $documentId)->update([
+                    ...$data,
+                    'line_items' => json_encode($data['line_items'], JSON_THROW_ON_ERROR),
+                    'extraction_payload' => json_encode($extractionMetadata, JSON_THROW_ON_ERROR),
+                    'validation_errors' => json_encode($errors, JSON_THROW_ON_ERROR),
+                    'review_version' => DB::raw('review_version + 1'),
+                    'status' => 'NEEDS_REVIEW',
+                    'updated_at' => now(),
+                ]);
+            $audit->record('BUSINESS_DOCUMENT_EXTRACTION_COMPLETED', $workspaceId, $userId, [
+                'record_id' => $documentId, 'line_item_count' => count($data['line_items']),
+                'validation_error_count' => count($errors),
+            ]);
+        });
+
+        return response()->json(['data' => [
+            'id' => $documentId, 'status' => 'NEEDS_REVIEW',
+            'extraction_state' => 'EXTRACTED_UNVERIFIED',
+            'field_confidence' => $extractionMetadata['field_confidence'],
+            'source_references' => $extractionMetadata['source_references'],
+            'validation_errors' => $errors, 'automatic_posting' => false,
+        ]]);
+    }
+
     public function show(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');

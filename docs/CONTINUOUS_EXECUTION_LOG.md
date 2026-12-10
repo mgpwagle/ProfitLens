@@ -1,4 +1,12 @@
 
+### 2026-12-10 — Provider-neutral extraction adapter (IN PROGRESS)
+- Added `DocumentExtractionService` and `config/document_extraction.php`; extraction is disabled by default. Enabling requires server-side endpoint/token configuration. Production endpoint must be HTTPS.
+- Added `POST /workspace/businesses/{businessId}/documents/{documentId}/extract`. It sends the original file only to the explicitly configured provider, validates invoice.v1 output, persists field confidence/source references, recalculates arithmetic/duplicate warnings and leaves the document in `NEEDS_REVIEW` with `automatic_posting=false`. Provider errors return a safe 503 response and do not log source content.
+- Added `docs/DOCUMENT_EXTRACTION_PROVIDER_CONTRACT.md` with the multipart and JSON schema contract. This is an adapter contract, not an active OCR service. No vendor or data-processing region is selected; owner approval, endpoint, credentials and representative redacted samples are still required.
+- Added a provider-fake feature test to assert extracted data remains unverified and no business record is created. API CI for this change is pending.
+- Remaining: deterministic CSV/XLS/XLSX parsing, PDF/image rendering/preview, OCR vendor integration and accuracy evaluation, field confidence/source-coordinate UI, document event-history view, and actual ledger posting.
+
+
 ### 2026-12-10 — Web and Android manual review clients (IN PROGRESS)
 - Commit `4f89e02c10cc2043ab368e7a88cf70c3b471624b` adds web API contracts and a manual document review panel; commit `11980cc8db2a590151513218c0b5e8d9d2f25d5d` fixes import/nullable-state issues. Web CI run #146 (`48465013706`) passed API client tests and TypeScript/Vite production build.
 - Commit `accb7aad7cc98eea824cd38fd888c033c37255a5` adds Android review form, correction payload, reject action and explicit approve confirmation. Commit `671ed4b929c21c44954e1f2531260759a11395fa` fixes PUT request syntax. Android CI run #148 (`48466215290`) passed Flutter static analysis, widget tests, debug APK build and Docker-emulator smoke test.

@@ -67,6 +67,7 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::post('/workspace/businesses/{businessId}/products/{productId}/supplier-prices', [SupplierPriceController::class, 'store'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/businesses/{businessId}/documents', [DocumentIntakeController::class, 'index'])->middleware('workspace.permission:records.read');
         Route::post('/workspace/businesses/{businessId}/documents/{fileId}/intake', [DocumentIntakeController::class, 'intake'])->middleware('workspace.permission:records.create');
+        Route::post('/workspace/businesses/{businessId}/documents/{documentId}/extract', [DocumentIntakeController::class, 'extract'])->middleware(['workspace.permission:records.create', 'throttle:5,1']);
         Route::get('/workspace/businesses/{businessId}/documents/{documentId}', [DocumentIntakeController::class, 'show'])->middleware('workspace.permission:records.read');
         Route::put('/workspace/businesses/{businessId}/documents/{documentId}/review', [DocumentIntakeController::class, 'review'])->middleware('workspace.permission:records.create');
         Route::post('/workspace/businesses/{businessId}/documents/{documentId}/approve', [DocumentIntakeController::class, 'approve'])->middleware('workspace.permission:records.create');

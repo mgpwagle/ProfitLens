@@ -82,6 +82,55 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->assertDatabaseCount('business_document_records', 0);
     }
 
+    public function test_configured_extraction_prefills_unverified_fields_without_posting(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace, $business] = $this->ownerAndBusiness('ingest-ai@example.com');
+        $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent('invoice.pdf', '%PDF-1.4 sample'),
+                'business_id' => $business,
+            ])->assertCreated()->json('data.id');
+        $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$fileId}/intake")
+            ->assertCreated()->json('data.id');
+
+        config([
+            'document_extraction.enabled' => true,
+            'document_extraction.endpoint' => 'https://extractor.example.test/invoices',
+            'document_extraction.token' => 'test-provider-token',
+            'document_extraction.timeout' => 5,
+        ]);
+        Http::fake([
+            'https://extractor.example.test/invoices' => Http::response(['data' => [
+                'document_type' => 'PURCHASE_INVOICE', 'supplier_name' => 'Acme Supplies',
+                'invoice_number' => 'AI-100', 'invoice_date' => '2026-12-10',
+                'currency' => 'INR', 'subtotal' => '100.00', 'discount_total' => '0.00',
+                'tax_total' => '18.00', 'grand_total' => '118.00',
+                'line_items' => [[
+                    'description' => 'Widget', 'quantity' => '2.0000', 'unit' => 'EA',
+                    'rate' => '50.0000', 'tax_amount' => '18.00', 'line_total' => '100.00',
+                ]],
+                'field_confidence' => ['supplier_name' => 0.98, 'invoice_number' => 0.95],
+                'source_references' => ['supplier_name' => ['page' => 1, 'region' => [0.1, 0.2, 0.3, 0.1]]],
+            ]], 200),
+        ]);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/extract")
+            ->assertOk()
+            ->assertJsonPath('data.extraction_state', 'EXTRACTED_UNVERIFIED')
+            ->assertJsonPath('data.automatic_posting', false)
+            ->assertJsonPath('data.field_confidence.supplier_name', 0.98);
+
+        $this->assertDatabaseHas('business_documents', [
+            'id' => $documentId, 'status' => 'NEEDS_REVIEW', 'supplier_name' => 'Acme Supplies',
+        ]);
+        $this->assertDatabaseCount('business_document_records', 0);
+        Http::assertSent(fn ($request) => $request->url() === 'https://extractor.example.test/invoices'
+            && $request->hasHeader('Authorization', 'Bearer test-provider-token'));
+    }
+
     /** @return array{string, string, string} */
     private function ownerAndBusiness(string $email): array
     {
