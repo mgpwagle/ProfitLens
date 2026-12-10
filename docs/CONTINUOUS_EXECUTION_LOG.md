@@ -287,3 +287,8 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - **Status: IN PROGRESS — candidate not yet committed or CI-tested.** Expense receipt mapping currently uses the common counterparty field; accounting journal, payment allocation, goods receipt, fulfilment, returns and inventory movement ledger remain separate work.
 
 - Follow-up: added a tenant/business-scoped, paginated transaction read endpoint with type/date filters and line details; regression test verifies a recorded purchase can be read back. The transaction migration namespace escaping was corrected after source inspection. CI validation is still required.
+
+- Follow-up hardening: duplicate invoice matching is now scoped to the same document type as well as tenant/business/supplier/invoice number; review responses no longer report approval-ready when mandatory header fields, line items or a supported operational document type are missing.
+- Transaction read endpoint is tenant/business scoped, paginated, supports transaction type/date filters, and returns normalized line details.
+- Latest inspected main commit: b74f6ade150edecf29cf2d7e561cf2dd793f6727. GitHub Actions has not produced a run or status for the API-content commits through the connected GitHub workflow interface; no CI pass is claimed. Migration and test execution remain unverified.
+- Remaining external acceptance gates: select/configure OCR provider and supply redacted representative PDF/image/XLS/XLSX/CSV bills. Legacy XLS binary parsing is not implemented in the local deterministic parser. Goods receipt, sales fulfilment, inventory movements, accounting journals, payment allocations and reversal workflows remain separate pending domains; invoice approval intentionally does not mutate stock.
