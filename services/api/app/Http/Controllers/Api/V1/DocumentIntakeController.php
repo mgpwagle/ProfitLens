@@ -172,6 +172,7 @@ class DocumentIntakeController extends Controller
         if ($supplier !== '' && $invoice !== '') {
             $duplicate = DB::table('business_documents')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', '<>', $documentId)
+                ->where('document_type', $data['document_type'] ?? 'UNKNOWN')
                 ->whereRaw('LOWER(TRIM(supplier_name)) = ?', [$supplier])
                 ->whereRaw('LOWER(TRIM(invoice_number)) = ?', [$invoice])->first();
             if ($duplicate) {
@@ -294,12 +295,23 @@ class DocumentIntakeController extends Controller
         abort_unless(in_array($document->status, ['NEEDS_REVIEW', 'REJECTED'], true), 409, 'This document is no longer editable.');
 
         $errors = $this->validateArithmetic($data);
+        if (empty($data['supplier_name']) || empty($data['invoice_number']) || empty($data['invoice_date'])
+            || empty($data['currency']) || ! isset($data['subtotal'], $data['tax_total'], $data['grand_total'])) {
+            $errors[] = ['code' => 'MISSING_REQUIRED_DOCUMENT_FIELDS'];
+        }
+        if (empty($data['line_items'])) {
+            $errors[] = ['code' => 'MISSING_LINE_ITEMS'];
+        }
+        if (! in_array($data['document_type'], ['PURCHASE_INVOICE', 'SALES_INVOICE', 'EXPENSE_RECEIPT'], true)) {
+            $errors[] = ['code' => 'UNSUPPORTED_OPERATIONAL_DOCUMENT_TYPE'];
+        }
         $duplicateDocumentId = null;
         $supplier = mb_strtolower(trim((string) ($data['supplier_name'] ?? '')));
         $invoice = mb_strtolower(trim((string) ($data['invoice_number'] ?? '')));
         if ($supplier !== '' && $invoice !== '') {
             $duplicate = DB::table('business_documents')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', '<>', $documentId)
+                ->where('document_type', $data['document_type'] ?? 'UNKNOWN')
                 ->whereRaw('LOWER(TRIM(supplier_name)) = ?', [$supplier])
                 ->whereRaw('LOWER(TRIM(invoice_number)) = ?', [$invoice])->first();
             if ($duplicate) {
