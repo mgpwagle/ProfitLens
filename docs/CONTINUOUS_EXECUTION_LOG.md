@@ -323,3 +323,8 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - Added tenant/business-scoped, paginated `GET /workspace/businesses/{businessId}/stock/movements` with product/date filters and source/reversal movement identifiers. Added regression assertions for movement count and reversal movement type.
 - API workflow run #372 (`48589953074`) was created for migration-order commit `3d4d9a4d011e5f1482bf8dc86671a1e5f20f4075` but GitHub later marked it **CANCELLED** before jobs were available. The subsequent controller/route/test commits do not currently show a completed run. No CI pass is claimed.
 - Latest code/test commit: `24659cad15b5e53fff68208a1f0b3b42128255d9`. Run the API workflow against this final inventory slice and inspect SQLite + MySQL migration results before acceptance.
+
+
+### 2026-12-10 — Stock mutation serialization follow-up (IN PROGRESS)
+- Goods receipt posting and receipt reversal now lock affected product rows in sorted product-ID order before stock-affecting writes/checks. This serializes receipts from different purchase invoices and reversals touching the same product, reducing concurrent over-receipt/negative-stock races on MySQL.
+- This concurrency guard still requires real MySQL integration tests; SQLite in-memory tests cannot establish row-lock behavior. Latest controller commit: `0c104e5bada1078504dc198f4ffd86cd48f2285e`.
