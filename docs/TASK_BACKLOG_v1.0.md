@@ -1160,3 +1160,5 @@ This addendum is the current OPS-02 status; older historical backlog snapshots r
 - CI and MySQL migration validation are pending; keep ING-T008 IN PROGRESS until those pass and the remaining goods receipt, fulfilment and reversal workflows are implemented.
 
 - Follow-up implementation: business transaction listing/read API now returns transaction headers and line details under workspace/business authorization; pagination and type/date filters included. CI pending.
+
+- Transaction posting follow-up: tenant/business-scoped transaction listing and line-detail read API implemented; type/date filters and pagination added. Review readiness now reports missing required fields/line items and unsupported document types; duplicate invoice matching includes document type. CI and database migration execution are still unverified. ING-T008 remains IN PROGRESS pending full goods receipt, fulfilment, inventory and accounting workflows.
