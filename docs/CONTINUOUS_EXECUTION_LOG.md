@@ -309,3 +309,11 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - **Validation status: NOT EXECUTED.** Source files and routes were re-fetched from GitHub after commits, but PHP/PHPUnit/MySQL runtime is not available in this session and GitHub Actions has not produced a run/status for these commits. Migration compatibility, tests and static analysis remain unverified.
 - Important remaining controls before production: receipt reversal/correction workflow (append compensating movements), purchase-unit conversion application, branch/warehouse locations, sales fulfilment/stock-out, return handling, concurrency tests on MySQL, and an audit/report view for movement history. No claim of production inventory readiness.
 - Latest implementation commit: `aa51ba199c71e7931eab8c4c4d2a0d86f74a8dfc`.
+
+
+### 2026-12-10 — Inventory receipt reversal (IN PROGRESS)
+- Added migration `2026_12_10_000015_add_inventory_movement_reversals.php`: inventory movement reversal references are unique and linked to the original movement; receipt headers retain reversal actor/time/reason; receipt-origin movement link is nullable for compensating rows.
+- Added audited `POST /workspace/businesses/{businessId}/goods-receipts/{receiptId}/reverse`. Reversal appends negative compensating movements; it does not edit/delete the original ledger entries. It refuses reversal when current on-hand stock is insufficient, and repeated reversal requests are idempotent.
+- Extended the goods-receipt feature test to verify reversal, replay and resulting stock quantity.
+- **Validation remains NOT EXECUTED / NOT CI-VERIFIED.** In particular, migration 000015's foreign-key/column alteration needs execution against both MySQL 8 and the SQLite test database before acceptance. PHP/PHPUnit/static-analysis runs are still unavailable; connected GitHub Actions returns no push run/status for recent commits.
+- Latest code/test commit: `f7de182340db3d9728c6d804caa7bd79c1ec385f`.
