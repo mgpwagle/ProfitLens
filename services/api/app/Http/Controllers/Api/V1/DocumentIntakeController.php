@@ -10,6 +10,7 @@ use App\Services\DocumentExtractionService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use App\Services\WorkspaceBusinessAccess;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -60,24 +61,36 @@ class DocumentIntakeController extends Controller
             default => 'UNKNOWN',
         };
         $id = (string) Str::uuid();
-        DB::transaction(function () use ($id, $workspaceId, $businessId, $fileId, $file, $format, $userId, $audit): void {
-            DB::table('business_documents')->insert([
-                'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
-                'source_file_id' => $fileId, 'document_type' => 'UNKNOWN',
-                'source_format' => $format, 'status' => 'NEEDS_REVIEW',
-                'content_fingerprint' => $file->sha256,
-                'extraction_payload' => json_encode([
-                    'provider' => null, 'state' => 'NOT_CONFIGURED',
-                    'message' => 'OCR provider is not configured; enter or correct extracted fields manually.',
-                    'automatic_posting' => false,
-                ], JSON_THROW_ON_ERROR),
-                'validation_errors' => json_encode([], JSON_THROW_ON_ERROR),
-                'created_by_user_id' => $userId, 'created_at' => now(), 'updated_at' => now(),
-            ]);
-            $audit->record('BUSINESS_DOCUMENT_INTAKE_CREATED', $workspaceId, $userId, [
-                'record_id' => $id, 'source_file_id' => $fileId, 'source_format' => $format,
-            ]);
-        });
+        try {
+            DB::transaction(function () use ($id, $workspaceId, $businessId, $fileId, $file, $format, $userId, $audit): void {
+                DB::table('business_documents')->insert([
+                    'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                    'source_file_id' => $fileId, 'document_type' => 'UNKNOWN',
+                    'source_format' => $format, 'status' => 'NEEDS_REVIEW',
+                    'content_fingerprint' => $file->sha256,
+                    'extraction_payload' => json_encode([
+                        'provider' => null, 'state' => 'NOT_CONFIGURED',
+                        'message' => 'OCR provider is not configured; enter or correct extracted fields manually.',
+                        'automatic_posting' => false,
+                    ], JSON_THROW_ON_ERROR),
+                    'validation_errors' => json_encode([], JSON_THROW_ON_ERROR),
+                    'created_by_user_id' => $userId, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                $audit->record('BUSINESS_DOCUMENT_INTAKE_CREATED', $workspaceId, $userId, [
+                    'record_id' => $id, 'source_file_id' => $fileId, 'source_format' => $format,
+                ]);
+            });
+        } catch (QueryException $exception) {
+            $duplicate = DB::table('business_documents')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('content_fingerprint', $file->sha256)->first();
+            if ($duplicate) {
+                return response()->json(['data' => [
+                    'id' => $duplicate->id, 'status' => $duplicate->status,
+                    'duplicate' => true, 'duplicate_document_id' => $duplicate->id,
+                ]], 200);
+            }
+            throw $exception;
+        }
 
         return response()->json(['data' => [
             'id' => $id, 'status' => 'NEEDS_REVIEW', 'source_format' => $format,
@@ -364,14 +377,19 @@ class DocumentIntakeController extends Controller
         $userId = (string) $request->user()->id;
         $this->authorizeBusiness($request, $workspaceId, $businessId, $access);
         $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:500']]);
-        $updated = DB::table('business_documents')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('id', $documentId)
-            ->whereIn('status', ['NEEDS_REVIEW', 'REJECTED'])->update([
-                'status' => 'REJECTED', 'rejection_reason' => $data['reason'],
-                'rejected_by_user_id' => $userId, 'rejected_at' => now(), 'updated_at' => now(),
-            ]);
-        abort_if($updated === 0, 409, 'The document cannot be rejected in its current state.');
-        $audit->record('BUSINESS_DOCUMENT_REJECTED', $workspaceId, $userId, ['record_id' => $documentId]);
+
+        DB::transaction(function () use ($workspaceId, $businessId, $documentId, $userId, $data, $audit): void {
+            $document = DB::table('business_documents')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $documentId)->lockForUpdate()->first();
+            abort_if($document === null, 404);
+            abort_unless(in_array($document->status, ['NEEDS_REVIEW', 'REJECTED'], true), 409, 'The document cannot be rejected in its current state.');
+            DB::table('business_documents')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $documentId)->update([
+                    'status' => 'REJECTED', 'rejection_reason' => $data['reason'],
+                    'rejected_by_user_id' => $userId, 'rejected_at' => now(), 'updated_at' => now(),
+                ]);
+            $audit->record('BUSINESS_DOCUMENT_REJECTED', $workspaceId, $userId, ['record_id' => $documentId]);
+        });
 
         return response()->json(['data' => ['id' => $documentId, 'status' => 'REJECTED']]);
     }
