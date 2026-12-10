@@ -44,7 +44,7 @@ export function clearClientSession(): void {
 
 export async function apiRequest<T>(
   path: string,
-  options: { method?: 'GET' | 'POST' | 'DELETE'; body?: unknown; workspace?: boolean; signal?: AbortSignal } = {},
+  options: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown; workspace?: boolean; signal?: AbortSignal } = {},
 ): Promise<T> {
   if (accessToken && (accessTokenExpiresAt === null || !Number.isFinite(accessTokenExpiresAt) || Date.now() >= accessTokenExpiresAt)) {
     clearClientSession();
@@ -306,6 +306,65 @@ export async function getWorkspaceFeature(featureKey: string): Promise<{ feature
   const result = await apiRequest<ApiEnvelope<{ feature_key: string; enabled: boolean }>>(
     `/workspace/features/${encodeURIComponent(featureKey)}`,
     { workspace: true },
+  );
+  return result.data;
+}
+
+
+export type DocumentLineItem = { description: string; quantity: string; unit?: string; rate: string; tax_amount?: string; line_total: string };
+export type BusinessDocument = {
+  id: string; source_file_id: string; document_type: string; source_format: string; status: string;
+  supplier_name: string | null; invoice_number: string | null; invoice_date: string | null;
+  currency: string | null; subtotal: string | null; discount_total: string; tax_total: string | null;
+  grand_total: string | null; line_items: DocumentLineItem[]; extraction_payload: Record<string, unknown>;
+  validation_errors: Array<{ code: string; line?: number; duplicate_document_id?: string }>;
+  duplicate_of_id: string | null; review_version: number; created_at: string;
+};
+export type DocumentQueueItem = Pick<BusinessDocument,
+  'id' | 'source_file_id' | 'document_type' | 'source_format' | 'status' | 'supplier_name' |
+  'invoice_number' | 'invoice_date' | 'currency' | 'grand_total' | 'duplicate_of_id' | 'review_version' | 'created_at'
+>;
+export async function startBusinessDocumentIntake(businessId: string, fileId: string) {
+  const result = await apiRequest<ApiEnvelope<{ id: string; status: string; source_format?: string; extraction_state?: string; automatic_posting?: false; duplicate?: boolean; duplicate_document_id?: string }>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/documents/${encodeURIComponent(fileId)}/intake`,
+    { method: 'POST', workspace: true },
+  );
+  return result.data;
+}
+export async function getBusinessDocuments(businessId: string): Promise<DocumentQueueItem[]> {
+  const result = await apiRequest<ApiEnvelope<DocumentQueueItem[]>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/documents`, { workspace: true },
+  );
+  return result.data;
+}
+export async function getBusinessDocument(businessId: string, documentId: string): Promise<BusinessDocument> {
+  const result = await apiRequest<ApiEnvelope<BusinessDocument>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/documents/${encodeURIComponent(documentId)}`, { workspace: true },
+  );
+  return result.data;
+}
+export async function saveBusinessDocumentReview(businessId: string, documentId: string, input: {
+  document_type: string; supplier_name?: string; invoice_number?: string; invoice_date?: string;
+  currency?: string; subtotal?: string; discount_total?: string; tax_total?: string; grand_total?: string;
+  line_items: DocumentLineItem[];
+}) {
+  const result = await apiRequest<ApiEnvelope<{ id: string; status: string; validation_errors: BusinessDocument['validation_errors']; review_version: number; approval_allowed: boolean }>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/documents/${encodeURIComponent(documentId)}/review`,
+    { method: 'PUT', body: input, workspace: true },
+  );
+  return result.data;
+}
+export async function approveBusinessDocument(businessId: string, documentId: string) {
+  const result = await apiRequest<ApiEnvelope<{ record_id: string; already_recorded: boolean }>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/documents/${encodeURIComponent(documentId)}/approve`,
+    { method: 'POST', workspace: true },
+  );
+  return result.data;
+}
+export async function rejectBusinessDocument(businessId: string, documentId: string, reason: string) {
+  const result = await apiRequest<ApiEnvelope<{ id: string; status: string }>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/documents/${encodeURIComponent(documentId)}/reject`,
+    { method: 'POST', body: { reason }, workspace: true },
   );
   return result.data;
 }

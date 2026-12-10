@@ -127,3 +127,18 @@ footer { padding: 24px 0; color: #71849a; font-size: 11px; border-top: 1px solid
 .price-row strong { color: #dce7f0; font-size: 11px; }
 .price-row span { color: #8ca2b6; font-size: 10px; }
 @media (max-width: 520px) { .price-entry { grid-template-columns: 1fr; } .price-row { align-items: flex-start; flex-direction: column; } }
+
+
+/* Document ingestion review workflow */
+.document-review-panel { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; padding: 15px; border: 1px solid rgba(131,205,190,.2); border-radius: 14px; background: rgba(7,19,29,.45); }
+.document-review-form { margin-top: 14px; }
+.document-review-form label { display: flex; flex-direction: column; gap: 6px; color: #a9bdce; font-size: 11px; }
+.document-review-form input, .document-review-form select, .document-review-form textarea { width: 100%; min-width: 0; border: 1px solid rgba(171,193,214,.18); border-radius: 8px; padding: 9px 10px; color: #e3edf6; background: rgba(5,14,24,.72); font: inherit; font-size: 12px; }
+.document-review-form textarea { resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.5; }
+.document-review-form option { color: #172330; }
+.document-review-form .form-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px; }
+.document-review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.document-review-actions input { flex: 1 1 180px; }
+.document-review-form ul { margin: 7px 0 0; padding-left: 18px; }
+@media (max-width: 700px) { .document-review-form .form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 440px) { .document-review-form .form-grid { grid-template-columns: 1fr; } }

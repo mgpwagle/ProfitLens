@@ -28,6 +28,7 @@ import {
   previewWorkspaceCsv,
 } from './api/client';
 import type { Business, BusinessParty, CsvPreview, Product, SupplierPriceHistory, Unit, UserProfile, Workspace, WorkspaceFile } from './api/client';
+import DocumentReviewPanel from './components/DocumentReviewPanel';
 
 type HealthResponse = { status: string; service?: string };
 type Phase = 'account' | 'workspace' | 'business' | 'documents';
@@ -355,7 +356,7 @@ export default function App() {
     void runAction(async () => {
       const uploaded = await uploadWorkspaceFile(file, business?.id);
       setFiles(await getWorkspaceFiles());
-      setNotice(uploaded.file_name + ' was securely stored. Extraction, review and ledger posting are the next workflow stage; this upload has not changed business balances.');
+      setNotice(uploaded.file_name + ' was securely stored. Start a human review below; no balances or stock have changed.');
       setFile(null);
       const input = document.getElementById('source-file') as HTMLInputElement | null;
       if (input) input.value = '';
@@ -565,7 +566,8 @@ export default function App() {
                 <div className="csv-table-wrap"><table><thead><tr>{csvPreview.columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{csvPreview.rows.map((row) => <tr key={row.row_number}>{csvPreview.columns.map((column) => <td key={column}>{row.values[column] ?? '—'}</td>)}</tr>)}</tbody></table></div>
                 <p className="form-footnote">Preview only. No financial or inventory records have been created.</p>
               </section>}
-              <div className="notice info">Upload stores the original source file only. OCR, spreadsheet parsing, human review and ledger posting are not enabled yet. No balances or inventory are changed by uploading.</div>
+              <DocumentReviewPanel businessId={business.id} files={files} />
+              <div className="notice info">Human review, correction and approval are available. OCR and spreadsheet extraction are not configured yet. Approval saves a reviewed source-document record; it does not post inventory or accounting ledger movements.</div>
               <button className="button-quiet" type="button" onClick={() => setPhase('business')}>Add another business</button>
             </div>
           )}
