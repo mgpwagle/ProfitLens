@@ -331,3 +331,13 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 
 
 - Follow-up CI observation: API workflow run #376 (`48590206732`) was created for controller commit `0c104e5bada1078504dc198f4ffd86cd48f2285e`; it remains **PENDING** at the latest check. Run #372 was cancelled and is superseded by #376. No successful validation claim until #376 completes.
+
+
+### 2026-12-10 — Inventory unit conversions and sales fulfilment (IN PROGRESS)
+- Fixed a missing `GoodsReceiptController` route import that would have prevented route class resolution; verified the import is present in the current routes file.
+- Purchase receipts now resolve the invoice unit, apply only a confirmed product-specific conversion to the product base unit, persist both source and base quantities plus conversion reference, and post base-unit stock movements. Same-unit receipt uses a factor of one.
+- Added sales fulfilment tables and endpoint: `POST /workspace/businesses/{businessId}/transactions/{transactionId}/fulfilments`. It only accepts SALE transactions, validates source transaction lines, serializes by sales transaction and product locks, supports partial fulfilment/idempotency, applies confirmed product unit conversions, aggregates requested quantities per product, checks stock availability, and posts negative base-unit inventory movements atomically.
+- Added audited sales fulfilment reversal endpoint; it appends compensating positive movements and is idempotent. Added feature regression coverage for partial fulfilment, replay, over-fulfilment, stock deduction and reversal restoring stock once.
+- **Validation: NOT EXECUTED.** Latest sources/routes/tests were fetched back from GitHub for inspection, but no PHP/PHPUnit/MySQL runtime was executed and no CI result is yet confirmed for these new commits. Do not mark these changes passed until CI or local API tests run.
+- Open inventory controls: sales return/credit-note workflow, controlled opening-balance import, warehouse/location support, negative-stock policy decision, movement valuation/cost layers, concurrent MySQL integration tests, and review of new migration rollback paths. Inventory quantities are unit-aware but inventory valuation/COGS is not yet implemented.
+- Latest implementation/test commit: `acd9243d99769a4139da370a70496cd38f74817c`.
