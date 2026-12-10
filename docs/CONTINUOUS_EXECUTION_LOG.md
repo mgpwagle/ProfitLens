@@ -1,4 +1,11 @@
 
+### 2026-12-10 — Native XLSX invoice extraction (IN PROGRESS)
+- Added `XlsxInvoiceParser` using bounded ZIP/XML parsing, first-sheet relationship resolution, shared/inline strings, Excel date-style conversion, and safe conversion into the common CSV invoice mapper. Formula cells, error cells, external links, embedded objects, macros, path traversal, oversized archives and excessive rows/columns are rejected; formulas are never executed.
+- The document extraction endpoint now routes XLSX to the deterministic parser without requiring an external provider. CSV remains deterministic; image/PDF and legacy XLS use the configured provider adapter.
+- Added a generated XLSX fixture test for invoice header/line extraction and no-auto-post. CI now installs the PHP zip extension. Latest XLSX parser candidate CI is pending.
+- Remaining: legacy binary XLS parser/provider coverage, PDF/image OCR provider approval, multi-page and low-quality documents, malformed/zip-bomb corpus tests, mobile inline preview and actual accounting/inventory ledger posting.
+
+
 ### 2026-12-10 — Deterministic CSV invoice extraction (IN PROGRESS)
 - Added `CsvInvoiceParser` for CSV invoice exports. It maps common supplier/invoice/date/currency/line-item/tax/total header aliases, strips UTF-8 BOM, rejects blank/duplicate headers and malformed row shapes, caps input at 20 MB/100 columns/500 line items, validates numeric strings without floating-point conversion, and records source row references.
 - CSV extraction now uses the deterministic parser even when the external OCR provider is disabled. It stores values with confidence 1.0 for directly mapped fields, keeps the document in `NEEDS_REVIEW`, and does not create any business record. Non-CSV formats continue through the explicitly configured HTTP provider adapter.

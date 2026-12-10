@@ -8,6 +8,7 @@ use Brick\Math\RoundingMode;
 use App\Services\AuditLogger;
 use App\Services\DocumentExtractionService;
 use App\Services\CsvInvoiceParser;
+use App\Services\XlsxInvoiceParser;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use App\Services\WorkspaceBusinessAccess;
@@ -99,7 +100,7 @@ class DocumentIntakeController extends Controller
         ]], 201);
     }
 
-    public function extract(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access, DocumentExtractionService $extractor, CsvInvoiceParser $csvParser, AuditLogger $audit)
+    public function extract(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access, DocumentExtractionService $extractor, CsvInvoiceParser $csvParser, XlsxInvoiceParser $xlsxParser, AuditLogger $audit)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $userId = (string) $request->user()->id;
@@ -130,6 +131,9 @@ class DocumentIntakeController extends Controller
             if ($document->source_format === 'CSV') {
                 $payload = $csvParser->extract($contents);
                 $providerName = 'deterministic-csv-parser';
+            } elseif ($document->source_format === 'XLSX') {
+                $payload = $xlsxParser->extract($contents);
+                $providerName = 'deterministic-xlsx-parser';
             } else {
                 $payload = $extractor->extract($contents, $file->original_name, $file->mime_type, $document->source_format);
                 $providerName = 'configured-http-adapter';

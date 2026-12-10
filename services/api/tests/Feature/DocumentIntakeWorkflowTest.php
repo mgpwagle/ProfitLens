@@ -184,6 +184,66 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->assertDatabaseCount('business_document_records', 0);
     }
 
+    public function test_xlsx_invoice_sheet_is_parsed_without_external_provider_or_auto_posting(): void
+    {
+        Storage::fake('private');
+        config(['document_extraction.enabled' => false]);
+        $path = tempnam(sys_get_temp_dir(), 'profitlens-test-xlsx-');
+        self::assertNotFalse($path);
+        $zip = new \ZipArchive();
+        self::assertSame(true, $zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE));
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Invoice" sheetId="1" r:id="rId1"/></sheets></workbook>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+        $headers = ['supplier_name','invoice_number','invoice_date','currency','document_type','description','quantity','unit','rate','tax_amount','line_total','subtotal','tax_total','grand_total'];
+        $values = ['Acme Supplies','XLSX-100','2026-12-10','INR','purchase invoice','Widget','2','EA','50','18','100','100','18','118'];
+        $rowXml = static function (array $row, int $rowNumber): string {
+            $cells = '';
+            foreach ($row as $index => $value) {
+                $column = '';
+                $number = $index + 1;
+                while ($number > 0) {
+                    $remainder = ($number - 1) % 26;
+                    $column = chr(65 + $remainder).$column;
+                    $number = intdiv($number - 1, 26);
+                }
+                $reference = $column.$rowNumber;
+                $escaped = htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                $cells .= '<c r="'.$reference.'" t="inlineStr"><is><t>'.$escaped.'</t></is></c>';
+            }
+
+            return '<row r="'.$rowNumber.'">'.$cells.'</row>';
+        };
+        $sheet = '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+            .$rowXml($headers, 1).$rowXml($values, 2).'</sheetData></worksheet>';
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
+        $zip->close();
+        $contents = file_get_contents($path);
+        @unlink($path);
+        self::assertIsString($contents);
+
+        [$token, $workspace, $business] = $this->ownerAndBusiness('ingest-xlsx@example.com');
+        $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent('invoice.xlsx', $contents),
+                'business_id' => $business,
+            ])->assertCreated()->json('data.id');
+        $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$fileId}/intake")
+            ->assertCreated()->json('data.id');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/extract")
+            ->assertOk()->assertJsonPath('data.extraction_state', 'EXTRACTED_UNVERIFIED')
+            ->assertJsonPath('data.automatic_posting', false);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}")
+            ->assertOk()->assertJsonPath('data.supplier_name', 'Acme Supplies')
+            ->assertJsonPath('data.line_items.0.description', 'Widget')
+            ->assertJsonPath('data.extraction_payload.provider', 'deterministic-xlsx-parser');
+        $this->assertDatabaseCount('business_document_records', 0);
+    }
+
     /** @return array{string, string, string} */
     private function ownerAndBusiness(string $email): array
     {
