@@ -471,6 +471,100 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->assertDatabaseCount('goods_receipts', 2);
     }
 
+    public function test_sales_fulfilment_deducts_stock_and_prevents_over_fulfilment(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace, $business] = $this->ownerAndBusiness('sales-fulfilment@example.com');
+        $userId = DB::table('users')->where('email', 'sales-fulfilment@example.com')->value('id');
+        $unitId = (string) Str::uuid();
+        $productId = (string) Str::uuid();
+        DB::table('units')->insert([
+            'id' => $unitId, 'workspace_id' => $workspace, 'unit_code' => 'EA',
+            'display_name' => 'Each', 'dimension_key' => 'COUNT',
+            'created_by_user_id' => $userId, 'created_at' => now(),
+        ]);
+        DB::table('products')->insert([
+            'id' => $productId, 'workspace_id' => $workspace, 'business_id' => $business,
+            'sku' => 'SALE-WIDGET', 'name' => 'Sale Widget', 'normalized_name' => 'sale widget',
+            'base_unit_id' => $unitId, 'status' => 'ACTIVE',
+            'created_by_user_id' => $userId, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('inventory_movements')->insert([
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspace,
+            'business_id' => $business, 'product_id' => $productId,
+            'goods_receipt_line_id' => null, 'reversal_of_movement_id' => null,
+            'movement_type' => 'OPENING_BALANCE', 'quantity_delta' => '3.5000',
+            'movement_date' => '2026-12-10', 'created_by_user_id' => $userId,
+            'created_at' => now(),
+        ]);
+
+        $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent('sales.pdf', '%PDF-1.4 sales'),
+                'business_id' => $business,
+            ])->assertCreated()->json('data.id');
+        $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$fileId}/intake")
+            ->assertCreated()->json('data.id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->putJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/review", [
+                'document_type' => 'SALES_INVOICE', 'supplier_name' => 'Retail Customer',
+                'invoice_number' => 'SALE-200', 'invoice_date' => '2026-12-10',
+                'currency' => 'INR', 'subtotal' => '300.00', 'discount_total' => '0.00',
+                'tax_total' => '0.00', 'grand_total' => '300.00',
+                'line_items' => [[
+                    'description' => 'Sale Widget', 'quantity' => '3.0000', 'unit' => 'EA',
+                    'rate' => '100.0000', 'tax_amount' => '0.00', 'line_total' => '300.00',
+                ]],
+            ])->assertOk()->assertJsonPath('data.approval_allowed', true);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/approve")
+            ->assertCreated();
+        $transactionId = DB::table('business_transactions')->where('workspace_id', $workspace)
+            ->where('business_id', $business)->value('id');
+        $transactionLineId = DB::table('business_transaction_lines')
+            ->where('workspace_id', $workspace)->where('transaction_id', $transactionId)->value('id');
+        $url = "/api/v1/workspace/businesses/{$business}/transactions/{$transactionId}/fulfilments";
+        $firstPayload = [
+            'idempotency_key' => (string) Str::uuid(), 'fulfilled_date' => '2026-12-10',
+            'lines' => [[
+                'transaction_line_id' => $transactionLineId,
+                'product_id' => $productId, 'quantity_fulfilled' => '2.0000',
+            ]],
+        ];
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($url, $firstPayload)->assertCreated()
+            ->assertJsonPath('data.idempotent_replay', false);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($url, $firstPayload)->assertOk()
+            ->assertJsonPath('data.idempotent_replay', true);
+
+        $secondPayload = [
+            'idempotency_key' => (string) Str::uuid(), 'fulfilled_date' => '2026-12-10',
+            'lines' => [[
+                'transaction_line_id' => $transactionLineId,
+                'product_id' => $productId, 'quantity_fulfilled' => '1.0000',
+            ]],
+        ];
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($url, $secondPayload)->assertCreated();
+
+        $excessPayload = [
+            'idempotency_key' => (string) Str::uuid(), 'fulfilled_date' => '2026-12-10',
+            'lines' => [[
+                'transaction_line_id' => $transactionLineId,
+                'product_id' => $productId, 'quantity_fulfilled' => '0.0001',
+            ]],
+        ];
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($url, $excessPayload)->assertUnprocessable();
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/stock")
+            ->assertOk()->assertJsonPath('data.0.quantity_on_hand', '0.5000');
+        $this->assertDatabaseCount('sales_fulfilments', 2);
+        $this->assertDatabaseCount('sales_fulfilment_lines', 2);
+    }
+
     /** @return array{string, string, string} */
     private function ownerAndBusiness(string $email): array
     {
