@@ -561,6 +561,21 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson("/api/v1/workspace/businesses/{$business}/stock")
             ->assertOk()->assertJsonPath('data.0.quantity_on_hand', '0.5000');
+
+        $secondFulfilmentId = DB::table('sales_fulfilments')->where('workspace_id', $workspace)
+            ->where('idempotency_key', $secondPayload['idempotency_key'])->value('id');
+        $reverseUrl = "/api/v1/workspace/businesses/{$business}/fulfilments/{$secondFulfilmentId}/reverse";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($reverseUrl, ['reason' => 'Customer order cancelled'])
+            ->assertOk()->assertJsonPath('data.status', 'REVERSED')
+            ->assertJsonPath('data.already_reversed', false);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($reverseUrl, ['reason' => 'Customer order cancelled'])
+            ->assertOk()->assertJsonPath('data.already_reversed', true);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/stock")
+            ->assertOk()->assertJsonPath('data.0.quantity_on_hand', '1.5000');
+
         $this->assertDatabaseCount('sales_fulfilments', 2);
         $this->assertDatabaseCount('sales_fulfilment_lines', 2);
     }
