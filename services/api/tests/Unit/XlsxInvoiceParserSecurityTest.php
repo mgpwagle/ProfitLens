@@ -24,7 +24,9 @@ class XlsxInvoiceParserSecurityTest extends TestCase
     public function test_rejects_xml_document_type_and_entity_declarations(): void
     {
         $contents = $this->archive([
-            'xl/workbook.xml' => '<?xml version="1.0"?><!DOCTYPE workbook [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><workbook/>',
+            'xl/workbook.xml' => '<?xml version="1.0"?><!DOCTYPE workbook [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><workbook><sheets><sheet name="Invoice" sheetId="1" r:id="rId1"/></sheets></workbook>',
+            'xl/_rels/workbook.xml.rels' => '<?xml version="1.0"?><Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+            'xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Invoice</t></is></c></row></sheetData></worksheet>',
         ]);
 
         $this->expectException(RuntimeException::class);
