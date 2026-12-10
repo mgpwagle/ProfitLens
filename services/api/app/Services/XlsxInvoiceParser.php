@@ -72,16 +72,15 @@ class XlsxInvoiceParser
                 try {
                     foreach ($rows as $row) {
                         $values = [];
-                        foreach ($row->children('http://schemas.openxmlformats.org/spreadsheetml/2006/main')->c as $cell) {
-                            $cellChildren = $cell->children('http://schemas.openxmlformats.org/spreadsheetml/2006/main');
-                            if (isset($cellChildren->f)) {
+                        foreach ($row->c as $cell) {
+                            if (isset($cell->f)) {
                                 throw new RuntimeException('XLSX formulas are not evaluated. Replace formula cells with verified values before upload.');
                             }
                             $reference = (string) $cell['r'];
                             $column = $this->columnIndex($reference);
                             $type = (string) $cell['t'];
                             $style = (int) ($cell['s'] ?? 0);
-                            $value = (string) ($cellChildren->v ?? '');
+                            $value = (string) ($cell->v ?? '');
                             if ($type === 's') {
                                 $value = $shared[(int) $value] ?? '';
                             } elseif ($type === 'inlineStr') {
@@ -209,8 +208,7 @@ class XlsxInvoiceParser
     private function inlineString(SimpleXMLElement $cell): string
     {
         $text = '';
-        $inline = $cell->children('http://schemas.openxmlformats.org/spreadsheetml/2006/main')->is;
-        foreach ($inline->xpath('.//*[local-name()="t"]') ?: [] as $part) {
+        foreach ($cell->is->xpath('.//*[local-name()="t"]') ?: [] as $part) {
             $text .= (string) $part;
         }
 
