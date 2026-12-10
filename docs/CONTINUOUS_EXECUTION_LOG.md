@@ -1,4 +1,11 @@
 
+### 2026-12-10 — Deterministic CSV invoice extraction (IN PROGRESS)
+- Added `CsvInvoiceParser` for CSV invoice exports. It maps common supplier/invoice/date/currency/line-item/tax/total header aliases, strips UTF-8 BOM, rejects blank/duplicate headers and malformed row shapes, caps input at 20 MB/100 columns/500 line items, validates numeric strings without floating-point conversion, and records source row references.
+- CSV extraction now uses the deterministic parser even when the external OCR provider is disabled. It stores values with confidence 1.0 for directly mapped fields, keeps the document in `NEEDS_REVIEW`, and does not create any business record. Non-CSV formats continue through the explicitly configured HTTP provider adapter.
+- Added a feature test for CSV extraction, source row provenance and the no-auto-post boundary. Latest CSV parser commit and CI are pending.
+- Still pending: native XLS/XLSX parsing, PDF/image OCR provider configuration and accuracy evaluation, multi-page/low-quality samples, and ledger integration.
+
+
 ### 2026-12-10 — Ingestion hardening and verified CI (IN PROGRESS)
 - Invoice arithmetic now uses `Brick\\Math\\BigDecimal` with explicit HALF_UP 2-decimal rounding rather than binary floating point for line extensions, subtotal, tax and grand-total checks.
 - Duplicate intake now recovers from a concurrent unique-fingerprint insert by returning the existing document. Rejection state changes and audit events now commit in one transaction under a row lock.

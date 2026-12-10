@@ -7,6 +7,7 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use App\Services\AuditLogger;
 use App\Services\DocumentExtractionService;
+use App\Services\CsvInvoiceParser;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use App\Services\WorkspaceBusinessAccess;
@@ -98,7 +99,7 @@ class DocumentIntakeController extends Controller
         ]], 201);
     }
 
-    public function extract(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access, DocumentExtractionService $extractor, AuditLogger $audit)
+    public function extract(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access, DocumentExtractionService $extractor, CsvInvoiceParser $csvParser, AuditLogger $audit)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $userId = (string) $request->user()->id;
@@ -126,7 +127,13 @@ class DocumentIntakeController extends Controller
             if (! is_string($contents) || $contents === '' || strlen($contents) > 20 * 1024 * 1024) {
                 throw new \RuntimeException('The source file is empty or exceeds the extraction limit.');
             }
-            $payload = $extractor->extract($contents, $file->original_name, $file->mime_type, $document->source_format);
+            if ($document->source_format === 'CSV') {
+                $payload = $csvParser->extract($contents);
+                $providerName = 'deterministic-csv-parser';
+            } else {
+                $payload = $extractor->extract($contents, $file->original_name, $file->mime_type, $document->source_format);
+                $providerName = 'configured-http-adapter';
+            }
         } catch (\Throwable $exception) {
             Log::warning('Document extraction unavailable or rejected.', [
                 'workspace_id' => $workspaceId,
@@ -166,7 +173,7 @@ class DocumentIntakeController extends Controller
         }
 
         $extractionMetadata = [
-            'provider' => 'configured-http-adapter',
+            'provider' => $providerName,
             'schema_version' => 'profitlens.invoice.v1',
             'state' => 'EXTRACTED_UNVERIFIED',
             'field_confidence' => $payload['field_confidence'] ?? [],

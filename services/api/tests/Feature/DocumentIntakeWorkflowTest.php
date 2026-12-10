@@ -150,6 +150,40 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->assertDatabaseCount('business_documents', 1);
     }
 
+    public function test_csv_invoice_rows_are_deterministically_extracted_but_never_auto_posted(): void
+    {
+        Storage::fake('private');
+        config(['document_extraction.enabled' => false]);
+        [$token, $workspace, $business] = $this->ownerAndBusiness('ingest-csv@example.com');
+        $csv = "supplier_name,invoice_number,invoice_date,currency,document_type,description,quantity,unit,rate,tax_amount,line_total,subtotal,tax_total,grand_total\n"
+            ."Acme Supplies,CSV-100,2026-12-10,INR,purchase invoice,Widget,2,EA,50,18,100,100,18,118\n";
+        $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent('invoice.csv', $csv),
+                'business_id' => $business,
+            ])->assertCreated()->json('data.id');
+        $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$fileId}/intake")
+            ->assertCreated()->json('data.id');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/extract")
+            ->assertOk()->assertJsonPath('data.extraction_state', 'EXTRACTED_UNVERIFIED')
+            ->assertJsonPath('data.automatic_posting', false)
+            ->assertJsonPath('data.field_confidence.supplier_name', 1);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}")
+            ->assertOk()->assertJsonPath('data.supplier_name', 'Acme Supplies')
+            ->assertJsonPath('data.invoice_number', 'CSV-100')
+            ->assertJsonPath('data.line_items.0.quantity', '2.0000')
+            ->assertJsonPath('data.extraction_payload.provider', 'deterministic-csv-parser')
+            ->assertJsonPath('data.extraction_payload.source_references.line_items.0.row', 2);
+
+        $this->assertDatabaseHas('business_documents', ['id' => $documentId, 'status' => 'NEEDS_REVIEW']);
+        $this->assertDatabaseCount('business_document_records', 0);
+    }
+
     /** @return array{string, string, string} */
     private function ownerAndBusiness(string $email): array
     {
