@@ -357,7 +357,8 @@ class DocumentIntakeController extends Controller
             $existing = DB::table('business_document_records')->where('workspace_id', $workspaceId)
                 ->where('document_id', $documentId)->first();
             if ($existing) {
-                return ['record_id' => $existing->id, 'already_recorded' => true];
+                $transaction = DB::table('business_transactions')->where('workspace_id', $workspaceId)->where('source_document_id', $documentId)->first();
+                return ['record_id' => $existing->id, 'transaction_id' => $transaction?->id, 'already_recorded' => true];
             }
             abort_unless($document->status === 'NEEDS_REVIEW', 409, 'Only a reviewed document can be approved.');
             abort_if($document->reviewed_at === null, 422, 'A human review must be saved before approval.');
@@ -373,6 +374,37 @@ class DocumentIntakeController extends Controller
             );
             $lines = json_decode($document->line_items ?: '[]', true, 512, JSON_THROW_ON_ERROR);
             abort_if(count($lines) === 0, 422, 'At least one reviewed line item is required.');
+
+            abort_unless(in_array($document->document_type, ['PURCHASE_INVOICE', 'SALES_INVOICE', 'EXPENSE_RECEIPT'], true), 422, 'Only purchase, sales and expense documents can be recorded as operational transactions.');
+
+            // A recorded invoice/receipt is a financial source transaction only.
+            // It does not receive stock or fulfil a sale; those require separate
+            // goods-receipt and fulfilment workflows with their own evidence.
+            $transactionId = (string) Str::uuid();
+            $transactionType = match ($document->document_type) {
+                'PURCHASE_INVOICE' => 'PURCHASE',
+                'SALES_INVOICE' => 'SALE',
+                'EXPENSE_RECEIPT' => 'EXPENSE',
+            };
+            DB::table('business_transactions')->insert([
+                'id' => $transactionId, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                'source_document_id' => $documentId, 'transaction_type' => $transactionType,
+                'counterparty_name' => $document->supplier_name, 'invoice_number' => $document->invoice_number,
+                'transaction_date' => $document->invoice_date, 'currency' => $document->currency,
+                'subtotal' => $document->subtotal, 'discount_total' => $document->discount_total,
+                'tax_total' => $document->tax_total, 'grand_total' => $document->grand_total,
+                'status' => 'RECORDED', 'created_by_user_id' => $userId, 'created_at' => now(),
+            ]);
+            foreach ($lines as $index => $line) {
+                DB::table('business_transaction_lines')->insert([
+                    'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId,
+                    'transaction_id' => $transactionId, 'line_number' => $index + 1,
+                    'description' => $line['description'], 'quantity' => $line['quantity'],
+                    'unit' => $line['unit'] ?? null, 'rate' => $line['rate'],
+                    'tax_amount' => $line['tax_amount'] ?? '0.00', 'line_total' => $line['line_total'],
+                    'created_at' => now(),
+                ]);
+            }
 
             $recordId = (string) Str::uuid();
             $snapshot = [
@@ -393,11 +425,11 @@ class DocumentIntakeController extends Controller
             DB::table('business_documents')->where('workspace_id', $workspaceId)->where('id', $documentId)
                 ->update(['status' => 'RECORDED', 'updated_at' => now()]);
             $audit->record('BUSINESS_DOCUMENT_RECORDED', $workspaceId, $userId, [
-                'record_id' => $documentId, 'business_record_id' => $recordId,
+                'record_id' => $documentId, 'business_record_id' => $recordId, 'business_transaction_id' => $transactionId,
             ]);
             $this->captureRevision($workspaceId, $businessId, $documentId, 'RECORDED', $userId);
 
-            return ['record_id' => $recordId, 'already_recorded' => false];
+            return ['record_id' => $recordId, 'transaction_id' => $transactionId, 'already_recorded' => false];
         });
 
         return response()->json(['data' => $result], $result['already_recorded'] ? 200 : 201);

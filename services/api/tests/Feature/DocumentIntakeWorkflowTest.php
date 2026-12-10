@@ -50,6 +50,13 @@ class DocumentIntakeWorkflowTest extends TestCase
             ->assertOk()->assertJsonPath('data.already_recorded', true)
             ->assertJsonPath('data.record_id', $first);
         $this->assertDatabaseCount('business_document_records', 1);
+        $this->assertDatabaseHas('business_transactions', [
+            'source_document_id' => $documentId, 'transaction_type' => 'PURCHASE',
+            'counterparty_name' => 'Acme Supplies', 'grand_total' => '118.00',
+        ]);
+        $this->assertDatabaseHas('business_transaction_lines', [
+            'description' => 'Widget', 'quantity' => '2.0000', 'line_total' => '100.00',
+        ]);
         $this->assertDatabaseHas('business_documents', ['id' => $documentId, 'status' => 'RECORDED']);
     }
 

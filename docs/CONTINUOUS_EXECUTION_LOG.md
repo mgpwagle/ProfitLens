@@ -276,3 +276,12 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - Approval now requires a saved human review (`reviewed_at`) and rejects duplicate-linked documents, in addition to existing arithmetic/required-field checks.
 - Added regression tests for duplicate invoice linking/approval blocking and the human-review-before-approval gate.
 - Prior revision-history candidate passed PHPStan, PHP syntax/formatting, feature tests, MySQL migration smoke and MySQL transactional integration; API image/Compose/backup steps were still running at the last check. This follow-up is not yet tested.
+
+
+### 2026-12-10 — ING-T008 structured transaction posting candidate (CI pending)
+- Added a dedicated business transaction header and line-item schema linked one-to-one to the approved source document. Transaction type is explicitly PURCHASE, SALE or EXPENSE; source document and transaction line records are tenant/workspace scoped with composite foreign keys and idempotent source-document uniqueness.
+- Approval now writes structured transaction header and line rows in the same database transaction as the source-document record, audit event and immutable revision. Repeated approval returns the existing transaction identifier.
+- Explicitly does not change inventory: purchase invoices are not goods receipts and sales invoices are not fulfilment. Stock movements remain blocked until separate receipt/fulfilment evidence and workflows exist.
+- OTHER/unknown document types cannot be posted as operational transactions.
+- Added regression assertions for transaction header and line persistence.
+- **Status: IN PROGRESS — candidate not yet committed or CI-tested.** Expense receipt mapping currently uses the common counterparty field; accounting journal, payment allocation, goods receipt, fulfilment, returns and inventory movement ledger remain separate work.
