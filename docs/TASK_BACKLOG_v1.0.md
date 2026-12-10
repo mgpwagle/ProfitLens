@@ -1186,3 +1186,6 @@ This addendum is the current OPS-02 status; older historical backlog snapshots r
 ## 2026-12-10 — Stock movement history
 - Added tenant/business-scoped paginated movement history with optional product and date filters; includes source receipt-line and reversal references. Regression test asserts the posted and compensating movement rows are visible.
 - **Validation pending:** workflow #372 was cancelled before jobs became available; no pass claim. Re-run API CI on the latest code and verify both SQLite and MySQL migrations.
+
+
+- Concurrency follow-up: receipt and reversal operations now lock affected product rows in deterministic ID order. MySQL multi-connection race tests remain required; do not treat SQLite tests as evidence of row-lock correctness.
