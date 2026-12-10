@@ -1,4 +1,6 @@
 
+- Latest ingestion validation evidence: API CI #344 passed PHPStan, all feature tests, MySQL transactional integration, Docker Compose readiness and encrypted backup/restore. Web/Android CI #151 passed web production build and Android analysis/tests/APK/emulator smoke. Phase 2 remains in progress; OCR provider and parsing are not active by default.
+
 - Original source preview added to web document review for PDF/JPEG/PNG/WebP via a tenant-scoped inline endpoint. Mobile preview and spreadsheet parsing remain pending.
 
 - Ingestion now includes document activity-history API, web/Android extraction actions and confidence/source-reference evidence display. Provider remains disabled by default; no source document is sent externally until endpoint/token are configured by an approved operator.

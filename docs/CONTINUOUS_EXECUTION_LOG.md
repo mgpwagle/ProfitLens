@@ -1,4 +1,12 @@
 
+### 2026-12-10 — Ingestion hardening and verified CI (IN PROGRESS)
+- Invoice arithmetic now uses `Brick\\Math\\BigDecimal` with explicit HALF_UP 2-decimal rounding rather than binary floating point for line extensions, subtotal, tax and grand-total checks.
+- Duplicate intake now recovers from a concurrent unique-fingerprint insert by returning the existing document. Rejection state changes and audit events now commit in one transaction under a row lock.
+- Added inline PDF/image preview endpoint and web viewer; preview is limited to PDF/JPEG/PNG/WebP, checks workspace/business authorization, emits preview audit events, and sends private/no-store, nosniff and sandbox CSP headers.
+- API run #344 (`48469048812`, commit `c7bfd92c`) passed PHPStan, PHP syntax/Pint, feature tests, MySQL migration smoke, MySQL transactional integration, API image build, Docker Compose readiness and encrypted backup/restore. Web/Android run #151 (`48468507029`, commit `3176640d`) passed web client tests/build, Flutter static analysis, widget tests, debug APK build and Docker-emulator smoke. The cache-header assertion initially failed because Laravel normalizes header order; the assertion was corrected and the current API run is green.
+- Remaining Phase 2 blockers: provider approval/credentials and representative samples; deterministic CSV/XLS/XLSX parsing; OCR accuracy and multi-page/low-quality tests; mobile source preview; visual confidence/coordinate overlays; complete revision snapshots; and posting approved records into actual purchase/sales/expense/inventory ledgers. The current approved record is an immutable source-document snapshot, not an accounting or stock movement.
+
+
 ### 2026-12-10 — Original PDF/image preview for human verification (IN PROGRESS)
 - Added tenant/business-authorized `GET /workspace/files/{fileId}/preview`, limited to PDF/JPEG/PNG/WebP, with private/no-store, nosniff, sandbox CSP and preview audit event. Unsupported file classes are rejected rather than rendered inline.
 - Web review panel now fetches the original file through the authenticated API and displays PDF/image beside editable invoice fields; object URLs are revoked when the selected document changes or the panel unmounts.
