@@ -130,6 +130,10 @@ export default function DocumentReviewPanel({ businessId, files }: Props) {
         <label>Grand total<input inputMode="decimal" value={draft.grand_total} onChange={e => setDraft({...draft,grand_total:e.target.value})}/></label>
       </div>
       <label>Line items (JSON) <textarea rows={8} value={lines} onChange={e => setLines(e.target.value)} spellCheck={false}/></label>
+      {selected.extraction_payload?.field_confidence && <details className="document-evidence">
+        <summary>Extraction confidence and source references</summary>
+        <pre>{JSON.stringify({ field_confidence: selected.extraction_payload.field_confidence, source_references: selected.extraction_payload.source_references }, null, 2)}</pre>
+      </details>}
       {selected.validation_errors?.length > 0 && <div className="notice error"><strong>Validation issues</strong><ul>{selected.validation_errors.map((x,i)=><li key={i}>{x.code}{x.line ? ` · line ${x.line}` : ''}</li>)}</ul></div>}
       <div className="document-review-actions">
         <button className="button-primary" type="submit" disabled={busy || selected.status === 'RECORDED'}>Save corrections & validate</button>

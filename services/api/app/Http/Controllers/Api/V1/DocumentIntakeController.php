@@ -185,6 +185,39 @@ class DocumentIntakeController extends Controller
         ]]);
     }
 
+    public function history(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $this->authorizeBusiness($request, $workspaceId, $businessId, $access);
+        $exists = DB::table('business_documents')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $documentId)->exists();
+        abort_if(! $exists, 404);
+
+        $needle = '"record_id":"'.$documentId.'"';
+        $events = DB::table('audit_events')->where('workspace_id', $workspaceId)
+            ->whereIn('event_type', [
+                'BUSINESS_DOCUMENT_INTAKE_CREATED',
+                'BUSINESS_DOCUMENT_EXTRACTION_COMPLETED',
+                'BUSINESS_DOCUMENT_REVIEW_SAVED',
+                'BUSINESS_DOCUMENT_REJECTED',
+                'BUSINESS_DOCUMENT_RECORDED',
+            ])
+            ->where('metadata_json', 'like', '%'.$needle.'%')
+            ->orderBy('created_at')->get([
+                'id', 'actor_user_id', 'event_type', 'metadata_json', 'created_at',
+            ])->map(static function ($event): array {
+                return [
+                    'id' => $event->id,
+                    'actor_user_id' => $event->actor_user_id,
+                    'event_type' => $event->event_type,
+                    'metadata' => json_decode($event->metadata_json, true, 512, JSON_THROW_ON_ERROR),
+                    'created_at' => $event->created_at,
+                ];
+            });
+
+        return response()->json(['data' => $events]);
+    }
+
     public function show(Request $request, string $businessId, string $documentId, WorkspaceBusinessAccess $access)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');

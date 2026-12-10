@@ -549,6 +549,22 @@ class ProfitLensApiClient {
     return response['data'] as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> extractDocument(String businessId, String documentId) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/documents/${Uri.encodeComponent(documentId)}/extract',
+      method: 'POST', workspace: true,
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> documentHistory(String businessId, String documentId) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/documents/${Uri.encodeComponent(documentId)}/history',
+      workspace: true,
+    );
+    return response['data'] as List<dynamic>;
+  }
+
   Future<Map<String, dynamic>> featureAccess(String featureKey) async {
     final response = await _request(
       '/workspace/features/${Uri.encodeComponent(featureKey)}',

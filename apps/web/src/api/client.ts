@@ -368,3 +368,24 @@ export async function rejectBusinessDocument(businessId: string, documentId: str
   );
   return result.data;
 }
+
+
+export type DocumentHistoryEvent = { id: string; actor_user_id: string | null; event_type: string; metadata: Record<string, unknown>; created_at: string };
+export async function getBusinessDocumentHistory(businessId: string, documentId: string): Promise<DocumentHistoryEvent[]> {
+  const result = await apiRequest<ApiEnvelope<DocumentHistoryEvent[]>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/documents/${encodeURIComponent(documentId)}/history`,
+    { workspace: true },
+  );
+  return result.data;
+}
+export async function extractBusinessDocument(businessId: string, documentId: string) {
+  const result = await apiRequest<ApiEnvelope<{
+    id: string; status: string; extraction_state: string; field_confidence: Record<string, number>;
+    source_references: Record<string, unknown>; validation_errors: BusinessDocument['validation_errors'];
+    automatic_posting: false;
+  }>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/documents/${encodeURIComponent(documentId)}/extract`,
+    { method: 'POST', workspace: true },
+  );
+  return result.data;
+}

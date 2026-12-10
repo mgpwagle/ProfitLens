@@ -474,6 +474,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
     await _run(() async {
       final intake = await _api.startDocumentIntake(businessId, fileId);
       final document = await _api.document(businessId, intake['id'] as String);
+      final history = await _api.documentHistory(businessId, intake['id'] as String);
       if (!mounted) return;
       final type = TextEditingController(text: (document['document_type'] == 'UNKNOWN' ? 'PURCHASE_INVOICE' : document['document_type']) as String);
       final supplier = TextEditingController(text: document['supplier_name'] as String? ?? '');
@@ -510,17 +511,26 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
                     TextField(controller: total, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Grand total')),
                     TextField(controller: lines, minLines: 5, maxLines: 12, decoration: const InputDecoration(labelText: 'Line items JSON (description, quantity, rate, tax_amount, line_total)')),
                     TextField(controller: reason, decoration: const InputDecoration(labelText: 'Rejection reason (optional)')),
+                    const SizedBox(height: 12),
+                    const Align(alignment: Alignment.centerLeft, child: Text('Activity history', style: TextStyle(fontWeight: FontWeight.bold))),
+                    ...history.map((event) => ListTile(dense: true, title: Text((event as Map<String, dynamic>)['event_type'] as String? ?? 'Document event'), subtitle: Text((event['created_at'] as String? ?? '').replaceFirst('T', ' ')))),
                   ],
                 ),
               ),
             ),
             actions: [
               TextButton(onPressed: () => Navigator.pop(dialogContext, 'cancel'), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(dialogContext, 'extract'), child: const Text('Run AI extraction')),
               TextButton(onPressed: () => Navigator.pop(dialogContext, 'reject'), child: const Text('Reject')),
               FilledButton(onPressed: () => Navigator.pop(dialogContext, 'save'), child: const Text('Save review')),
             ],
           ),
         );
+        if (action == 'extract') {
+          final result = await _api.extractDocument(businessId, document['id'] as String);
+          if (mounted) setState(() => _notice = 'AI extraction returned unverified values. Reopen Review bill to verify and correct them. Confidence fields: ${(result['field_confidence'] as Map<String, dynamic>? ?? {}).length}.');
+          return;
+        }
         if (action == 'reject') {
           if (reason.text.trim().length < 3) throw const FormatException('Enter a rejection reason of at least 3 characters.');
           await _api.rejectDocument(businessId, document['id'] as String, reason.text.trim());

@@ -1,4 +1,11 @@
 
+### 2026-12-10 — Extraction trigger, confidence evidence and document activity history (IN PROGRESS)
+- Added `GET /workspace/businesses/{businessId}/documents/{documentId}/history`, returning scoped audit activity for intake, extraction, review, rejection and recording. The API uses workspace/business authorization and exposes actor/time/event metadata only.
+- Added web and Android client calls for extraction. The web review panel exposes a Run AI extraction action, confidence/source-reference evidence and activity history. Android review dialog exposes the extraction action and activity events. Extraction is still unavailable until the operator configures an approved provider.
+- Added regression tests for same-file SHA-256 intake deduplication, document history tenant isolation, provider-fake extraction remaining unverified, review/approval idempotency and arithmetic mismatch blocking. API CI run #338 (`48467161562`, commit `76607360`) passed PHPStan, syntax/format, feature tests, MySQL migration and transactional tests, API image, Compose readiness and encrypted backup/restore.
+- Current UI still lacks original-document inline preview and coordinate overlays; field confidence is shown as structured evidence, not visual bounding boxes. XLS/XLSX/CSV deterministic parsing and actual provider selection/accuracy testing remain incomplete.
+
+
 ### 2026-12-10 — Provider-neutral extraction adapter (IN PROGRESS)
 - Added `DocumentExtractionService` and `config/document_extraction.php`; extraction is disabled by default. Enabling requires server-side endpoint/token configuration. Production endpoint must be HTTPS.
 - Added `POST /workspace/businesses/{businessId}/documents/{documentId}/extract`. It sends the original file only to the explicitly configured provider, validates invoice.v1 output, persists field confidence/source references, recalculates arithmetic/duplicate warnings and leaves the document in `NEEDS_REVIEW` with `automatic_posting=false`. Provider errors return a safe 503 response and do not log source content.

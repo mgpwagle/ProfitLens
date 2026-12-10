@@ -1,4 +1,6 @@
 
+- Ingestion now includes document activity-history API, web/Android extraction actions and confidence/source-reference evidence display. Provider remains disabled by default; no source document is sent externally until endpoint/token are configured by an approved operator.
+
 - Provider-neutral OCR adapter added in the current G3 ingestion work; disabled by default. Do not enable until the owner approves the provider's data-processing terms and configures endpoint/token. OCR output remains unverified and cannot auto-post.
 
 - Document ingestion progress (2026-12-10): tenant-scoped upload/intake/review/reject/approve backend, web manual review panel and Android manual review flow are committed on `main`. CI evidence: API #336 success; web #146 success; Android #148 success. OCR provider, document parsers, source preview/confidence, event-history UI and ledger integration remain incomplete.

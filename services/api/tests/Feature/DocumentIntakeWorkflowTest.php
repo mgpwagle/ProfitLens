@@ -132,6 +132,24 @@ class DocumentIntakeWorkflowTest extends TestCase
             && $request->hasHeader('Authorization', 'Bearer test-provider-token'));
     }
 
+    public function test_same_file_cannot_create_a_second_intake_record(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace, $business] = $this->ownerAndBusiness('ingest-fingerprint@example.com');
+        $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent('duplicate.pdf', '%PDF-1.4 identical content'),
+                'business_id' => $business,
+            ])->assertCreated()->json('data.id');
+        $url = "/api/v1/workspace/businesses/{$business}/documents/{$fileId}/intake";
+        $first = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($url)->assertCreated()->json('data.id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($url)->assertOk()->assertJsonPath('data.duplicate', true)
+            ->assertJsonPath('data.duplicate_document_id', $first);
+        $this->assertDatabaseCount('business_documents', 1);
+    }
+
     /** @return array{string, string, string} */
     private function ownerAndBusiness(string $email): array
     {
