@@ -143,6 +143,7 @@ class DocumentIntakeController extends Controller
                 'workspace_id' => $workspaceId,
                 'record_id' => $documentId,
                 'exception_class' => $exception::class,
+                'exception_message' => app()->environment('testing') ? $exception->getMessage() : null,
             ]);
 
             return response()->json(['error' => [
