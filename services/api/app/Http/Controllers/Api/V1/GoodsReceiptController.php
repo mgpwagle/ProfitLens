@@ -1,0 +1,205 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Services\AuditLogger;
+use App\Services\WorkspaceBusinessAccess;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class GoodsReceiptController extends Controller
+{
+    public function store(
+        Request $request,
+        string $businessId,
+        string $transactionId,
+        WorkspaceBusinessAccess $businessAccess,
+        AuditLogger $audit
+    ) {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $userId = (string) $request->user()->id;
+        $membership = $request->attributes->get('workspace_membership');
+        abort_unless($businessAccess->allows(
+            $workspaceId,
+            $userId,
+            (string) $membership->role_key,
+            $businessId
+        ), 404);
+        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)
+            ->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
+
+        $data = $request->validate([
+            'idempotency_key' => ['required', 'uuid'],
+            'received_date' => ['required', 'date_format:Y-m-d'],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'lines' => ['required', 'array', 'min:1', 'max:500'],
+            'lines.*.transaction_line_id' => ['required', 'uuid', 'distinct'],
+            'lines.*.product_id' => ['required', 'uuid'],
+            'lines.*.quantity_received' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+        ]);
+
+        $receiptId = (string) Str::uuid();
+        DB::transaction(function () use (
+            $workspaceId, $businessId, $transactionId, $userId, $data, $receiptId, $audit
+        ): void {
+            $existing = DB::table('goods_receipts')->where('workspace_id', $workspaceId)
+                ->where('idempotency_key', $data['idempotency_key'])->first();
+            if ($existing !== null) {
+                if ($existing->business_id !== $businessId ||
+                    $existing->purchase_transaction_id !== $transactionId) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'This idempotency key has already been used for another receipt.',
+                    ]);
+                }
+
+                return;
+            }
+
+            $purchase = DB::table('business_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $transactionId)
+                ->lockForUpdate()->first();
+            abort_if($purchase === null, 404);
+            abort_unless($purchase->transaction_type === 'PURCHASE', 422, 'Goods receipts can only be created from purchase transactions.');
+
+            $transactionLines = DB::table('business_transaction_lines')
+                ->where('workspace_id', $workspaceId)->where('transaction_id', $transactionId)
+                ->whereIn('id', collect($data['lines'])->pluck('transaction_line_id'))
+                ->lockForUpdate()->get()->keyBy('id');
+
+            if ($transactionLines->count() !== count($data['lines'])) {
+                throw ValidationException::withMessages([
+                    'lines' => 'Every source line must belong to the selected purchase transaction.',
+                ]);
+            }
+
+            DB::table('goods_receipts')->insert([
+                'id' => $receiptId,
+                'workspace_id' => $workspaceId,
+                'business_id' => $businessId,
+                'purchase_transaction_id' => $transactionId,
+                'idempotency_key' => $data['idempotency_key'],
+                'received_date' => $data['received_date'],
+                'reference' => $data['reference'] ?? null,
+                'status' => 'POSTED',
+                'received_by_user_id' => $userId,
+                'created_at' => now(),
+            ]);
+
+            foreach ($data['lines'] as $index => $line) {
+                $sourceLine = $transactionLines->get($line['transaction_line_id']);
+                $product = DB::table('products')->where('workspace_id', $workspaceId)
+                    ->where('business_id', $businessId)->where('id', $line['product_id'])
+                    ->where('status', 'ACTIVE')->first();
+                if ($product === null) {
+                    throw ValidationException::withMessages([
+                        "lines.{$index}.product_id" => 'The product is not active in this business.',
+                    ]);
+                }
+
+                $alreadyReceived = DB::table('goods_receipt_lines')
+                    ->join('goods_receipts', function ($join): void {
+                        $join->on('goods_receipts.id', '=', 'goods_receipt_lines.receipt_id')
+                            ->on('goods_receipts.workspace_id', '=', 'goods_receipt_lines.workspace_id');
+                    })
+                    ->where('goods_receipt_lines.workspace_id', $workspaceId)
+                    ->where('goods_receipt_lines.source_transaction_line_id', $sourceLine->id)
+                    ->where('goods_receipts.status', 'POSTED')
+                    ->sum('goods_receipt_lines.quantity_received');
+
+                $ordered = BigDecimal::of((string) $sourceLine->quantity);
+                $received = BigDecimal::of((string) $alreadyReceived);
+                $incoming = BigDecimal::of((string) $line['quantity_received']);
+                $remaining = $ordered->minus($received);
+                if ($incoming->isGreaterThan($remaining)) {
+                    throw ValidationException::withMessages([
+                        "lines.{$index}.quantity_received" => 'Received quantity exceeds the outstanding purchase quantity.',
+                    ]);
+                }
+
+                $receiptLineId = (string) Str::uuid();
+                DB::table('goods_receipt_lines')->insert([
+                    'id' => $receiptLineId,
+                    'workspace_id' => $workspaceId,
+                    'receipt_id' => $receiptId,
+                    'source_transaction_line_id' => $sourceLine->id,
+                    'product_id' => $product->id,
+                    'quantity_received' => $incoming->toScale(4, RoundingMode::HALF_UP)->__toString(),
+                    'created_at' => now(),
+                ]);
+
+                DB::table('inventory_movements')->insert([
+                    'id' => (string) Str::uuid(),
+                    'workspace_id' => $workspaceId,
+                    'business_id' => $businessId,
+                    'product_id' => $product->id,
+                    'goods_receipt_line_id' => $receiptLineId,
+                    'movement_type' => 'PURCHASE_RECEIPT',
+                    'quantity_delta' => $incoming->toScale(4, RoundingMode::HALF_UP)->__toString(),
+                    'movement_date' => $data['received_date'],
+                    'created_by_user_id' => $userId,
+                    'created_at' => now(),
+                ]);
+            }
+
+            $audit->record('GOODS_RECEIPT_POSTED', $workspaceId, $userId, [
+                'business_id' => $businessId,
+                'purchase_transaction_id' => $transactionId,
+                'goods_receipt_id' => $receiptId,
+                'line_count' => count($data['lines']),
+            ]);
+        });
+
+        $receipt = DB::table('goods_receipts')->where('workspace_id', $workspaceId)
+            ->where('idempotency_key', $data['idempotency_key'])->first();
+
+        return response()->json(['data' => [
+            'id' => $receipt->id,
+            'status' => $receipt->status,
+            'purchase_transaction_id' => $receipt->purchase_transaction_id,
+            'received_date' => $receipt->received_date,
+            'idempotent_replay' => $receipt->id !== $receiptId,
+        ]], $receipt->id === $receiptId ? 201 : 200);
+    }
+
+    public function stock(Request $request, string $businessId, WorkspaceBusinessAccess $businessAccess)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $membership = $request->attributes->get('workspace_membership');
+        abort_unless($businessAccess->allows(
+            $workspaceId,
+            (string) $request->user()->id,
+            (string) $membership->role_key,
+            $businessId
+        ), 404);
+        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)
+            ->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
+
+        $stock = DB::table('products')
+            ->leftJoin('inventory_movements', function ($join): void {
+                $join->on('inventory_movements.product_id', '=', 'products.id')
+                    ->on('inventory_movements.workspace_id', '=', 'products.workspace_id')
+                    ->on('inventory_movements.business_id', '=', 'products.business_id');
+            })
+            ->join('units', function ($join): void {
+                $join->on('units.id', '=', 'products.base_unit_id')
+                    ->on('units.workspace_id', '=', 'products.workspace_id');
+            })
+            ->where('products.workspace_id', $workspaceId)
+            ->where('products.business_id', $businessId)
+            ->where('products.status', 'ACTIVE')
+            ->groupBy('products.id', 'products.sku', 'products.name', 'products.base_unit_id', 'units.unit_code')
+            ->orderBy('products.name')
+            ->get([
+                'products.id as product_id', 'products.sku', 'products.name',
+                'products.base_unit_id', 'units.unit_code as base_unit_code',
+                DB::raw('COALESCE(SUM(inventory_movements.quantity_delta), 0) as quantity_on_hand'),
+            ]);
+
+        return response()->json(['data' => $stock]);
+    }
+}
