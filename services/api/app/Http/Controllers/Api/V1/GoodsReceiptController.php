@@ -79,6 +79,13 @@ class GoodsReceiptController extends Controller
                 ]);
             }
 
+            // Product row locks serialize all stock-affecting receipts/reversals for
+            // these products, including receipts against different purchase invoices.
+            $productIds = collect($data['lines'])->pluck('product_id')->unique()->sort()->values();
+            DB::table('products')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->whereIn('id', $productIds)
+                ->orderBy('id')->lockForUpdate()->get(['id']);
+
             DB::table('goods_receipts')->insert([
                 'id' => $receiptId,
                 'workspace_id' => $workspaceId,
@@ -212,6 +219,10 @@ class GoodsReceiptController extends Controller
 
             $lines = DB::table('goods_receipt_lines')->where('workspace_id', $workspaceId)
                 ->where('receipt_id', $receiptId)->get();
+            $productIds = $lines->pluck('product_id')->unique()->sort()->values();
+            DB::table('products')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->whereIn('id', $productIds)
+                ->orderBy('id')->lockForUpdate()->get(['id']);
             foreach ($lines as $line) {
                 $movement = DB::table('inventory_movements')->where('workspace_id', $workspaceId)
                     ->where('goods_receipt_line_id', $line->id)->first();
