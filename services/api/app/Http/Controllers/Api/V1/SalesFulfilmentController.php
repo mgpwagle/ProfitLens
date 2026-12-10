@@ -229,4 +229,83 @@ class SalesFulfilmentController extends Controller
             'idempotent_replay' => $fulfilment->id !== $fulfilmentId,
         ]], $fulfilment->id === $fulfilmentId ? 201 : 200);
     }
+    public function reverse(
+        Request $request,
+        string $businessId,
+        string $fulfilmentId,
+        WorkspaceBusinessAccess $businessAccess,
+        AuditLogger $audit
+    ) {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $userId = (string) $request->user()->id;
+        $membership = $request->attributes->get('workspace_membership');
+        abort_unless($businessAccess->allows(
+            $workspaceId,
+            $userId,
+            (string) $membership->role_key,
+            $businessId
+        ), 404);
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $result = DB::transaction(function () use (
+            $workspaceId, $businessId, $fulfilmentId, $userId, $data, $audit
+        ): array {
+            $fulfilment = DB::table('sales_fulfilments')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $fulfilmentId)
+                ->lockForUpdate()->first();
+            abort_if($fulfilment === null, 404);
+            if ($fulfilment->status === 'REVERSED') {
+                return ['id' => $fulfilmentId, 'status' => 'REVERSED', 'already_reversed' => true];
+            }
+            abort_unless($fulfilment->status === 'POSTED', 409, 'Only a posted fulfilment can be reversed.');
+
+            $lines = DB::table('sales_fulfilment_lines')->where('workspace_id', $workspaceId)
+                ->where('fulfilment_id', $fulfilmentId)->get();
+            $productIds = $lines->pluck('product_id')->unique()->sort()->values();
+            DB::table('products')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->whereIn('id', $productIds)
+                ->orderBy('id')->lockForUpdate()->get(['id']);
+
+            foreach ($lines as $line) {
+                $movement = DB::table('inventory_movements')->where('workspace_id', $workspaceId)
+                    ->where('sales_fulfilment_line_id', $line->id)->first();
+                abort_if($movement === null, 409, 'The original stock movement is missing.');
+                $quantity = BigDecimal::of((string) $movement->quantity_delta);
+                DB::table('inventory_movements')->insert([
+                    'id' => (string) Str::uuid(),
+                    'workspace_id' => $workspaceId,
+                    'business_id' => $businessId,
+                    'product_id' => $line->product_id,
+                    'goods_receipt_line_id' => null,
+                    'sales_fulfilment_line_id' => null,
+                    'reversal_of_movement_id' => $movement->id,
+                    'movement_type' => 'SALES_FULFILMENT_REVERSAL',
+                    'quantity_delta' => $quantity->negated()->toScale(4, RoundingMode::HALF_UP)->__toString(),
+                    'movement_date' => now()->toDateString(),
+                    'created_by_user_id' => $userId,
+                    'created_at' => now(),
+                ]);
+            }
+
+            DB::table('sales_fulfilments')->where('workspace_id', $workspaceId)
+                ->where('id', $fulfilmentId)->update([
+                    'status' => 'REVERSED',
+                    'reversed_by_user_id' => $userId,
+                    'reversed_at' => now(),
+                    'reversal_reason' => $data['reason'],
+                ]);
+            $audit->record('SALES_FULFILMENT_REVERSED', $workspaceId, $userId, [
+                'business_id' => $businessId,
+                'sales_fulfilment_id' => $fulfilmentId,
+                'reason' => $data['reason'],
+            ]);
+
+            return ['id' => $fulfilmentId, 'status' => 'REVERSED', 'already_reversed' => false];
+        });
+
+        return response()->json(['data' => $result]);
+    }
+
 }
