@@ -47,6 +47,14 @@ class GoodsReceiptController extends Controller
         DB::transaction(function () use (
             $workspaceId, $businessId, $transactionId, $userId, $data, $receiptId, $audit
         ): void {
+            $purchase = DB::table('business_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $transactionId)
+                ->lockForUpdate()->first();
+            abort_if($purchase === null, 404);
+            abort_unless($purchase->transaction_type === 'PURCHASE', 422, 'Goods receipts can only be created from purchase transactions.');
+
+            // Locking the purchase header serializes receipts for this purchase. Recheck
+            // the idempotency key after acquiring that lock to close concurrent retry races.
             $existing = DB::table('goods_receipts')->where('workspace_id', $workspaceId)
                 ->where('idempotency_key', $data['idempotency_key'])->first();
             if ($existing !== null) {
@@ -59,12 +67,6 @@ class GoodsReceiptController extends Controller
 
                 return;
             }
-
-            $purchase = DB::table('business_transactions')->where('workspace_id', $workspaceId)
-                ->where('business_id', $businessId)->where('id', $transactionId)
-                ->lockForUpdate()->first();
-            abort_if($purchase === null, 404);
-            abort_unless($purchase->transaction_type === 'PURCHASE', 422, 'Goods receipts can only be created from purchase transactions.');
 
             $transactionLines = DB::table('business_transaction_lines')
                 ->where('workspace_id', $workspaceId)->where('transaction_id', $transactionId)
