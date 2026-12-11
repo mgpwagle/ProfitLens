@@ -227,6 +227,78 @@ class BusinessPaymentController extends Controller
         return response()->json(['data' => $result]);
     }
 
+    public function reconcile(Request $request, string $businessId, string $paymentId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    {
+        [$workspaceId, $userId] = $this->authorizeBusiness($request, $businessId, $access);
+        $data = $request->validate([
+            'bank_reference' => ['required', 'string', 'min:1', 'max:100'],
+            'bank_date' => ['required', 'date_format:Y-m-d'],
+            'bank_amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+            'bank_currency' => ['required', 'string', 'size:3'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $result = DB::transaction(function () use ($workspaceId, $businessId, $userId, $paymentId, $data, $audit): array {
+            DB::table('businesses')->where('workspace_id', $workspaceId)->where('id', $businessId)->lockForUpdate()->first();
+            $payment = DB::table('business_payments')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $paymentId)->lockForUpdate()->first();
+            abort_if(!$payment, 404);
+            abort_unless($payment->status === 'POSTED', 409, 'Only posted payments can be reconciled.');
+            $bankAmount = BigDecimal::of((string) $data['bank_amount'])->toScale(2, RoundingMode::UNNECESSARY);
+            abort_unless($bankAmount->isEqualTo(BigDecimal::of((string) $payment->amount)), 422,
+                'Bank amount must exactly match the payment amount.');
+            abort_unless(strtoupper($data['bank_currency']) === $payment->currency, 422,
+                'Bank currency must match the payment currency.');
+            if ($payment->reconciliation_status === 'RECONCILED') {
+                $same = $payment->bank_reference === trim($data['bank_reference'])
+                    && $payment->bank_date === $data['bank_date']
+                    && BigDecimal::of((string) $payment->bank_amount)->isEqualTo($bankAmount);
+                abort_unless($same, 409, 'Payment is already reconciled against a different bank entry.');
+                return ['id' => $paymentId, 'reconciliation_status' => 'RECONCILED', 'idempotent_replay' => true];
+            }
+            $duplicate = DB::table('business_payments')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('bank_reference', trim($data['bank_reference']))
+                ->where('id', '!=', $paymentId)->where('reconciliation_status', 'RECONCILED')->exists();
+            abort_unless(!$duplicate, 422, 'This bank reference is already matched to another payment.');
+            DB::table('business_payments')->where('workspace_id', $workspaceId)->where('id', $paymentId)->update([
+                'reconciliation_status' => 'RECONCILED', 'bank_reference' => trim($data['bank_reference']),
+                'bank_date' => $data['bank_date'], 'bank_amount' => $bankAmount->__toString(),
+                'reconciled_by_user_id' => $userId, 'reconciled_at' => now(),
+                'reconciliation_note' => $data['note'] ?? null,
+            ]);
+            $audit->record('BUSINESS_PAYMENT_RECONCILED', $workspaceId, $userId, [
+                'business_id' => $businessId, 'payment_id' => $paymentId,
+                'bank_reference' => trim($data['bank_reference']), 'bank_date' => $data['bank_date'],
+                'bank_amount' => $bankAmount->__toString(),
+            ]);
+            return ['id' => $paymentId, 'reconciliation_status' => 'RECONCILED', 'idempotent_replay' => false];
+        });
+        return response()->json(['data' => $result]);
+    }
+
+    public function unreconcile(Request $request, string $businessId, string $paymentId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    {
+        [$workspaceId, $userId] = $this->authorizeBusiness($request, $businessId, $access);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
+        $result = DB::transaction(function () use ($workspaceId, $businessId, $userId, $paymentId, $data, $audit): array {
+            $payment = DB::table('business_payments')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $paymentId)->lockForUpdate()->first();
+            abort_if(!$payment, 404);
+            if ($payment->reconciliation_status === 'UNRECONCILED') {
+                return ['id' => $paymentId, 'reconciliation_status' => 'UNRECONCILED', 'already_unreconciled' => true];
+            }
+            DB::table('business_payments')->where('workspace_id', $workspaceId)->where('id', $paymentId)->update([
+                'reconciliation_status' => 'UNRECONCILED', 'bank_reference' => null, 'bank_date' => null,
+                'bank_amount' => null, 'reconciled_by_user_id' => null, 'reconciled_at' => null,
+                'reconciliation_note' => null,
+            ]);
+            $audit->record('BUSINESS_PAYMENT_UNRECONCILED', $workspaceId, $userId, [
+                'business_id' => $businessId, 'payment_id' => $paymentId, 'reason' => $data['reason'],
+            ]);
+            return ['id' => $paymentId, 'reconciliation_status' => 'UNRECONCILED', 'already_unreconciled' => false];
+        });
+        return response()->json(['data' => $result]);
+    }
+
     public function index(Request $request, string $businessId, WorkspaceBusinessAccess $access)
     {
         [$workspaceId] = $this->authorizeBusiness($request, $businessId, $access);
@@ -272,6 +344,7 @@ class BusinessPaymentController extends Controller
             abort_if(!$payment, 404);
             if ($payment->status === 'REVERSED') return ['id' => $paymentId, 'status' => 'REVERSED', 'already_reversed' => true];
             abort_unless($payment->status === 'POSTED', 409);
+            abort_unless($payment->reconciliation_status !== 'RECONCILED', 409, 'Unreconcile the bank entry before reversing this payment.');
             DB::table('business_payment_allocations')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('payment_id', $paymentId)->where('status', 'POSTED')
                 ->update(['status' => 'REVERSED', 'reversed_by_user_id' => $userId, 'reversed_at' => now()]);
