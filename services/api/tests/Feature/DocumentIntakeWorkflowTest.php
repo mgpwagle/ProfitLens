@@ -582,6 +582,122 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->assertDatabaseCount('sales_fulfilment_lines', 2);
     }
 
+    public function test_sales_returns_create_partial_credit_notes_restore_stock_and_reverse_safely(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace, $business, $userId] = $this->ownerAndBusiness('sales-return@example.com');
+        $unitId = (string) Str::uuid();
+        $productId = (string) Str::uuid();
+        DB::table('units')->insert([
+            'id' => $unitId, 'workspace_id' => $workspace, 'unit_code' => 'EA',
+            'display_name' => 'Each', 'dimension_key' => 'COUNT',
+            'created_by_user_id' => $userId, 'created_at' => now(),
+        ]);
+        DB::table('products')->insert([
+            'id' => $productId, 'workspace_id' => $workspace, 'business_id' => $business,
+            'sku' => 'RETURN-WIDGET', 'name' => 'Return Widget', 'normalized_name' => 'return widget',
+            'base_unit_id' => $unitId, 'status' => 'ACTIVE',
+            'created_by_user_id' => $userId, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('inventory_movements')->insert([
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspace,
+            'business_id' => $business, 'product_id' => $productId,
+            'goods_receipt_line_id' => null, 'reversal_of_movement_id' => null,
+            'movement_type' => 'OPENING_BALANCE', 'quantity_delta' => '4.0000',
+            'movement_date' => '2026-12-11', 'created_by_user_id' => $userId, 'created_at' => now(),
+        ]);
+
+        $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent('return-sale.pdf', '%PDF-1.4 sale'),
+                'business_id' => $business,
+            ])->assertCreated()->json('data.id');
+        $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$fileId}/intake")
+            ->assertCreated()->json('data.id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->putJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/review", [
+                'document_type' => 'SALES_INVOICE', 'supplier_name' => 'Retail Customer',
+                'invoice_number' => 'RETURN-100', 'invoice_date' => '2026-12-11',
+                'currency' => 'INR', 'subtotal' => '200.00', 'discount_total' => '0.00',
+                'tax_total' => '18.00', 'grand_total' => '218.00',
+                'line_items' => [[
+                    'description' => 'Return Widget', 'quantity' => '2.0000', 'unit' => 'EA',
+                    'rate' => '100.0000', 'tax_amount' => '18.00', 'line_total' => '200.00',
+                ]],
+            ])->assertOk()->assertJsonPath('data.approval_allowed', true);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/approve")
+            ->assertCreated();
+        $transactionId = DB::table('business_transactions')->where('workspace_id', $workspace)
+            ->where('business_id', $business)->value('id');
+        $transactionLineId = DB::table('business_transaction_lines')->where('workspace_id', $workspace)
+            ->where('transaction_id', $transactionId)->value('id');
+        $fulfilmentUrl = "/api/v1/workspace/businesses/{$business}/transactions/{$transactionId}/fulfilments";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($fulfilmentUrl, [
+                'idempotency_key' => (string) Str::uuid(), 'fulfilled_date' => '2026-12-11',
+                'lines' => [[
+                    'transaction_line_id' => $transactionLineId,
+                    'product_id' => $productId, 'quantity_fulfilled' => '2.0000',
+                ]],
+            ])->assertCreated();
+        $fulfilmentLineId = DB::table('sales_fulfilment_lines')
+            ->where('workspace_id', $workspace)->where('source_transaction_line_id', $transactionLineId)->value('id');
+        $returnUrl = "/api/v1/workspace/businesses/{$business}/transactions/{$transactionId}/returns";
+        $firstPayload = [
+            'idempotency_key' => (string) Str::uuid(), 'return_date' => '2026-12-11',
+            'reason' => 'Customer returned unused item',
+            'lines' => [['fulfilment_line_id' => $fulfilmentLineId, 'quantity_returned' => '0.5000']],
+        ];
+        $first = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($returnUrl, $firstPayload)->assertCreated()
+            ->assertJsonPath('data.status', 'POSTED')
+            ->assertJsonPath('data.credit_total', '54.00')
+            ->assertJsonPath('data.idempotent_replay', false)->json('data.id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($returnUrl, $firstPayload)->assertOk()
+            ->assertJsonPath('data.id', $first)->assertJsonPath('data.idempotent_replay', true);
+
+        $secondPayload = [
+            'idempotency_key' => (string) Str::uuid(), 'return_date' => '2026-12-11',
+            'lines' => [['fulfilment_line_id' => $fulfilmentLineId, 'quantity_returned' => '0.5000']],
+        ];
+        $second = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($returnUrl, $secondPayload)->assertCreated()
+            ->assertJsonPath('data.credit_total', '54.00')->json('data.id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($returnUrl, [
+                'idempotency_key' => (string) Str::uuid(), 'return_date' => '2026-12-11',
+                'lines' => [['fulfilment_line_id' => $fulfilmentLineId, 'quantity_returned' => '0.0001']],
+            ])->assertUnprocessable();
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/stock")
+            ->assertOk()->assertJsonPath('data.0.quantity_on_hand', '3.0000');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($returnUrl)->assertOk()->assertJsonPath('data.0.credit_total', '54.00');
+
+        $reverseUrl = "/api/v1/workspace/businesses/{$business}/returns/{$second}/reverse";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($reverseUrl, ['reason' => 'Return entered in error'])
+            ->assertOk()->assertJsonPath('data.status', 'REVERSED')
+            ->assertJsonPath('data.already_reversed', false);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($reverseUrl, ['reason' => 'Return entered in error'])
+            ->assertOk()->assertJsonPath('data.already_reversed', true);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/stock")
+            ->assertOk()->assertJsonPath('data.0.quantity_on_hand', '2.5000');
+
+        [$otherToken, $otherWorkspace] = $this->ownerAndBusiness('sales-return-other-tenant@example.com');
+        $this->withToken($otherToken)->withHeader('X-Workspace-ID', $otherWorkspace)
+            ->getJson($returnUrl)->assertNotFound();
+        $this->assertDatabaseCount('sales_returns', 2);
+        $this->assertDatabaseCount('sales_return_lines', 2);
+        $this->assertDatabaseCount('inventory_movements', 5);
+    }
+
     /** @return array{string, string, string, string} */
     private function ownerAndBusiness(string $email): array
     {
