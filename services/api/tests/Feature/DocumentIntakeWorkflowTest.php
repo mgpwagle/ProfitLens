@@ -781,6 +781,14 @@ class DocumentIntakeWorkflowTest extends TestCase
                 'credit_note_id' => $returnId, 'idempotency_key' => (string) Str::uuid(),
             ])->assertUnprocessable();
 
+        $finalCustomerReceipt = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments", [
+                'payment_type' => 'CUSTOMER_RECEIPT', 'counterparty_name' => 'Retail Customer',
+                'amount' => '48.00', 'currency' => 'INR', 'payment_date' => '2026-12-11',
+                'idempotency_key' => (string) Str::uuid(),
+                'allocations' => [['invoice_transaction_id' => $sale, 'amount' => '48.00']],
+            ])->assertCreated()->assertJsonPath('data.unallocated_amount', '0.00')->json('data.id');
+
         $supplierRefund = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments", [
                 'payment_type' => 'SUPPLIER_REFUND', 'counterparty_name' => 'Acme Supplies',
@@ -812,9 +820,9 @@ class DocumentIntakeWorkflowTest extends TestCase
         $balances = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson("{$base}/balances")->assertOk()->json('data');
         $saleBalance = collect($balances)->firstWhere('invoice_transaction_id', $sale);
-        self::assertSame('50.00', $saleBalance['paid_amount']);
+        self::assertSame('98.00', $saleBalance['paid_amount']);
         self::assertSame('20.00', $saleBalance['credit_adjustment']);
-        self::assertSame('48.00', $saleBalance['outstanding_amount']);
+        self::assertSame('0.00', $saleBalance['outstanding_amount']);
 
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments/{$supplierPayment}/reverse", ['reason' => 'Incorrect payment entry'])
@@ -823,6 +831,7 @@ class DocumentIntakeWorkflowTest extends TestCase
             ->postJson("{$base}/payments/{$supplierPayment}/reverse", ['reason' => 'Incorrect payment entry'])
             ->assertOk()->assertJsonPath('data.already_reversed', true);
         $this->assertDatabaseHas('business_payments', ['id' => $receipt, 'status' => 'POSTED']);
+        $this->assertDatabaseHas('business_payments', ['id' => $finalCustomerReceipt, 'status' => 'POSTED']);
         $this->assertDatabaseHas('business_payments', ['id' => $refund, 'status' => 'POSTED']);
         $this->assertDatabaseHas('business_payments', ['id' => $supplierRefund, 'status' => 'REVERSED']);
 
