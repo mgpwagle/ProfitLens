@@ -29,7 +29,7 @@ class DocumentIntakeWorkflowTest extends TestCase
             ->assertCreated()->assertJsonPath('data.automatic_posting', false)->json('data.id');
 
         $payload = [
-            'document_type' => 'PURCHASE_INVOICE', 'supplier_name' => 'Acme',
+            'document_type' => 'PURCHASE_INVOICE', 'supplier_name' => 'Acme Supplies',
             'invoice_number' => 'INV-100', 'invoice_date' => '2026-12-10',
             'currency' => 'INR', 'subtotal' => '100.00', 'discount_total' => '0.00',
             'tax_total' => '18.00', 'grand_total' => '118.00',
@@ -364,13 +364,13 @@ class DocumentIntakeWorkflowTest extends TestCase
     public function test_purchase_goods_receipts_increment_stock_and_prevent_over_receipt(): void
     {
         Storage::fake('private');
-        [$token, $workspace, $business] = $this->ownerAndBusiness('goods-receipt@example.com');
+        [$token, $workspace, $business, $userId] = $this->ownerAndBusiness('goods-receipt@example.com');
         $unitId = (string) Str::uuid();
         $productId = (string) Str::uuid();
         DB::table('units')->insert([
             'id' => $unitId, 'workspace_id' => $workspace, 'unit_code' => 'EA',
             'display_name' => 'Each', 'dimension_key' => 'COUNT',
-            'created_by_user_id' => DB::table('users')->where('email', 'goods-receipt@example.com')->value('id'),
+            'created_by_user_id' => $userId,
             'created_at' => now(),
         ]);
         DB::table('products')->insert([
@@ -474,8 +474,8 @@ class DocumentIntakeWorkflowTest extends TestCase
     public function test_sales_fulfilment_deducts_stock_and_prevents_over_fulfilment(): void
     {
         Storage::fake('private');
-        [$token, $workspace, $business] = $this->ownerAndBusiness('sales-fulfilment@example.com');
-        $userId = DB::table('users')->where('email', 'sales-fulfilment@example.com')->value('id');
+        [$token, $workspace, $business, $userId] = $this->ownerAndBusiness('sales-fulfilment@example.com');
+
         $unitId = (string) Str::uuid();
         $productId = (string) Str::uuid();
         DB::table('units')->insert([
@@ -580,13 +580,13 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->assertDatabaseCount('sales_fulfilment_lines', 2);
     }
 
-    /** @return array{string, string, string} */
+    /** @return array{string, string, string, string} */
     private function ownerAndBusiness(string $email): array
     {
-        $this->postJson('/api/v1/auth/register', [
+        $userId = $this->postJson('/api/v1/auth/register', [
             'email' => $email, 'display_name' => 'Document Owner',
             'password' => 'a-very-long-secret-password',
-        ])->assertCreated();
+        ])->assertCreated()->json('data.user.id');
         $token = $this->postJson('/api/v1/auth/login', [
             'email' => $email, 'password' => 'a-very-long-secret-password',
         ])->assertOk()->json('data.token');
@@ -600,6 +600,6 @@ class DocumentIntakeWorkflowTest extends TestCase
             'status' => 'ACTIVE', 'created_at' => now(),
         ]);
 
-        return [$token, $workspace, $business];
+        return [$token, $workspace, $business, $userId];
     }
 }
