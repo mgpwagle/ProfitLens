@@ -27,9 +27,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('goods_receipts', function (Blueprint $table): void {
+            $table->dropForeign('fk_goods_receipt_reverser');
             $table->dropColumn(['reversed_by_user_id', 'reversed_at', 'reversal_reason']);
         });
         Schema::table('inventory_movements', function (Blueprint $table): void {
+            $table->dropForeign('fk_inventory_movement_reversal');
             $table->dropUnique('uq_inventory_movement_reversal');
             $table->dropColumn('reversal_of_movement_id');
         });
