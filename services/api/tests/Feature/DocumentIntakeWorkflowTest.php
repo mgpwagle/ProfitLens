@@ -1,14 +1,14 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Http\\UploadedFile;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Http;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\Support\\Str;
-use Tests\\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\TestCase;
 
 class DocumentIntakeWorkflowTest extends TestCase
 {
@@ -73,7 +73,7 @@ class DocumentIntakeWorkflowTest extends TestCase
         [$token, $workspace, $business] = $this->ownerAndBusiness('ingest-mismatch@example.com');
         $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson('/api/v1/workspace/files', [
-                'file' => UploadedFile::fake()->createWithContent('invoice.csv', "item,qty,rate\\nA,1,10\\n"),
+                'file' => UploadedFile::fake()->createWithContent('invoice.csv', "item,qty,rate\nA,1,10\n"),
                 'business_id' => $business,
             ])->assertCreated()->json('data.id');
         $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
@@ -169,8 +169,8 @@ class DocumentIntakeWorkflowTest extends TestCase
         Storage::fake('private');
         config(['document_extraction.enabled' => false]);
         [$token, $workspace, $business] = $this->ownerAndBusiness('ingest-csv@example.com');
-        $csv = "supplier_name,invoice_number,invoice_date,currency,document_type,description,quantity,unit,rate,tax_amount,line_total,subtotal,tax_total,grand_total\\n"
-            ."Acme Supplies,CSV-100,2026-12-10,INR,purchase invoice,Widget,2,EA,50,18,100,100,18,118\\n";
+        $csv = "supplier_name,invoice_number,invoice_date,currency,document_type,description,quantity,unit,rate,tax_amount,line_total,subtotal,tax_total,grand_total\n"
+            ."Acme Supplies,CSV-100,2026-12-10,INR,purchase invoice,Widget,2,EA,50,18,100,100,18,118\n";
         $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson('/api/v1/workspace/files', [
                 'file' => UploadedFile::fake()->createWithContent('invoice.csv', $csv),
@@ -204,8 +204,8 @@ class DocumentIntakeWorkflowTest extends TestCase
         config(['document_extraction.enabled' => false]);
         $path = tempnam(sys_get_temp_dir(), 'profitlens-test-xlsx-');
         self::assertNotFalse($path);
-        $zip = new \\ZipArchive();
-        self::assertSame(true, $zip->open($path, \\ZipArchive::CREATE | \\ZipArchive::OVERWRITE));
+        $zip = new \ZipArchive();
+        self::assertSame(true, $zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE));
         $zip->addFromString('xl/workbook.xml', '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Invoice" sheetId="1" r:id="rId1"/></sheets></workbook>');
         $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
         $headers = ['supplier_name','invoice_number','invoice_date','currency','document_type','description','quantity','unit','rate','tax_amount','line_total','subtotal','tax_total','grand_total'];
@@ -308,7 +308,7 @@ class DocumentIntakeWorkflowTest extends TestCase
         [$token, $workspace, $business] = $this->ownerAndBusiness('ingest-human-review-required@example.com');
         $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson('/api/v1/workspace/files', [
-                'file' => UploadedFile::fake()->createWithContent('unreviewed.csv', "item,qty,rate\\nWidget,1,10\\n"),
+                'file' => UploadedFile::fake()->createWithContent('unreviewed.csv', "item,qty,rate\nWidget,1,10\n"),
                 'business_id' => $business,
             ])->assertCreated()->json('data.id');
         $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
@@ -327,7 +327,7 @@ class DocumentIntakeWorkflowTest extends TestCase
         [$token, $workspace, $business] = $this->ownerAndBusiness('ingest-revisions@example.com');
         $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson('/api/v1/workspace/files', [
-                'file' => UploadedFile::fake()->createWithContent('revision.csv', "item,qty,rate\\nWidget,2,50\\n"),
+                'file' => UploadedFile::fake()->createWithContent('revision.csv', "item,qty,rate\nWidget,2,50\n"),
                 'business_id' => $business,
             ])->assertCreated()->json('data.id');
         $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
