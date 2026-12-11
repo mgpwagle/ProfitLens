@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api\\V1;
+namespace App\Http\Controllers\Api\V1;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Services\\AuditLogger;
-use App\\Services\\WorkspaceBusinessAccess;
-use Brick\\Math\\BigDecimal;
-use Brick\\Math\\RoundingMode;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\ValidationException;
+use App\Http\Controllers\Controller;
+use App\Services\AuditLogger;
+use App\Services\WorkspaceBusinessAccess;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class SalesReturnController extends Controller
 {
