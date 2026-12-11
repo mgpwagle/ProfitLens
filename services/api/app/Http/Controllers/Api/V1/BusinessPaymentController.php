@@ -211,12 +211,17 @@ class BusinessPaymentController extends Controller
         [$workspaceId, $userId] = $this->authorizeBusiness($request, $businessId, $access);
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
         $result = DB::transaction(function () use ($workspaceId, $businessId, $userId, $allocationId, $data, $audit): array {
+            $allocationReference = DB::table('business_payment_allocations')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $allocationId)
+                ->where('allocation_type', 'CREDIT_NOTE')->first();
+            abort_if(!$allocationReference, 404);
+            DB::table('sales_returns')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $allocationReference->sales_return_id)
+                ->lockForUpdate()->first();
             $allocation = DB::table('business_payment_allocations')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $allocationId)
                 ->where('allocation_type', 'CREDIT_NOTE')->lockForUpdate()->first();
             abort_if(!$allocation, 404);
-            DB::table('sales_returns')->where('workspace_id', $workspaceId)
-                ->where('business_id', $businessId)->where('id', $allocation->sales_return_id)->lockForUpdate()->first();
             if ($allocation->status === 'REVERSED') return ['id' => $allocationId, 'already_reversed' => true];
             abort_unless($allocation->status === 'POSTED', 409);
             DB::table('business_payment_allocations')->where('workspace_id', $workspaceId)->where('id', $allocationId)
