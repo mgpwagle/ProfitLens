@@ -788,6 +788,27 @@ class DocumentIntakeWorkflowTest extends TestCase
                 'idempotency_key' => (string) Str::uuid(),
             ])->assertCreated()->assertJsonPath('data.unallocated_amount', '12.00')->json('data.id');
 
+        $bankMatch = [
+            'bank_reference' => 'BANK-CREDIT-12', 'bank_date' => '2026-12-11',
+            'bank_amount' => '12.00', 'bank_currency' => 'INR',
+        ];
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments/{$supplierRefund}/reconcile", $bankMatch)
+            ->assertOk()->assertJsonPath('data.reconciliation_status', 'RECONCILED')
+            ->assertJsonPath('data.idempotent_replay', false);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments/{$supplierRefund}/reconcile", $bankMatch)
+            ->assertOk()->assertJsonPath('data.idempotent_replay', true);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments/{$supplierRefund}/reverse", ['reason' => 'Refund bank match error'])
+            ->assertStatus(409);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments/{$supplierRefund}/unreconcile", ['reason' => 'Bank statement was matched incorrectly'])
+            ->assertOk()->assertJsonPath('data.reconciliation_status', 'UNRECONCILED');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments/{$supplierRefund}/reverse", ['reason' => 'Refund entered in error'])
+            ->assertOk()->assertJsonPath('data.status', 'REVERSED');
+
         $balances = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson("{$base}/balances")->assertOk()->json('data');
         $saleBalance = collect($balances)->firstWhere('invoice_transaction_id', $sale);
