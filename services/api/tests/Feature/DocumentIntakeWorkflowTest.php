@@ -666,6 +666,12 @@ class DocumentIntakeWorkflowTest extends TestCase
         $second = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($returnUrl, $secondPayload)->assertCreated()
             ->assertJsonPath('data.credit_total', '54.00')->json('data.id');
+        $fulfilmentId = DB::table('sales_fulfilments')->where('workspace_id', $workspace)
+            ->where('sales_transaction_id', $transactionId)->value('id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/fulfilments/{$fulfilmentId}/reverse", [
+                'reason' => 'Should be blocked while returns are active',
+            ])->assertStatus(409);
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($returnUrl, [
                 'idempotency_key' => (string) Str::uuid(), 'return_date' => '2026-12-11',
