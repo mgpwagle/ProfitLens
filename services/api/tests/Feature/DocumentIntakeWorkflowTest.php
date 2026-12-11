@@ -824,7 +824,7 @@ class DocumentIntakeWorkflowTest extends TestCase
             ->assertOk()->assertJsonPath('data.already_reversed', true);
         $this->assertDatabaseHas('business_payments', ['id' => $receipt, 'status' => 'POSTED']);
         $this->assertDatabaseHas('business_payments', ['id' => $refund, 'status' => 'POSTED']);
-        $this->assertDatabaseHas('business_payments', ['id' => $supplierRefund, 'status' => 'POSTED']);
+        $this->assertDatabaseHas('business_payments', ['id' => $supplierRefund, 'status' => 'REVERSED']);
 
         [$otherToken, $otherWorkspace] = $this->ownerAndBusiness('payments-other@example.com');
         $this->withToken($otherToken)->withHeader('X-Workspace-ID', $otherWorkspace)
