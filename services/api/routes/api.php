@@ -71,6 +71,9 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::get('/workspace/businesses/{businessId}/transactions', [DocumentIntakeController::class, 'transactions'])->middleware('workspace.permission:records.read');
         Route::post('/workspace/businesses/{businessId}/transactions/{transactionId}/goods-receipts', [GoodsReceiptController::class, 'store'])->middleware('workspace.permission:records.create');
         Route::post('/workspace/businesses/{businessId}/transactions/{transactionId}/fulfilments', [SalesFulfilmentController::class, 'store'])->middleware('workspace.permission:records.create');
+        Route::post('/workspace/businesses/{businessId}/transactions/{transactionId}/returns', [SalesReturnController::class, 'store'])->middleware('workspace.permission:records.create');
+        Route::get('/workspace/businesses/{businessId}/transactions/{transactionId}/returns', [SalesReturnController::class, 'index'])->middleware('workspace.permission:records.read');
+        Route::post('/workspace/businesses/{businessId}/returns/{returnId}/reverse', [SalesReturnController::class, 'reverse'])->middleware('workspace.permission:records.create');
         Route::post('/workspace/businesses/{businessId}/fulfilments/{fulfilmentId}/reverse', [SalesFulfilmentController::class, 'reverse'])->middleware('workspace.permission:records.create');
         Route::post('/workspace/businesses/{businessId}/goods-receipts/{receiptId}/reverse', [GoodsReceiptController::class, 'reverse'])->middleware('workspace.permission:records.create');
         Route::get('/workspace/businesses/{businessId}/stock', [GoodsReceiptController::class, 'stock'])->middleware('workspace.permission:records.read');
