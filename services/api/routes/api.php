@@ -74,6 +74,8 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::post('/workspace/businesses/{businessId}/payments', [BusinessPaymentController::class, 'store'])->middleware('workspace.permission:records.create');
         Route::post('/workspace/businesses/{businessId}/payments/{paymentId}/allocate', [BusinessPaymentController::class, 'allocate'])->middleware('workspace.permission:records.create');
         Route::post('/workspace/businesses/{businessId}/payments/{paymentId}/reverse', [BusinessPaymentController::class, 'reverse'])->middleware('workspace.permission:records.create');
+        Route::post('/workspace/businesses/{businessId}/returns/{returnId}/apply-credit', [BusinessPaymentController::class, 'applyCreditNote'])->middleware('workspace.permission:records.create');
+        Route::post('/workspace/businesses/{businessId}/credit-note-applications/{allocationId}/reverse', [BusinessPaymentController::class, 'reverseCreditNoteApplication'])->middleware('workspace.permission:records.create');
         Route::get('/workspace/businesses/{businessId}/balances', [BusinessPaymentController::class, 'balances'])->middleware('workspace.permission:records.read');
         Route::post('/workspace/businesses/{businessId}/transactions/{transactionId}/goods-receipts', [GoodsReceiptController::class, 'store'])->middleware('workspace.permission:records.create');
         Route::post('/workspace/businesses/{businessId}/transactions/{transactionId}/fulfilments', [SalesFulfilmentController::class, 'store'])->middleware('workspace.permission:records.create');
