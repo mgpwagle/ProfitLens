@@ -263,6 +263,15 @@ class SalesFulfilmentController extends Controller
 
             $lines = DB::table('sales_fulfilment_lines')->where('workspace_id', $workspaceId)
                 ->where('fulfilment_id', $fulfilmentId)->get();
+            $hasPostedReturns = DB::table('sales_return_lines')
+                ->join('sales_returns', function ($join): void {
+                    $join->on('sales_returns.id', '=', 'sales_return_lines.sales_return_id')
+                        ->on('sales_returns.workspace_id', '=', 'sales_return_lines.workspace_id');
+                })
+                ->where('sales_return_lines.workspace_id', $workspaceId)
+                ->whereIn('sales_return_lines.source_fulfilment_line_id', $lines->pluck('id'))
+                ->where('sales_returns.status', 'POSTED')->exists();
+            abort_if($hasPostedReturns, 409, 'Reverse or resolve posted sales returns before reversing this fulfilment.');
             $productIds = $lines->pluck('product_id')->unique()->sort()->values();
             DB::table('products')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->whereIn('id', $productIds)
