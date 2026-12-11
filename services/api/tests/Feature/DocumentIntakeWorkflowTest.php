@@ -63,7 +63,7 @@ class DocumentIntakeWorkflowTest extends TestCase
             ->getJson("/api/v1/workspace/businesses/{$business}/transactions?type=PURCHASE")
             ->assertOk()->assertJsonPath('data.0.transaction_type', 'PURCHASE')
             ->assertJsonPath('data.0.lines.0.description', 'Widget')
-            ->assertJsonPath('data.0.grand_total', 118);
+            ->assertJsonPath('data.0.grand_total', '118.00');
         $this->assertDatabaseHas('business_documents', ['id' => $documentId, 'status' => 'RECORDED']);
     }
 
