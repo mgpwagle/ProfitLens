@@ -653,7 +653,7 @@ class DocumentIntakeWorkflowTest extends TestCase
         $first = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($returnUrl, $firstPayload)->assertCreated()
             ->assertJsonPath('data.status', 'POSTED')
-            ->assertJsonPath('data.credit_total', '54.50')
+            ->assertJsonPath('data.credit_total', 54.5)
             ->assertJsonPath('data.idempotent_replay', false)->json('data.id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($returnUrl, $firstPayload)->assertOk()
