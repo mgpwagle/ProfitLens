@@ -665,7 +665,7 @@ class DocumentIntakeWorkflowTest extends TestCase
         ];
         $second = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($returnUrl, $secondPayload)->assertCreated()
-            ->assertJsonPath('data.credit_total', '54.50')->json('data.id');
+            ->assertJsonPath('data.credit_total', 54.5)->json('data.id');
         $fulfilmentId = DB::table('sales_fulfilments')->where('workspace_id', $workspace)
             ->where('sales_transaction_id', $transactionId)->value('id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
