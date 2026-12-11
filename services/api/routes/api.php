@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\SupplierPriceController;
 use App\Http\Controllers\Api\V1\GoodsReceiptController;
 use App\Http\Controllers\Api\V1\SalesFulfilmentController;
 use App\Http\Controllers\Api\V1\SalesReturnController;
+use App\Http\Controllers\Api\V1\BusinessPaymentController;
 use App\Http\Controllers\Api\V1\WorkspaceScopeController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
