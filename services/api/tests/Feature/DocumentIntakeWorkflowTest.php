@@ -704,6 +704,146 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 5);
     }
 
+    public function test_payment_lifecycle_allocations_credit_notes_refunds_duplicates_reversals_and_tenant_scope(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace, $business, $userId] = $this->ownerAndBusiness('payments-owner@example.com');
+        $purchaseOne = $this->createApprovedInvoice($token, $workspace, $business, 'PURCHASE_INVOICE', 'Acme Supplies', 'PAY-P-001', '118.00');
+        $purchaseTwo = $this->createApprovedInvoice($token, $workspace, $business, 'PURCHASE_INVOICE', 'Acme Supplies', 'PAY-P-002', '100.00');
+        $sale = $this->createApprovedInvoice($token, $workspace, $business, 'SALES_INVOICE', 'Retail Customer', 'PAY-S-001', '118.00');
+
+        $base = "/api/v1/workspace/businesses/{$business}";
+        $supplierPaymentKey = (string) Str::uuid();
+        $supplierPayload = [
+            'payment_type' => 'SUPPLIER_PAYMENT', 'counterparty_name' => 'Acme Supplies',
+            'amount' => '150.00', 'currency' => 'INR', 'payment_date' => '2026-12-11',
+            'reference' => 'BANK-UTR-001', 'idempotency_key' => $supplierPaymentKey,
+            'allocations' => [
+                ['invoice_transaction_id' => $purchaseOne, 'amount' => '100.00'],
+                ['invoice_transaction_id' => $purchaseTwo, 'amount' => '50.00'],
+            ],
+        ];
+        $supplierPayment = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments", $supplierPayload)->assertCreated()
+            ->assertJsonPath('data.allocated_amount', '150.00')
+            ->assertJsonPath('data.unallocated_amount', '0.00')->json('data.id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments", $supplierPayload)->assertOk()->assertJsonPath('data.id', $supplierPayment);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments", array_merge($supplierPayload, [
+                'idempotency_key' => (string) Str::uuid(),
+            ]))->assertUnprocessable();
+
+        $advanceKey = (string) Str::uuid();
+        $advance = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments", [
+                'payment_type' => 'SUPPLIER_PAYMENT', 'counterparty_name' => 'Acme Supplies',
+                'amount' => '25.00', 'currency' => 'INR', 'payment_date' => '2026-12-11',
+                'idempotency_key' => $advanceKey,
+            ])->assertCreated()->assertJsonPath('data.unallocated_amount', '25.00')->json('data.id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments/{$advance}/allocate", [
+                'idempotency_key' => (string) Str::uuid(),
+                'allocations' => [['invoice_transaction_id' => $purchaseOne, 'amount' => '18.00']],
+            ])->assertOk()->assertJsonPath('data.unallocated_amount', '7.00');
+
+        $receipt = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments", [
+                'payment_type' => 'CUSTOMER_RECEIPT', 'counterparty_name' => 'Retail Customer',
+                'amount' => '50.00', 'currency' => 'INR', 'payment_date' => '2026-12-11',
+                'idempotency_key' => (string) Str::uuid(),
+                'allocations' => [['invoice_transaction_id' => $sale, 'amount' => '50.00']],
+            ])->assertCreated()->json('data.id');
+
+        $returnId = (string) Str::uuid();
+        DB::table('sales_returns')->insert([
+            'id' => $returnId, 'workspace_id' => $workspace, 'business_id' => $business,
+            'sales_transaction_id' => $sale, 'idempotency_key' => (string) Str::uuid(),
+            'return_date' => '2026-12-11', 'status' => 'POSTED',
+            'credit_subtotal' => '30.00', 'credit_tax_total' => '0.00', 'credit_total' => '30.00',
+            'created_by_user_id' => $userId, 'created_at' => now(),
+        ]);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/returns/{$returnId}/apply-credit", [
+                'amount' => '20.00', 'idempotency_key' => (string) Str::uuid(),
+            ])->assertOk()->assertJsonPath('data.amount', '20.00');
+        $refund = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments", [
+                'payment_type' => 'CUSTOMER_REFUND', 'counterparty_name' => 'Retail Customer',
+                'amount' => '10.00', 'currency' => 'INR', 'payment_date' => '2026-12-11',
+                'credit_note_id' => $returnId, 'idempotency_key' => (string) Str::uuid(),
+            ])->assertCreated()->assertJsonPath('data.allocated_amount', '10.00')->json('data.id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments", [
+                'payment_type' => 'CUSTOMER_REFUND', 'counterparty_name' => 'Retail Customer',
+                'amount' => '1.00', 'currency' => 'INR', 'payment_date' => '2026-12-11',
+                'credit_note_id' => $returnId, 'idempotency_key' => (string) Str::uuid(),
+            ])->assertUnprocessable();
+
+        $supplierRefund = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments", [
+                'payment_type' => 'SUPPLIER_REFUND', 'counterparty_name' => 'Acme Supplies',
+                'amount' => '12.00', 'currency' => 'INR', 'payment_date' => '2026-12-11',
+                'idempotency_key' => (string) Str::uuid(),
+            ])->assertCreated()->assertJsonPath('data.unallocated_amount', '12.00')->json('data.id');
+
+        $balances = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("{$base}/balances")->assertOk()->json('data');
+        $saleBalance = collect($balances)->firstWhere('invoice_transaction_id', $sale);
+        self::assertSame('50.00', $saleBalance['paid_amount']);
+        self::assertSame('20.00', $saleBalance['credit_adjustment']);
+        self::assertSame('48.00', $saleBalance['outstanding_amount']);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments/{$supplierPayment}/reverse", ['reason' => 'Incorrect payment entry'])
+            ->assertOk()->assertJsonPath('data.status', 'REVERSED');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("{$base}/payments/{$supplierPayment}/reverse", ['reason' => 'Incorrect payment entry'])
+            ->assertOk()->assertJsonPath('data.already_reversed', true);
+        $this->assertDatabaseHas('business_payments', ['id' => $receipt, 'status' => 'POSTED']);
+        $this->assertDatabaseHas('business_payments', ['id' => $refund, 'status' => 'POSTED']);
+        $this->assertDatabaseHas('business_payments', ['id' => $supplierRefund, 'status' => 'POSTED']);
+
+        [$otherToken, $otherWorkspace] = $this->ownerAndBusiness('payments-other@example.com');
+        $this->withToken($otherToken)->withHeader('X-Workspace-ID', $otherWorkspace)
+            ->postJson("{$base}/payments/{$advance}/allocate", [
+                'idempotency_key' => (string) Str::uuid(),
+                'allocations' => [['invoice_transaction_id' => $purchaseOne, 'amount' => '1.00']],
+            ])->assertNotFound();
+        $this->withToken($otherToken)->withHeader('X-Workspace-ID', $otherWorkspace)
+            ->getJson("{$base}/balances")->assertNotFound();
+    }
+
+    private function createApprovedInvoice(string $token, string $workspace, string $business,
+        string $documentType, string $counterparty, string $invoiceNumber, string $grandTotal): string
+    {
+        $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent($invoiceNumber.'.pdf', '%PDF-1.4 test'),
+                'business_id' => $business,
+            ])->assertCreated()->json('data.id');
+        $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$fileId}/intake")
+            ->assertCreated()->json('data.id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->putJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/review", [
+                'document_type' => $documentType, 'supplier_name' => $counterparty,
+                'invoice_number' => $invoiceNumber, 'invoice_date' => '2026-12-11',
+                'currency' => 'INR', 'subtotal' => $grandTotal, 'discount_total' => '0.00',
+                'tax_total' => '0.00', 'grand_total' => $grandTotal,
+                'line_items' => [[
+                    'description' => 'Payment test item', 'quantity' => '1.0000', 'unit' => 'EA',
+                    'rate' => $grandTotal, 'tax_amount' => '0.00', 'line_total' => $grandTotal,
+                ]],
+            ])->assertOk()->assertJsonPath('data.approval_allowed', true);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/approve")
+            ->assertCreated();
+        return (string) DB::table('business_transactions')->where('workspace_id', $workspace)
+            ->where('business_id', $business)->where('source_document_id', $documentId)->value('id');
+    }
+
     /** @return array{string, string, string, string} */
     private function ownerAndBusiness(string $email): array
     {
