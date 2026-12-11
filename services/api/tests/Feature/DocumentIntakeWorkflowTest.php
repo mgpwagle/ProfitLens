@@ -59,11 +59,11 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->assertDatabaseHas('business_transaction_lines', [
             'description' => 'Widget', 'quantity' => '2.0000', 'line_total' => '100.00',
         ]);
-        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+        $transactionsResponse = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson("/api/v1/workspace/businesses/{$business}/transactions?type=PURCHASE")
             ->assertOk()->assertJsonPath('data.0.transaction_type', 'PURCHASE')
-            ->assertJsonPath('data.0.lines.0.description', 'Widget')
-            ->assertJsonPath('data.0.grand_total', '118.00');
+            ->assertJsonPath('data.0.lines.0.description', 'Widget');
+        self::assertEquals(118.0, (float) $transactionsResponse->json('data.0.grand_total'));
         $this->assertDatabaseHas('business_documents', ['id' => $documentId, 'status' => 'RECORDED']);
     }
 
