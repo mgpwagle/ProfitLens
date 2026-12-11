@@ -56,8 +56,8 @@ return new class extends Migration
                 ->references(['workspace_id', 'id'])->on('sales_returns');
             $table->foreign(['workspace_id', 'source_fulfilment_line_id'], 'fk_sales_return_lines_fulfilment')
                 ->references(['workspace_id', 'id'])->on('sales_fulfilment_lines');
-            $table->foreign(['workspace_id', 'source_transaction_line_id'], 'fk_sales_return_lines_source')
-                ->references(['workspace_id', 'id'])->on('business_transaction_lines');
+            $table->foreign('source_transaction_line_id', 'fk_sales_return_lines_source')
+                ->references('id')->on('business_transaction_lines');
             $table->foreign(['workspace_id', 'product_id'], 'fk_sales_return_lines_product')
                 ->references(['workspace_id', 'id'])->on('products');
         });
