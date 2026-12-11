@@ -204,6 +204,10 @@ class SalesReturnController extends Controller
                 return ['id' => $returnId, 'status' => 'REVERSED', 'already_reversed' => true];
             }
             abort_unless($record->status === 'POSTED', 409, 'Only a posted sales return can be reversed.');
+            $activeCreditApplications = DB::table('business_payment_allocations')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('sales_return_id', $returnId)->where('status', 'POSTED')->exists();
+            abort_unless(!$activeCreditApplications, 409,
+                'Reverse active credit-note applications and refunds before reversing this sales return.');
 
             $lines = DB::table('sales_return_lines')->where('workspace_id', $workspaceId)
                 ->where('sales_return_id', $returnId)->get();
