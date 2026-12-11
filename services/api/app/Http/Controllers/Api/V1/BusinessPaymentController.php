@@ -79,13 +79,13 @@ class BusinessPaymentController extends Controller
                 }
                 $allocated = $this->allocateRefund(
                     $workspaceId, $businessId, $userId, $paymentId, $data['credit_note_id'],
-                    $amount, $data['idempotency_key'], $audit
+                    $amount, $data['currency'], $data['idempotency_key'], $audit
                 );
             } elseif (in_array($data['payment_type'], ['CUSTOMER_RECEIPT', 'SUPPLIER_PAYMENT'], true)) {
                 foreach ($data['allocations'] ?? [] as $index => $allocation) {
                     $allocated = $allocated->plus($this->allocateInvoice(
                         $workspaceId, $businessId, $userId, $paymentId, $data['payment_type'],
-                        $allocation['invoice_transaction_id'], (string) $allocation['amount'],
+                        $allocation['invoice_transaction_id'], (string) $allocation['amount'], $data['currency'],
                         (string) Str::uuid(), $index === 0 ? $data['idempotency_key'] : null
                     ));
                 }
@@ -140,7 +140,7 @@ class BusinessPaymentController extends Controller
             foreach ($data['allocations'] as $index => $allocation) {
                 $total = $total->plus($this->allocateInvoice(
                     $workspaceId, $businessId, $userId, $paymentId, $payment->payment_type,
-                    $allocation['invoice_transaction_id'], (string) $allocation['amount'],
+                    $allocation['invoice_transaction_id'], (string) $allocation['amount'], $payment->currency,
                     (string) Str::uuid(), $index === 0 ? $data['idempotency_key'] : null
                 ));
             }
@@ -215,6 +215,8 @@ class BusinessPaymentController extends Controller
                 ->where('business_id', $businessId)->where('id', $allocationId)
                 ->where('allocation_type', 'CREDIT_NOTE')->lockForUpdate()->first();
             abort_if(!$allocation, 404);
+            DB::table('sales_returns')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $allocation->sales_return_id)->lockForUpdate()->first();
             if ($allocation->status === 'REVERSED') return ['id' => $allocationId, 'already_reversed' => true];
             abort_unless($allocation->status === 'POSTED', 409);
             DB::table('business_payment_allocations')->where('workspace_id', $workspaceId)->where('id', $allocationId)
@@ -361,7 +363,7 @@ class BusinessPaymentController extends Controller
     }
 
     private function allocateInvoice(string $workspaceId, string $businessId, string $userId, string $paymentId,
-        string $paymentType, string $invoiceId, string $amount, string $allocationIdempotencyKey,
+        string $paymentType, string $invoiceId, string $amount, string $currency, string $allocationIdempotencyKey,
         ?string $requestIdempotencyKey): BigDecimal
     {
         $invoice = DB::table('business_transactions')->where('workspace_id', $workspaceId)
@@ -369,6 +371,7 @@ class BusinessPaymentController extends Controller
         abort_if(!$invoice, 404, 'Invoice not found in this business.');
         $expectedType = $paymentType === 'CUSTOMER_RECEIPT' ? 'SALE' : 'PURCHASE';
         abort_unless($invoice->transaction_type === $expectedType, 422, 'Payment type does not match invoice type.');
+        abort_unless(strtoupper($currency) === $invoice->currency, 422, 'Payment currency must match invoice currency.');
         abort_unless($invoice->status === 'RECORDED', 409, 'Only recorded invoices can receive allocations.');
         $value = BigDecimal::of($amount)->toScale(2, RoundingMode::UNNECESSARY);
         $outstanding = $this->invoiceOutstanding($workspaceId, $invoice);
@@ -381,12 +384,15 @@ class BusinessPaymentController extends Controller
     }
 
     private function allocateRefund(string $workspaceId, string $businessId, string $userId, string $paymentId,
-        string $returnId, BigDecimal $amount, string $idempotencyKey, AuditLogger $audit): BigDecimal
+        string $returnId, BigDecimal $amount, string $currency, string $idempotencyKey, AuditLogger $audit): BigDecimal
     {
         $credit = DB::table('sales_returns')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('id', $returnId)->lockForUpdate()->first();
         abort_if(!$credit, 404, 'Credit note not found in this business.');
         abort_unless($credit->status === 'POSTED', 409, 'Only posted credit notes can be refunded.');
+        $invoiceCurrency = DB::table('business_transactions')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $credit->sales_transaction_id)->value('currency');
+        abort_unless(strtoupper($currency) === $invoiceCurrency, 422, 'Refund currency must match the credit note currency.');
         $available = $this->creditNoteAvailable($workspaceId, $returnId);
         if ($amount->isGreaterThan($available)) {
             throw ValidationException::withMessages(['amount' => 'Refund exceeds the unused credit note balance.']);
