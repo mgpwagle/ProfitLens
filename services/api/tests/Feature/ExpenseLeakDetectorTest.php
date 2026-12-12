@@ -30,6 +30,33 @@ class ExpenseLeakDetectorTest extends TestCase
             ->assertJsonPath('data.summary.expense_count', 1);
     }
 
+    public function test_draft_posting_and_reversal_lifecycle_preserves_source_amount(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f7-lifecycle@example.com');
+        $this->enableF7($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/expenses";
+        $draft = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base, $this->expensePayload(['status' => 'DRAFT']))
+            ->assertCreated()->assertJsonPath('data.status', 'DRAFT')->json('data.id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/expense-leak-dashboard")
+            ->assertOk()->assertJsonPath('data.summary.expense_count', 0);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/{$draft}/post")->assertOk()->assertJsonPath('data.status', 'POSTED');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/{$draft}/reverse", ['reason' => 'Entered against the wrong account'])
+            ->assertOk()->assertJsonPath('data.status', 'REVERSED');
+        $reversed = DB::table('f7_expenses')->where('id', $draft)->first();
+        $this->assertSame('750.00', $reversed->amount);
+        $this->assertSame('Entered against the wrong account', $reversed->reversal_reason);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/expenses")
+            ->assertOk()->assertJsonPath('data.count', 0);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/{$draft}/reverse", ['reason' => 'Repeated request'])
+            ->assertOk()->assertJsonPath('data.status', 'REVERSED');
+    }
+
     public function test_duplicate_candidate_can_be_acknowledged_and_expense_corrected(): void
     {
         [$token, $workspace, $business] = $this->ownerAndBusiness('f7-duplicate@example.com');
