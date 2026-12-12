@@ -128,7 +128,7 @@ export default function ExpenseLeakDetectorPanel({ businessId, currency }: { bus
             {alert.workflow_status === 'OPEN' && <div className="expense-actions">
               <input aria-label="Owner note" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} placeholder="Optional review note" />
               <button type="button" className="button-secondary" disabled={busy} onClick={() => void act(alert, 'ACKNOWLEDGED')}>Acknowledge</button>
-              <button type="button" className="button-quiet" disabled={busy} onClick={() => void act(alert, 'DISMISSED')}>Dismiss</button>
+              <button type="button" className="button-quiet" disabled={busy || !note.trim()} onClick={() => void act(alert, 'DISMISSED')}>Dismiss (reason required)</button>
               {alert.type === 'DUPLICATE_CANDIDATE' && <button type="button" className="button-secondary" disabled={busy} onClick={() => void act(alert, 'CONFIRMED_DUPLICATE')}>Confirm duplicate</button>}
             </div>}
           </article>)}</div>}
