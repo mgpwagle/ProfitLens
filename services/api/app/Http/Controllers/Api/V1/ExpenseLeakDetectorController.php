@@ -251,8 +251,8 @@ class ExpenseLeakDetectorController extends Controller
             $current = $items->filter(fn ($e) => $e->expense_date >= $start && $e->expense_date <= $end);
             $previous = $items->filter(fn ($e) => $e->expense_date >= $previousStart && $e->expense_date <= $previousEnd);
             if ($current->count() < 3 || $previous->count() < 3) continue;
-            $currentTotal = (float) $this->sumMoney($current->pluck('amount')->all());
-            $previousTotal = (float) $this->sumMoney($previous->pluck('amount')->all());
+            $currentTotal = $this->moneyToCents($this->sumMoney($current->pluck('amount')->all()));
+            $previousTotal = $this->moneyToCents($this->sumMoney($previous->pluck('amount')->all()));
             if ($previousTotal <= 0) continue;
             // Suppress a spike when the same completed 30-day window last year
             // shows a comparable seasonal spend level for this vendor/category.
@@ -260,20 +260,20 @@ class ExpenseLeakDetectorController extends Controller
             $seasonalEnd = now()->subDays(366)->toDateString();
             $seasonal = $items->filter(fn ($e) => $e->expense_date >= $seasonalStart && $e->expense_date <= $seasonalEnd);
             if ($seasonal->count() >= 3) {
-                $seasonalTotal = (float) $this->sumMoney($seasonal->pluck('amount')->all());
+                $seasonalTotal = $this->moneyToCents($this->sumMoney($seasonal->pluck('amount')->all()));
                 if ($seasonalTotal > 0 && abs($currentTotal - $seasonalTotal) / $seasonalTotal <= 0.20) continue;
             }
             $delta = $currentTotal - $previousTotal;
             $percent = ($delta / $previousTotal) * 100;
-            if ($percent < 25 || $delta < 500) continue;
+            if ($percent < 25 || $delta < 50000) continue;
             $key = 'SPIKE-'.substr(hash('sha256', $groupKey.'|'.$start.'|'.$end), 0, 32);
             $alerts[$key] = [
                 'id' => $key, 'type' => 'SPEND_SPIKE', 'severity' => $percent >= 75 ? 'HIGH' : 'MEDIUM',
                 'title' => 'Spending increased', 'message' => 'Completed 30-day spend is materially higher than the preceding 30 days.',
                 'evidence' => ['vendor' => $group['vendor'], 'category' => $group['category'],
-                    'currency' => $group['currency'], 'current_total' => $this->sumMoney($current->pluck('amount')->all()),
-                    'previous_total' => $this->sumMoney($previous->pluck('amount')->all()),
-                    'delta' => number_format($delta, 2, '.', ''), 'change_percent' => number_format($percent, 2, '.', ''),
+                    'currency' => $group['currency'], 'current_total' => $this->centsToMoney($currentTotal),
+                    'previous_total' => $this->centsToMoney($previousTotal),
+                    'delta' => $this->centsToMoney($delta), 'change_percent' => number_format($percent, 2, '.', ''),
                     'current_expense_ids' => $current->pluck('id')->values(), 'previous_expense_ids' => $previous->pluck('id')->values()],
             ];
         }
@@ -293,19 +293,19 @@ class ExpenseLeakDetectorController extends Controller
                 if (abs($gap - $medianGap) > $cadenceTolerance) continue 2;
             }
             $last = $items->last();
-            $priorAmounts = $items->slice(-4, 3)->pluck('amount')->map(fn ($v) => (float) $v)->sort()->values();
+            $priorAmounts = $items->slice(-4, 3)->pluck('amount')->map(fn ($v) => $this->moneyToCents((string) $v))->sort()->values();
             $medianAmount = $this->median($priorAmounts->all());
             if ($medianAmount <= 0) continue;
-            $latest = (float) $last->amount;
+            $latest = $this->moneyToCents((string) $last->amount);
             $change = (($latest - $medianAmount) / $medianAmount) * 100;
-            if (abs($change) < 20 || abs($latest - $medianAmount) < 100) continue;
+            if (abs($change) < 20 || abs($latest - $medianAmount) < 10000) continue;
             $key = 'REC-'.substr(hash('sha256', $groupKey.'|'.$last->id), 0, 32);
             $alerts[$key] = [
                 'id' => $key, 'type' => 'RECURRING_CHANGE', 'severity' => abs($change) >= 50 ? 'HIGH' : 'MEDIUM',
                 'title' => 'Recurring expense amount changed', 'message' => 'The latest charge differs from the median of the three preceding comparable charges.',
                 'evidence' => ['vendor' => $group['vendor'], 'category' => $group['category'],
                     'currency' => $group['currency'], 'cadence_days' => $medianGap,
-                    'baseline_median' => number_format($medianAmount, 2, '.', ''), 'latest_amount' => $last->amount,
+                    'baseline_median' => $this->centsToMoney((int) round($medianAmount)), 'latest_amount' => $this->centsToMoney($latest),
                     'change_percent' => number_format($change, 2, '.', ''),
                     'expense_ids' => $items->slice(-4)->pluck('id')->values()],
             ];
