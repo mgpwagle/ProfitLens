@@ -92,7 +92,7 @@ class ComplaintAnalysisTest extends TestCase
     private function enableF8(string $workspace):void
     {
         DB::table('workspace_feature_entitlements')->insert(['id'=>(string)Str::uuid(),'workspace_id'=>$workspace,
-            'feature_key'=>'complaint_analysis','enabled'=>true,'valid_from'=>null,'valid_until'=>null,'source'=>'TEST',
+            'feature_key'=>'customer_complaint_analysis','enabled'=>true,'valid_from'=>null,'valid_until'=>null,'source'=>'TEST',
             'created_at'=>now(),'updated_at'=>now()]);
     }
     private function ownerAndBusiness(string $email):array
