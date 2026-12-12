@@ -322,7 +322,8 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 **Feature key:** `customer_retention`  
 **Minimum proposed plan:** Growth  
 **Dependencies:** Shared platform only. F3 owns customer identities/aliases, purchase observations and retention records; manual entry/CSV import is standalone. Sales features are optional adapters.  
-**Planned phase:** P7
+**Planned phase:** P7  
+**Specification:** `docs/F8_CUSTOMER_COMPLAINT_ANALYSIS.md` — standalone F8-owned case data, manual/CSV intake, privacy, classification and evidence rules.
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
@@ -413,7 +414,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| F8-T001 | Define complaint channels, categories, severity and resolution states | P1 | PROD-T007, LED-T017 | Taxonomy and lifecycle approved | BACKLOG |
+| F8-T001 | Define complaint channels, categories, severity and resolution states | P1 | PROD-T007, LED-T017 | Taxonomy and lifecycle approved; standalone F8 data contract documented in `docs/F8_CUSTOMER_COMPLAINT_ANALYSIS.md` | IN PROGRESS |
 | F8-T002 | Implement complaint classification adapter and confidence thresholds | P1 | ARCH-T042, LED-T017 | Low-confidence classification goes to human review | BACKLOG |
 | F8-T003 | Implement recurring theme and trend analysis | P1 | F8-T001, F8-T002 | Themes trace to original cases and time window | BACKLOG |
 | F8-T004 | Implement resolution-time and status metrics | P1 | LED-T017 | Metrics use recorded timestamps and disclosed denominator | BACKLOG |
