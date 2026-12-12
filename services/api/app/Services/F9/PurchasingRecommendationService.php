@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Services\\F9;
+namespace App\Services\F9;
 
-use Illuminate\\Support\\Carbon;
-use Illuminate\\Support\\Facades\\DB;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class PurchasingRecommendationService
 {
