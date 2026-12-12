@@ -75,7 +75,7 @@ class ExpenseLeakDetectorTest extends TestCase
     {
         [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-recurring@example.com');
         $this->enableF7($workspace);
-        foreach ([28 => '100.00', 21 => '100.00', 14 => '100.00', 7 => '160.00'] as $days => $amount) {
+        foreach ([28 => '100.00', 21 => '100.00', 14 => '100.00', 7 => '250.00'] as $days => $amount) {
             $this->createExpense($workspace, $business, $user, ['expense_date' => now()->subDays($days)->toDateString(), 'amount' => $amount]);
         }
         $response = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
