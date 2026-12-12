@@ -155,6 +155,10 @@ class ProductProfitabilityController extends Controller
             if ($lineCostComplete) {
                 $trendTotals[$month]['cogs'] = $trendTotals[$month]['cogs']->plus($lineNetCogs);
                 if ($return !== null && ! $return['qty']->isEqualTo($return['cost_qty'])) {
+                    $missingReturnCostQty = $return['qty']->minus($return['cost_qty']);
+                    $trendTotals[$month]['costed_qty'] = $trendTotals[$month]['costed_qty']->plus(
+                        BigDecimal::of((string) $line->quantity_base)->minus($missingReturnCostQty)
+                    );
                     $trendTotals[$month]['cost_complete'] = false;
                 } else {
                     $trendTotals[$month]['costed_qty'] = $trendTotals[$month]['costed_qty']->plus(BigDecimal::of((string) $line->quantity_base));
@@ -269,6 +273,9 @@ class ProductProfitabilityController extends Controller
 
         return response()->json(['data' => [
             'period' => ['from' => $from, 'to' => $to], 'currency' => $lines->first()->currency ?? null,
+            'calculated_at' => now()->toISOString(),
+            'eligible_quantity' => $businessEligibleQty->toScale(4, RoundingMode::HALF_UP)->__toString(),
+            'costed_quantity' => $businessCostedQty->toScale(4, RoundingMode::HALF_UP)->__toString(),
             'readiness' => $lines->isEmpty() ? 'NOT_ENOUGH_DATA' : ($allProductsAvailable ? 'AVAILABLE' : 'PARTIAL'),
             'cost_coverage_percent' => $overallCoverage->multipliedBy(BigDecimal::of('100'))->toScale(2, RoundingMode::HALF_UP)->__toString(),
             'net_sales' => $businessNetSales->toScale(2, RoundingMode::HALF_UP)->__toString(),
