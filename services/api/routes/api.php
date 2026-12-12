@@ -59,6 +59,9 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::get('/workspace/units', [UnitController::class, 'index'])->middleware('workspace.permission:business.read');
         Route::post('/workspace/units', [UnitController::class, 'store'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/businesses/{businessId}/products', [ProductController::class, 'index'])->middleware('workspace.permission:business.read');
+        Route::get('/workspace/businesses/{businessId}/product-categories', [ProductController::class, 'categories'])->middleware('workspace.permission:business.read');
+        Route::post('/workspace/businesses/{businessId}/product-categories', [ProductController::class, 'storeCategory'])->middleware('workspace.permission:business.manage');
+        Route::put('/workspace/businesses/{businessId}/products/{productId}/category', [ProductController::class, 'assignCategory'])->middleware('workspace.permission:business.manage');
         Route::post('/workspace/businesses/{businessId}/products', [ProductController::class, 'store'])->middleware('workspace.permission:business.manage');
         Route::post('/workspace/businesses/{businessId}/products/{productId}/aliases', [ProductController::class, 'addAlias'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/businesses/{businessId}/products/{productId}/unit-conversions', [ProductController::class, 'unitConversions'])->middleware('workspace.permission:business.read');
