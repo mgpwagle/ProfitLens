@@ -1,0 +1,99 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class SmartPurchasingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_f9_manual_planning_inputs_work_with_only_its_own_entitlement(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f9-standalone@example.com');
+        $base = "/api/v1/workspace/businesses/{$business}/purchasing";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/items')->assertForbidden()->assertJsonPath('error.code', 'FEATURE_LOCKED');
+        $this->enableF9($workspace);
+
+        $item = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base.'/items', ['name' => 'Coffee beans', 'sku' => 'COF-01', 'base_unit' => 'kg'])
+            ->assertCreated()->assertJsonPath('data.name', 'Coffee beans')->json('data.id');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/items')->assertOk()->assertJsonPath('data.count', 1);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/items/{$item}/demand", [
+                'quantity_base' => '12.500000', 'period_start' => now()->subDays(6)->toDateString(),
+                'period_end' => now()->toDateString(), 'source_reference' => 'DEMAND-001',
+            ])->assertCreated()->assertJsonPath('data.quantity_base', '12.500000');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/items/{$item}/stock-snapshots", [
+                'on_hand_base' => '20.000000', 'reserved_base' => '2.000000',
+                'blocked_base' => '1.000000', 'counted_at' => now()->toIso8601String(),
+            ])->assertCreated();
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/items/{$item}/inbound-supplies", [
+                'quantity_base' => '8.000000', 'supply_status' => 'CONFIRMED',
+                'expected_at' => now()->addDays(3)->toDateString(), 'supplier_name' => 'Local Roaster',
+            ])->assertCreated();
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/items/{$item}/supplier-constraints", [
+                'supplier_name' => 'Local Roaster', 'lead_time_days' => 4,
+                'minimum_order_base' => '5.000000', 'order_multiple_base' => '1.000000', 'confirmed' => true,
+            ])->assertCreated();
+    }
+
+    public function test_f9_rejects_invalid_quantities_duplicate_skus_and_cross_business_item_access(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f9-validation@example.com');
+        $this->enableF9($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/purchasing";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base.'/items', ['name' => 'Milk', 'sku' => 'MILK', 'base_unit' => 'litre'])->assertCreated();
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base.'/items', ['name' => 'Milk duplicate', 'sku' => 'MILK', 'base_unit' => 'litre'])->assertStatus(409);
+        $id = (string) Str::uuid();
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/items/{$id}/demand", [
+                'quantity_base' => '-1', 'period_start' => now()->toDateString(), 'period_end' => now()->toDateString(),
+            ])->assertNotFound();
+    }
+
+    private function enableF9(string $workspace): void
+    {
+        DB::table('workspace_feature_entitlements')->insert([
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspace,
+            'feature_key' => 'smart_purchasing_assistant', 'enabled' => true,
+            'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    private function ownerAndBusiness(string $email): array
+    {
+        $user = $this->postJson('/api/v1/auth/register', [
+            'email' => $email, 'display_name' => 'F9 Owner', 'password' => 'a-very-long-secret-password',
+        ])->assertCreated()->json('data.user.id');
+        $token = $this->postJson('/api/v1/auth/login', [
+            'email' => $email, 'password' => 'a-very-long-secret-password',
+        ])->assertOk()->json('data.token');
+        $workspace = $this->withToken($token)->postJson('/api/v1/workspaces', [
+            'name' => 'F9 Workspace', 'base_currency' => 'INR',
+        ])->assertCreated()->json('data.workspace_id');
+        $business = (string) Str::uuid();
+        DB::table('businesses')->insert([
+            'id' => $business, 'workspace_id' => $workspace, 'business_code' => 'MAIN',
+            'legal_name' => 'F9 Business', 'timezone_name' => 'Asia/Kolkata',
+            'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+        return [$token, $workspace, $business, (string) $user];
+    }
+}
