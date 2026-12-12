@@ -285,18 +285,18 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 **Feature key:** `profit_leakage`  
 **Minimum proposed plan:** Growth  
-**Dependencies:** Posted sales, reliable cost, discounts/returns; stock adjustments for stock discrepancy analysis.  
+**Dependencies:** Shared platform only. F1 owns its evidence observations and alert lifecycle; manual entry/CSV import is the standalone path. Sales, purchase, inventory and expense features may provide optional adapters only.  
 **Planned phase:** P6
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
 | F1-T001 | Finalize leakage taxonomy and supported alert types | P1 | ARCH-T058 | Margin erosion, cost increase, discount, returns, wastage and stock variance defined | BACKLOG |
 | F1-T002 | Define eligibility and data coverage rules per alert type | P0 | F1-T001, ARCH-T059 | Unsupported alerts suppressed or explicitly qualified | BACKLOG |
-| F1-T003 | Implement product/category margin deterioration rules | P1 | LED-T011, LED-T007 | Period comparison reconciles to ledger data | BACKLOG |
-| F1-T004 | Implement supplier cost increase and selling-price mismatch rules | P1 | LED-T005, LED-T007 | Alert links affected products and source invoices | BACKLOG |
-| F1-T005 | Implement discount, returns, wastage and adjustment anomaly rules | P1 | LED-T006, LED-T008, LED-T010, LED-T012 | Each alert distinguishes recorded fact from anomaly | BACKLOG |
+| F1-T003 | Implement product/category margin deterioration rules over F1-owned observations | P1 | F1-T001, F1-T002 | Period comparison reconciles to ledger data | BACKLOG |
+| F1-T004 | Implement supplier cost increase and selling-price mismatch rules over F1-owned observations | P1 | F1-T001, F1-T002 | Alert links affected products and source invoices | BACKLOG |
+| F1-T005 | Implement discount, returns, wastage and adjustment anomaly rules over F1-owned observations | P1 | F1-T001, F1-T002 | Each alert distinguishes recorded fact from anomaly | BACKLOG |
 | F1-T006 | Rank alerts by impact, urgency and confidence | P1 | F1-T003–T005 | Ranking formula is documented and deterministic | BACKLOG |
-| F1-T007 | Build leakage dashboard, filters and evidence drill-down | P1 | UX-T010, F1-T006 | Owner can inspect calculation and source documents | BACKLOG |
+| F1-T007 | Build leakage dashboard, filters and evidence drill-down | P1 | F1-T006 | Owner can inspect calculation and source documents | BACKLOG |
 | F1-T008 | Implement acknowledge, dismiss-with-reason and resolve workflow | P1 | CORE-T004 | Status changes are auditable | BACKLOG |
 | F1-T009 | Test false-positive, missing-cost and incomplete-stock scenarios | P0 | F1-T002–T008 | No anomaly is labelled as proof of theft/fraud or unsupported loss | BACKLOG |
 
@@ -304,13 +304,13 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 **Feature key:** `supplier_intelligence`  
 **Minimum proposed plan:** Starter  
-**Dependencies:** Posted purchase lines, supplier identity, confirmed product and normalized units.  
+**Dependencies:** Shared platform only. F2 owns supplier/product price observations and matching decisions; manual entry/CSV import is standalone. Purchase/document features are optional adapters.  
 **Planned phase:** P6
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| F2-T001 | Define comparable price basis (unit, pack, tax, discount, freight) | P0 | PROD-T004, LED-T002 | Normalization policy and examples approved | IN PROGRESS |
-| F2-T002 | Build supplier-product purchase price history | P1 | LED-T005 | History includes quantity, date and source invoice | IN PROGRESS |
+| F2-T001 | Define comparable price basis (unit, pack, tax, discount, freight) | P0 | Shared platform only | Normalization policy and examples approved | IN PROGRESS |
+| F2-T002 | Build supplier-product purchase price history | P1 | F2-T001 | History includes quantity, date and source invoice | IN PROGRESS |
 | F2-T003 | Implement normalized supplier price comparison | P0 | F2-T001, F2-T002 | Only confirmed comparable products/units are ranked | IN PROGRESS |
 | F2-T004 | Detect supplier price changes and outliers | P1 | F2-T002 | Percentage and absolute movement are reproducible | IN PROGRESS |
 | F2-T005 | Build supplier comparison dashboard and trend views | P1 | F2-T003, F2-T004 | Owner can filter by product, supplier and period | IN PROGRESS |
@@ -321,13 +321,13 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 **Feature key:** `customer_retention`  
 **Minimum proposed plan:** Growth  
-**Dependencies:** Itemised sales, returns and stable customer IDs.  
+**Dependencies:** Shared platform only. F3 owns customer identities/aliases, purchase observations and retention records; manual entry/CSV import is standalone. Sales features are optional adapters.  
 **Planned phase:** P7
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
 | F3-T001 | Define active, new, repeat and lapsed customer metrics | P1 | ARCH-T058 | Metric windows, thresholds and denominators documented | BACKLOG |
-| F3-T002 | Define stable customer identity and anonymous-sale treatment | P0 | LED-T004, LED-T007 | Anonymous bills excluded from customer-level retention | BACKLOG |
+| F3-T002 | Define stable customer identity and anonymous-sale treatment | P0 | F3-T001 | Anonymous bills excluded from customer-level retention | BACKLOG |
 | F3-T003 | Implement recency, frequency and repeat-purchase metrics | P1 | F3-T001, F3-T002 | Metrics reproduce from eligible posted sales | BACKLOG |
 | F3-T004 | Implement cohort and retention trend analysis | P2 | F3-T003 | Cohorts use explicit period and stable identity | BACKLOG |
 | F3-T005 | Build retention dashboard and authorized customer drill-down | P1 | F3-T003, ARCH-T048 | Access is permission-checked and privacy-aware | BACKLOG |
@@ -338,14 +338,14 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 **Feature key:** `cash_flow`  
 **Minimum proposed plan:** Growth  
-**Dependencies:** Explicit receipts/payments/bank transactions, allocations and opening balances where needed.  
+**Dependencies:** Shared platform only. F4 owns cash/bank accounts, movements, allocations and opening balances; manual entry/CSV import is standalone. Invoice/payment features are optional adapters.  
 **Planned phase:** P6
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| F4-T001 | Define cash/bank account, cash movement and balance rules | P0 | LED-T014, ARCH-T021 | Opening balance and transaction semantics documented | BACKLOG |
-| F4-T002 | Define receivable/payable ageing eligibility and completeness rules | P1 | LED-T015 | Incomplete due-date/payment coverage is disclosed | BACKLOG |
-| F4-T003 | Implement actual inflow/outflow summaries | P0 | LED-T014, LED-T015 | Totals derive only from explicit cash/bank records | BACKLOG |
+| F4-T001 | Define cash/bank account, cash movement and balance rules | P0 | ARCH-T021 | Opening balance and transaction semantics documented | BACKLOG |
+| F4-T002 | Define receivable/payable ageing eligibility and completeness rules | P1 | F4-T001 | Incomplete due-date/payment coverage is disclosed | BACKLOG |
+| F4-T003 | Implement actual inflow/outflow summaries from F4-owned posted movements | P0 | F4-T001 | Totals derive only from explicit cash/bank records | BACKLOG |
 | F4-T004 | Implement receivable/payable ageing views | P1 | F4-T002 | Partial allocations and overdue logic tested | BACKLOG |
 | F4-T005 | Implement short-term cash outlook with labelled assumptions | P2 | F4-T003, F4-T004 | Forecast is separate from actuals and assumptions visible | BACKLOG |
 | F4-T006 | Build cash-flow dashboard and reconciliation drill-down | P1 | F4-T003–T005 | Every amount links to transaction/source | BACKLOG |
@@ -355,15 +355,15 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 **Feature key:** `employee_productivity`  
 **Minimum proposed plan:** Business  
-**Dependencies:** Explicit staff IDs, roles, shifts/hours, task or attributed sales records and approved access.  
+**Dependencies:** Shared platform only. F5 owns staff profiles, roles, shifts, hours and task records; manual entry/CSV import is standalone. Sales attribution is an optional adapter.  
 **Planned phase:** P7
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| F5-T001 | Define approved productivity measures by role and task | P0 | PROD-T006, LED-T016 | Transparent measures and excluded interpretations documented | BACKLOG |
-| F5-T002 | Define consent, access, retention and employee visibility policy | P0 | PROD-T006, ARCH-T051 | Policy approved before individual-level feature release | BACKLOG |
-| F5-T003 | Implement normalized hours, attendance and task metrics | P1 | LED-T016 | Denominator, role and shift context shown | BACKLOG |
-| F5-T004 | Implement attributed sales/service metrics where reliable | P1 | LED-T016, LED-T007 | Anonymous transactions are not assigned to employees | BACKLOG |
+| F5-T001 | Define approved productivity measures by role and task | P0 | ARCH-T051 | Transparent measures and excluded interpretations documented | BACKLOG |
+| F5-T002 | Define consent, access, retention and employee visibility policy | P0 | ARCH-T051 | Policy approved before individual-level feature release | BACKLOG |
+| F5-T003 | Implement normalized hours, attendance and task metrics from F5-owned records | P1 | F5-T001, F5-T002 | Denominator, role and shift context shown | BACKLOG |
+| F5-T004 | Implement attributed sales/service metrics where reliable; omit when optional sales adapter is absent | P1 | F5-T001, F5-T002 | Anonymous transactions are not assigned to employees | BACKLOG |
 | F5-T005 | Build team/role-first productivity dashboard | P1 | F5-T003, F5-T004 | Team/role views precede individual drill-down | BACKLOG |
 | F5-T006 | Enforce manager/owner permissions and sensitive data masking | P0 | ARCH-T048 | Unauthorized roles cannot access individual-level reports | BACKLOG |
 | F5-T007 | Test missing shifts, unequal hours, role differences and attribution gaps | P0 | F5-T001–T006 | No opaque AI score or unsupported staff ranking is shown | BACKLOG |
@@ -372,18 +372,20 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 **Feature key:** `product_profitability_analysis`  
 **Minimum proposed plan:** Starter  
-**Dependencies:** Itemised posted sales, returns and reliable COGS.  
+**Dependencies:** Shared platform only. F6 owns its reportable sales, return and cost evidence snapshots; manual entry/CSV import is standalone. Inventory/sales ledgers are optional adapters, not required entitlements.  
 **Planned phase:** P6 — first feature release
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
 | F6-T001 | Define gross sales, net sales, COGS, gross profit and margin formulas | P0 | ARCH-T056–T058 | Formula specification covers discounts, taxes and returns | DONE — decimal-only formulas; line/subtotal amounts are pre-tax, tax is separate, returns reduce net sales and reverse original COGS |
 | F6-T002 | Define minimum cost-coverage threshold and display labels | P0 | ARCH-T059 | Known/estimated/unavailable COGS clearly distinguished | DONE — 95% verified-quantity threshold, explicit PARTIAL/NOT_ENOUGH_DATA states and profit abstention |
-| F6-T003 | Implement product/category profitability calculations | P0 | LED-T007, LED-T008, LED-T011 | Totals reconcile to posted sales and cost snapshots | DONE — product and business-scoped category totals; historical weighted-average cost uses movements available on fulfilment date |
+| F6-T003 | Implement product/category profitability calculations from F6-owned evidence snapshots | P0 | F6-T001, F6-T002 | Totals reconcile to posted sales and cost snapshots | DONE — product and business-scoped category totals; historical weighted-average cost uses movements available on fulfilment date |
 | F6-T004 | Implement period trends and contribution ranking | P1 | F6-T003 | Filters and rankings use consistent periods/denominators | DONE — period filters, monthly trend, gross-profit ranking and contribution share |
 | F6-T005 | Build profitability dashboard and source drill-down | P1 | F6-T003, F6-T004 | Product, category and transaction evidence accessible | DONE — web dashboard, category assignment, category summary and fulfilment/transaction source references |
 | F6-T006 | Implement cost coverage and missing-data warnings | P0 | F6-T002, F6-T005 | Inadequate cost coverage suppresses misleading profit output | DONE — per-product/business/month coverage, quantity evidence and readiness warnings |
 | F6-T007 | Test returns, discounts, tax policy, zero/negative margin and cost changes | P0 | F6-T001–T006 | Gross profit is never mislabeled as net profit | DONE — tax-exclusive discount/tax golden test, late return, zero/negative margin, dated cost changes, category uniqueness, date bounds and MySQL integration pass |
+
+> **Independence acceptance gate (F1–F7):** Every feature owns its APIs, business logic, workflows and required domain data; each has a separate server-enforced feature entitlement. Each feature must work with only shared platform services and its own entitlement, including its own manual-entry/CSV import fallback where source data is needed. Other paid features may be connected only through optional adapters. Missing/disabled adapters must not block the feature. Bundles grant multiple independent entitlements and confer discounts only; they do not create technical dependencies. Acceptance tests must run each feature with every other paid feature disabled and verify that disabling one feature leaves all others operational.
 
 ## 21. F7 — Expense Leak Detector
 
