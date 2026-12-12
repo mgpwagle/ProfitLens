@@ -54,12 +54,13 @@ class ProductProfitabilityController extends Controller
             abort(422, 'A business profitability report cannot combine different currencies.');
         }
 
+        $fulfilmentLineIds = $lines->pluck('fulfilment_line_id')->map(fn ($id) => (string) $id)->all();
         $returns = DB::table('sales_return_lines as rl')
             ->join('sales_returns as r', function ($join): void {
                 $join->on('r.id', '=', 'rl.sales_return_id')->on('r.workspace_id', '=', 'rl.workspace_id');
             })
             ->where('rl.workspace_id', $workspaceId)->where('r.business_id', $businessId)
-            ->where('r.status', 'POSTED')->whereBetween('r.return_date', [$from, $to])
+            ->where('r.status', 'POSTED')->whereIn('rl.source_fulfilment_line_id', $fulfilmentLineIds)
             ->get(['rl.source_fulfilment_line_id', 'rl.credit_subtotal', 'rl.quantity_base', 'rl.cogs_reversed', 'rl.cost_status']);
 
         $returnsByLine = [];
