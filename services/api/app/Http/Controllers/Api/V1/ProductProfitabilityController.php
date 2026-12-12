@@ -25,6 +25,7 @@ class ProductProfitabilityController extends Controller
         ]);
         $to = $data['to'] ?? now()->toDateString();
         $from = $data['from'] ?? now()->subDays(29)->toDateString();
+        abort_if($to < $from, 422, 'The reporting end date must be on or after the start date.');
         abort_if(now()->parse($from)->diffInDays(now()->parse($to)) > 365, 422, 'The reporting period cannot exceed 366 days.');
         $threshold = BigDecimal::of((string) ($data['coverage_threshold'] ?? '0.95'));
 
