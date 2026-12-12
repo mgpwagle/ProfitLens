@@ -759,7 +759,7 @@ class DocumentIntakeWorkflowTest extends TestCase
         $supplierPayment = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments", $supplierPayload)->assertCreated()
             ->assertJsonPath('data.allocated_amount', 150)
-            ->assertJsonPath('data.unallocated_amount', '0.00')->json('data.id');
+            ->assertJsonPath('data.unallocated_amount', 0)->json('data.id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments", $supplierPayload)->assertOk()->assertJsonPath('data.id', $supplierPayment);
 
