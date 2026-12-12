@@ -19,6 +19,7 @@ return new class extends Migration
             $table->json('snapshot_payload');
             $table->char('generated_by_user_id', 36);
             $table->dateTime('generated_at', 6);
+            $table->unique(['workspace_id', 'business_id', 'id'], 'uq_f9_snapshot_scope_id');
             $table->index(['workspace_id', 'business_id', 'planning_item_id', 'generated_at'], 'ix_f9_snapshot_history');
             $table->foreign(['workspace_id', 'business_id', 'planning_item_id'])->references(['workspace_id', 'business_id', 'id'])->on('f9_planning_items');
             $table->foreign('generated_by_user_id')->references('id')->on('users');
