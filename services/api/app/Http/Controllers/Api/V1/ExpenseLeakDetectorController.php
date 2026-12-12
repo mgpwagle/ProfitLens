@@ -184,7 +184,10 @@ class ExpenseLeakDetectorController extends Controller
                     && $this->normalize($expense->reference) === $this->normalize($candidate->reference);
                 $sameVendor = filled($expense->vendor_normalized) && $expense->vendor_normalized === $candidate->vendor_normalized;
                 $dateDistance = abs(now()->parse($expense->expense_date)->diffInDays(now()->parse($candidate->expense_date), false));
-                if (! $sameReference && ! ($sameVendor && $dateDistance <= 3)) continue;
+                // A reference is only meaningful within the same normalized vendor.
+                // Require vendor + amount + currency for every duplicate candidate;
+                // a matching reference or a conservative three-day window is then supporting evidence.
+                if (! $sameVendor || (! $sameReference && $dateDistance > 3)) continue;
                 $ids = [(string) $expense->id, (string) $candidate->id];
                 sort($ids);
                 $key = 'DUP-'.substr(hash('sha256', implode('|', $ids)), 0, 32);
