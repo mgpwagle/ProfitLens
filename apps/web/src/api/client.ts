@@ -504,6 +504,10 @@ export async function getExpenseDashboard(businessId: string): Promise<ExpenseDa
   return result.data;
 }
 export async function importExpenseCsv(businessId: string, file: File): Promise<{ imported_count: number; expense_ids: string[] }> {
+  if (accessToken && (accessTokenExpiresAt === null || !Number.isFinite(accessTokenExpiresAt) || Date.now() >= accessTokenExpiresAt)) {
+    clearClientSession();
+    throw new ApiError('Your session has expired. Please sign in again.', 401, 'SESSION_EXPIRED');
+  }
   const form = new FormData();
   form.append('file', file);
   const headers: Record<string, string> = { Accept: 'application/json' };
@@ -515,6 +519,7 @@ export async function importExpenseCsv(businessId: string, file: File): Promise<
   const body = await response.json().catch(() => null) as ApiEnvelope<{ imported_count: number; expense_ids: string[] }> | ApiErrorBody | null;
   if (!response.ok) {
     const errorBody = body as ApiErrorBody | null;
+    if (response.status === 401) clearClientSession();
     throw new ApiError(errorBody?.error?.message ?? 'CSV import failed.', response.status, errorBody?.error?.code, errorBody?.error?.details);
   }
   return (body as ApiEnvelope<{ imported_count: number; expense_ids: string[] }>).data;
