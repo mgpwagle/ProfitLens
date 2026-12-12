@@ -238,7 +238,9 @@ class ExpenseLeakDetectorController extends Controller
 
         $groups = [];
         foreach ($posted as $expense) {
-            $key = implode('|', [$expense->currency, $expense->category, $expense->vendor_normalized ?? '']);
+            // Do not pool unrelated/unidentified payees into one synthetic vendor series.
+            if (! filled($expense->vendor_normalized)) continue;
+            $key = implode('|', [$expense->currency, $expense->category, $expense->vendor_normalized]);
             $groups[$key]['items'][] = $expense;
             $groups[$key]['currency'] = $expense->currency;
             $groups[$key]['category'] = $expense->category;
@@ -284,6 +286,12 @@ class ExpenseLeakDetectorController extends Controller
             for ($i = 1; $i < $dates->count(); $i++) $gaps[] = $dates[$i - 1]->diffInDays($dates[$i]);
             $medianGap = $this->median($gaps);
             if ($medianGap < 6 || $medianGap > 35) continue;
+            // A recurring series must have a reasonably stable cadence, not just
+            // a convenient median across unrelated/irregular dates.
+            $cadenceTolerance = max(3, $medianGap * 0.30);
+            foreach ($gaps as $gap) {
+                if (abs($gap - $medianGap) > $cadenceTolerance) continue 2;
+            }
             $last = $items->last();
             $priorAmounts = $items->slice(-4, 3)->pluck('amount')->map(fn ($v) => (float) $v)->sort()->values();
             $medianAmount = $this->median($priorAmounts->all());
@@ -326,13 +334,25 @@ class ExpenseLeakDetectorController extends Controller
 
     private function sumMoney(array $values): string
     {
-        $sum = '0.00';
+        $sumCents = 0;
         foreach ($values as $value) {
-            $parts = explode('.', (string) $value);
-            $sumCents = (int) round((float) $sum * 100) + (int) ($parts[0] * 100) + (int) str_pad($parts[1] ?? '0', 2, '0');
-            $sum = number_format($sumCents / 100, 2, '.', '');
+            $sumCents += $this->moneyToCents((string) $value);
         }
-        return $sum;
+        return $this->centsToMoney($sumCents);
+    }
+
+    private function moneyToCents(string $value): int
+    {
+        $negative = str_starts_with($value, '-');
+        $value = ltrim($value, '-');
+        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '0');
+        $cents = ((int) $whole * 100) + (int) str_pad(substr($fraction, 0, 2), 2, '0');
+        return $negative ? -$cents : $cents;
+    }
+
+    private function centsToMoney(int $cents): string
+    {
+        return ($cents < 0 ? '-' : '').intdiv(abs($cents), 100).'.'.str_pad((string) (abs($cents) % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function median(array $values): float
