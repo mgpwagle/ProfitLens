@@ -201,6 +201,8 @@ class ExpenseLeakDetectorController extends Controller
             'action' => ['required', 'in:ACKNOWLEDGED,DISMISSED,CONFIRMED_DUPLICATE'],
             'owner_note' => ['nullable', 'string', 'max:500'],
         ]);
+        abort_if($data['action'] === 'DISMISSED' && ! filled($data['owner_note'] ?? null), 422,
+            'A reason is required when dismissing an expense alert.');
         $alert = $this->findAlert($workspaceId, $businessId, $alertKey);
         abort_if($alert === null, 404, 'Expense alert not found.');
         $now = now();
@@ -282,7 +284,7 @@ class ExpenseLeakDetectorController extends Controller
             ->where('id', $expenseId)->update($updates);
         $audit->record('f7.expense.corrected', $workspaceId, $userId, [
             'business_id' => $businessId, 'expense_id' => $expenseId,
-            'changed_fields' => array_keys($data), 'before' => $before,
+            'changed_fields' => array_keys($data), 'before' => $before, 'after' => ['category' => $data['category']],
         ]);
 
         return response()->json(['data' => DB::table('f7_expenses')->where('id', $expenseId)->first()]);
