@@ -183,6 +183,31 @@ class SalesFulfilmentController extends Controller
 
             foreach ($prepared as $line) {
                 $lineId = (string) Str::uuid();
+                // Weighted-average cost is derived only when every positive stock layer
+                // has a verified cost snapshot. Otherwise the sale remains explicitly uncosted.
+                $stockMovements = DB::table('inventory_movements')
+                    ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+                    ->where('product_id', $line['product_id'])->get(['quantity_delta', 'extended_cost', 'cost_status']);
+                $onHandForCost = BigDecimal::zero();
+                $remainingCost = BigDecimal::zero();
+                $costComplete = true;
+                foreach ($stockMovements as $movement) {
+                    $onHandForCost = $onHandForCost->plus(BigDecimal::of((string) $movement->quantity_delta));
+                    if ($movement->extended_cost === null || $movement->cost_status !== 'VERIFIED') {
+                        if (BigDecimal::of((string) $movement->quantity_delta)->isGreaterThan(BigDecimal::zero())) {
+                            $costComplete = false;
+                        }
+                    } else {
+                        $remainingCost = $remainingCost->plus(BigDecimal::of((string) $movement->extended_cost));
+                    }
+                }
+                $unitCostBase = null;
+                $cogsTotal = null;
+                if ($costComplete && $onHandForCost->isGreaterThan(BigDecimal::zero())) {
+                    $unitCostBase = $remainingCost->dividedBy($onHandForCost, 6, RoundingMode::HALF_UP);
+                    $cogsTotal = $unitCostBase->multipliedBy($line['base_quantity'])->toScale(2, RoundingMode::HALF_UP);
+                }
+
                 DB::table('sales_fulfilment_lines')->insert([
                     'id' => $lineId,
                     'workspace_id' => $workspaceId,
@@ -192,6 +217,9 @@ class SalesFulfilmentController extends Controller
                     'quantity_fulfilled' => $line['quantity']->__toString(),
                     'quantity_base' => $line['base_quantity']->__toString(),
                     'unit_conversion_id' => $line['conversion_id'],
+                    'unit_cost_base' => $unitCostBase?->__toScale(6, RoundingMode::HALF_UP)->__toString(),
+                    'cogs_total' => $cogsTotal?->__toString(),
+                    'cost_status' => $cogsTotal === null ? 'UNAVAILABLE' : 'VERIFIED',
                     'created_at' => now(),
                 ]);
                 DB::table('inventory_movements')->insert([
@@ -204,6 +232,9 @@ class SalesFulfilmentController extends Controller
                     'reversal_of_movement_id' => null,
                     'movement_type' => 'SALES_FULFILMENT',
                     'quantity_delta' => $line['base_quantity']->negated()->__toString(),
+                    'unit_cost_base' => $unitCostBase?->__toScale(6, RoundingMode::HALF_UP)->__toString(),
+                    'extended_cost' => $cogsTotal === null ? null : $cogsTotal->negated()->__toString(),
+                    'cost_status' => $cogsTotal === null ? 'UNAVAILABLE' : 'VERIFIED',
                     'movement_date' => $data['fulfilled_date'],
                     'created_by_user_id' => $userId,
                     'created_at' => now(),
