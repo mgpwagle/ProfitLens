@@ -77,8 +77,9 @@ class ExpenseLeakDetectorTest extends TestCase
             ->assertOk()->assertJsonPath('data.workflow_status', 'DISMISSED');
         $expenseId = (string) DB::table('f7_expenses')->where('workspace_id', $workspace)->value('id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
-            ->putJson($base.'/expenses/'.$expenseId, ['category' => 'OFFICE_ADMINISTRATION'])
-            ->assertOk()->assertJsonPath('data.category', 'OFFICE_ADMINISTRATION');
+            ->putJson($base.'/expenses/'.$expenseId, ['category' => 'OFFICE_ADMINISTRATION', 'amount' => '9999.00'])
+            ->assertOk()->assertJsonPath('data.category', 'OFFICE_ADMINISTRATION')
+            ->assertJsonPath('data.amount', '750.00');
     }
 
     public function test_duplicate_reference_from_a_different_vendor_is_not_a_false_positive(): void
@@ -128,6 +129,20 @@ class ExpenseLeakDetectorTest extends TestCase
         $response = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson("/api/v1/workspace/businesses/{$business}/expense-leak-dashboard")->assertOk();
         $this->assertNotEmpty(collect($response->json('data.alerts'))->where('type', 'RECURRING_CHANGE')->all());
+    }
+
+    public function test_irregular_expense_dates_do_not_form_a_recurring_series(): void
+    {
+        [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-irregular@example.com');
+        $this->enableF7($workspace);
+        foreach ([50, 43, 22, 7] as $days) {
+            $this->createExpense($workspace, $business, $user, [
+                'expense_date' => now()->subDays($days)->toDateString(), 'amount' => $days === 7 ? '250.00' : '100.00',
+            ]);
+        }
+        $response = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/expense-leak-dashboard")->assertOk();
+        $this->assertEmpty(collect($response->json('data.alerts'))->where('type', 'RECURRING_CHANGE')->all());
     }
 
     public function test_business_scope_isolation_and_dismiss_action_validation(): void
