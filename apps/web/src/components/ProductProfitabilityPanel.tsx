@@ -96,6 +96,7 @@ export default function ProductProfitabilityPanel({ businessId }: { businessId: 
         <div><span>Cost coverage</span><strong>{report.cost_coverage_percent}%</strong></div>
         <div><span>Data readiness</span><strong>{report.readiness.replaceAll('_', ' ')}</strong></div>
       </div>
+      <p className="form-footnote">Quantity coverage: {report.costed_quantity} / {report.eligible_quantity} base units · Calculated {new Date(report.calculated_at).toLocaleString()}</p>
       {report.readiness !== 'AVAILABLE' && <div className="notice info">
         Profit is withheld where cost evidence is incomplete. Coverage threshold: {report.coverage_threshold_percent}%. Opening stock and older movements without cost snapshots are not treated as verified COGS.
       </div>}
