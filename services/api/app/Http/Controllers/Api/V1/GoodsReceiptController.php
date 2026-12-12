@@ -187,6 +187,20 @@ class GoodsReceiptController extends Controller
                     'created_at' => now(),
                 ]);
 
+                // Store the received item's verified base-unit cost at posting time.
+                // Document-level discounts are allocated proportionally; tax is excluded from COGS.
+                $lineValue = BigDecimal::of((string) $sourceLine->line_total);
+                $subtotal = BigDecimal::of((string) $purchase->subtotal);
+                $discountTotal = BigDecimal::of((string) $purchase->discount_total);
+                $discountShare = $subtotal->isGreaterThan(BigDecimal::zero())
+                    ? $discountTotal->multipliedBy($lineValue)->dividedBy($subtotal, 6, RoundingMode::HALF_UP)
+                    : BigDecimal::zero();
+                $netLineValue = $lineValue->minus($discountShare);
+                $unitCostBase = $netLineValue
+                    ->dividedBy(BigDecimal::of((string) $sourceLine->quantity), 6, RoundingMode::HALF_UP)
+                    ->dividedBy($conversionFactor, 6, RoundingMode::HALF_UP);
+                $extendedCost = $unitCostBase->multipliedBy($baseQuantity)->toScale(2, RoundingMode::HALF_UP);
+
                 DB::table('inventory_movements')->insert([
                     'id' => (string) Str::uuid(),
                     'workspace_id' => $workspaceId,
@@ -195,6 +209,9 @@ class GoodsReceiptController extends Controller
                     'goods_receipt_line_id' => $receiptLineId,
                     'movement_type' => 'PURCHASE_RECEIPT',
                     'quantity_delta' => $baseQuantity->__toString(),
+                    'unit_cost_base' => $unitCostBase->__toScale(6, RoundingMode::HALF_UP)->__toString(),
+                    'extended_cost' => $extendedCost->__toString(),
+                    'cost_status' => 'VERIFIED',
                     'movement_date' => $data['received_date'],
                     'created_by_user_id' => $userId,
                     'created_at' => now(),
