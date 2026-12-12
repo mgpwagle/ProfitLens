@@ -48,7 +48,7 @@ export default function ExpenseLeakDetectorPanel({ businessId, currency }: { bus
 
   useEffect(() => { void load(); }, [businessId]);
 
-  const money = (value: string) => new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(value));
+  const money = (value: string, currencyCode = currency) => new Intl.NumberFormat(undefined, { style: 'currency', currency: currencyCode, maximumFractionDigits: 2 }).format(Number(value));
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
     try {
@@ -114,7 +114,7 @@ export default function ExpenseLeakDetectorPanel({ businessId, currency }: { bus
       </label>
       {dashboard && <>
         <div className="profitability-summary">
-          <div><span>Last 30-day spend</span><strong>{money(dashboard.summary.expense_total)}</strong></div>
+          <div><span>Last 30-day spend</span><strong>{dashboard.summary.expense_total === null ? 'Multiple currencies' : money(dashboard.summary.expense_total, dashboard.summary.currency ?? currency)}</strong></div>
           <div><span>Expenses recorded</span><strong>{dashboard.summary.expense_count}</strong></div>
           <div><span>Open alerts</span><strong>{dashboard.summary.open_alerts}</strong></div>
           <div><span>Data readiness</span><strong>{dashboard.readiness.replaceAll('_', ' ')}</strong></div>
@@ -137,7 +137,7 @@ export default function ExpenseLeakDetectorPanel({ businessId, currency }: { bus
           <div className="csv-table-wrap"><table><thead><tr><th>Date / vendor</th><th>Category</th><th>Amount</th><th>Reference</th></tr></thead><tbody>
             {expenses.map((expense) => <tr key={expense.id}><td>{expense.expense_date}<br /><small>{expense.vendor_name ?? 'No vendor'}</small></td>
               <td><select aria-label={'Category for '+expense.vendor_name} value={expense.category} disabled={busy} onChange={(event) => void changeCategory(expense, event.target.value)}>{categories.map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}</select></td>
-              <td>{money(expense.amount)}</td><td>{expense.reference ?? '—'}</td></tr>)}
+              <td>{money(expense.amount, expense.currency)}</td><td>{expense.reference ?? '—'}</td></tr>)}
           </tbody></table></div>}
         <p className="form-footnote">Duplicate matches are candidates only. Spend spikes compare two completed 30-day windows and require at least three expenses in each. Recurring changes require four comparable observations. Review the source evidence before acting.</p>
       </>}
