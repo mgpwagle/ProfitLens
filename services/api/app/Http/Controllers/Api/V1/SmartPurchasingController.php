@@ -8,6 +8,7 @@ use App\Services\F9\PurchasingRecommendationService;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class SmartPurchasingController extends Controller
@@ -161,6 +162,107 @@ class SmartPurchasingController extends Controller
         ]);
         $audit->record('f9.supplier_constraint.created', $workspaceId, $userId, ['business_id' => $businessId, 'planning_item_id' => $itemId, 'constraint_id' => $id]);
         return response()->json(['data' => DB::table('f9_supplier_constraints')->where('id', $id)->first()], 201);
+    }
+
+    public function importCsv(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    {
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:5120']]);
+        $handle = fopen($request->file('file')->getRealPath(), 'rb');
+        if ($handle === false) return response()->json(['message' => 'Unable to read CSV file.'], 422);
+        try {
+            $headers = fgetcsv($handle);
+            if (!$headers) return response()->json(['message' => 'CSV is empty.'], 422);
+            $headers = array_map(static function ($header) {
+                return strtolower(trim(preg_replace('/^\\xEF\\xBB\\xBF/', '', (string) $header)));
+            }, $headers);
+            $required = ['sku', 'name', 'base_unit', 'quantity_base', 'period_start', 'period_end'];
+            if (array_diff($required, $headers)) {
+                return response()->json(['message' => 'CSV must include: '.implode(', ', $required)], 422);
+            }
+            $rows = [];
+            $line = 1;
+            while (($values = fgetcsv($handle)) !== false) {
+                $line++;
+                if (count($rows) >= 1000) return response()->json(['message' => 'CSV limit is 1000 data rows.'], 422);
+                if (count($values) !== count($headers)) {
+                    $rows[] = ['row' => $line, 'errors' => ['Column count does not match header.']];
+                    continue;
+                }
+                $row = array_combine($headers, $values);
+                $validator = Validator::make($row, [
+                    'sku' => ['required', 'string', 'max:100'],
+                    'name' => ['required', 'string', 'max:180'],
+                    'base_unit' => ['required', 'string', 'max:32'],
+                    'quantity_base' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
+                    'period_start' => ['required', 'date_format:Y-m-d'],
+                    'period_end' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_start'],
+                    'source_reference' => ['nullable', 'string', 'max:160'],
+                ]);
+                if ($validator->fails()) {
+                    $rows[] = ['row' => $line, 'errors' => $validator->errors()->all()];
+                    continue;
+                }
+                $rows[] = ['row' => $line, 'data' => $validator->validated(), 'errors' => []];
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        $dryRun = $request->boolean('dry_run', true);
+        $imported = 0;
+        $errors = [];
+        foreach ($rows as $entry) {
+            if ($entry['errors']) { $errors[] = ['row' => $entry['row'], 'errors' => $entry['errors']]; continue; }
+            if ($dryRun) continue;
+            $data = $entry['data'];
+            $sourceReference = $data['source_reference'] ?? hash('sha256', implode('|', [
+                $data['sku'], $data['quantity_base'], $data['period_start'], $data['period_end'], (string) $entry['row'],
+            ]));
+            try {
+                DB::transaction(function () use ($workspaceId, $businessId, $userId, $data, $sourceReference): void {
+                    $item = DB::table('f9_planning_items')->where('workspace_id', $workspaceId)
+                        ->where('business_id', $businessId)->where('sku', $data['sku'])->first();
+                    if (!$item) {
+                        $itemId = (string) Str::uuid();
+                        DB::table('f9_planning_items')->insert([
+                            'id' => $itemId, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                            'name' => $data['name'], 'sku' => $data['sku'], 'base_unit' => $data['base_unit'],
+                            'conversion_to_base' => '1.000000', 'active' => true,
+                            'created_by_user_id' => $userId, 'created_at' => now(), 'updated_at' => now(),
+                        ]);
+                    } else {
+                        abort_unless($item->base_unit === $data['base_unit'], 422, 'CSV unit does not match the existing planning item.');
+                        $itemId = $item->id;
+                    }
+                    $exists = DB::table('f9_demand_observations')->where('workspace_id', $workspaceId)
+                        ->where('business_id', $businessId)->where('source_type', 'CSV')
+                        ->where('source_reference', $sourceReference)->exists();
+                    abort_unless(!$exists, 409, 'CSV source reference has already been imported.');
+                    DB::table('f9_demand_observations')->insert([
+                        'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                        'planning_item_id' => $itemId, 'quantity_base' => $data['quantity_base'],
+                        'observation_status' => 'ACTIVE', 'period_start' => $data['period_start'],
+                        'period_end' => $data['period_end'], 'source_type' => 'CSV',
+                        'source_reference' => $sourceReference, 'observed_at' => now(),
+                        'created_by_user_id' => $userId, 'created_at' => now(),
+                    ]);
+                });
+                $imported++;
+            } catch (\\Throwable $e) {
+                $errors[] = ['row' => $entry['row'], 'errors' => [$e->getCode() === '23000' ? 'Duplicate or conflicting source reference.' : $e->getMessage()]];
+            }
+        }
+        if (!$dryRun && $imported > 0) {
+            $audit->record('f9.csv_import.completed', $workspaceId, $userId, [
+                'business_id' => $businessId, 'imported_rows' => $imported, 'error_rows' => count($errors),
+            ]);
+        }
+        return response()->json(['data' => [
+            'mode' => $dryRun ? 'PREVIEW' : 'IMPORTED',
+            'rows_seen' => count($rows), 'valid_rows' => count(array_filter($rows, static fn ($row) => !$row['errors'])),
+            'imported_rows' => $imported, 'errors' => $errors,
+        ]]);
     }
 
     public function recommendation(Request $request, string $businessId, string $itemId, WorkspaceBusinessAccess $access, PurchasingRecommendationService $recommendations)
