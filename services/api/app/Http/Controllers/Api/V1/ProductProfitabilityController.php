@@ -81,6 +81,7 @@ class ProductProfitabilityController extends Controller
         }
 
         $totals = [];
+        $trendTotals = [];
         foreach ($lines as $line) {
             $key = (string) $line->product_id;
             $totals[$key] ??= [
@@ -125,14 +126,41 @@ class ProductProfitabilityController extends Controller
                 $totals[$key]['costed_qty'] = $totals[$key]['costed_qty']->plus(BigDecimal::of((string) $line->quantity_base));
             }
             $return = $returnsByLine[(string) $line->fulfilment_line_id] ?? null;
+            $lineNetSales = $salesValue;
+            $lineNetCogs = BigDecimal::zero();
+            $lineCostComplete = $line->cost_status === 'VERIFIED' && $line->cogs_total !== null;
+            if ($lineCostComplete) {
+                $lineNetCogs = BigDecimal::of((string) $line->cogs_total);
+            }
             if ($return !== null) {
                 $totals[$key]['returned_sales'] = $totals[$key]['returned_sales']->plus($return['sales']);
                 $totals[$key]['net_sales'] = $totals[$key]['net_sales']->minus($return['sales']);
+                $lineNetSales = $lineNetSales->minus($return['sales']);
                 if ($return['qty']->isEqualTo($return['cost_qty'])) {
                     $totals[$key]['returned_cogs'] = $totals[$key]['returned_cogs']->plus($return['cogs']);
+                    $lineNetCogs = $lineNetCogs->minus($return['cogs']);
                 } else {
+                    $lineCostComplete = false;
                     $totals[$key]['costed_qty'] = $totals[$key]['costed_qty']->minus($return['qty']->minus($return['cost_qty']));
                 }
+            }
+            $month = substr((string) $line->fulfilled_date, 0, 7);
+            $trendTotals[$month] ??= [
+                'net_sales' => BigDecimal::zero(), 'cogs' => BigDecimal::zero(),
+                'eligible_qty' => BigDecimal::zero(), 'costed_qty' => BigDecimal::zero(),
+                'cost_complete' => true,
+            ];
+            $trendTotals[$month]['net_sales'] = $trendTotals[$month]['net_sales']->plus($lineNetSales);
+            $trendTotals[$month]['eligible_qty'] = $trendTotals[$month]['eligible_qty']->plus(BigDecimal::of((string) $line->quantity_base));
+            if ($lineCostComplete) {
+                $trendTotals[$month]['cogs'] = $trendTotals[$month]['cogs']->plus($lineNetCogs);
+                if ($return !== null && ! $return['qty']->isEqualTo($return['cost_qty'])) {
+                    $trendTotals[$month]['cost_complete'] = false;
+                } else {
+                    $trendTotals[$month]['costed_qty'] = $trendTotals[$month]['costed_qty']->plus(BigDecimal::of((string) $line->quantity_base));
+                }
+            } else {
+                $trendTotals[$month]['cost_complete'] = false;
             }
         }
 
@@ -215,6 +243,22 @@ class ProductProfitabilityController extends Controller
         $overallCoverage = $businessEligibleQty->isGreaterThan(BigDecimal::zero())
             ? $businessCostedQty->dividedBy($businessEligibleQty, 6, RoundingMode::HALF_UP)
             : BigDecimal::zero();
+        $trends = [];
+        ksort($trendTotals);
+        foreach ($trendTotals as $month => $trend) {
+            $coverage = $trend['eligible_qty']->isGreaterThan(BigDecimal::zero())
+                ? $trend['costed_qty']->dividedBy($trend['eligible_qty'], 6, RoundingMode::HALF_UP)
+                : BigDecimal::zero();
+            $available = $trend['cost_complete'] && $coverage->isGreaterThanOrEqualTo($threshold);
+            $profit = $available ? $trend['net_sales']->minus($trend['cogs'])->toScale(2, RoundingMode::HALF_UP) : null;
+            $trends[] = [
+                'period' => $month,
+                'net_sales' => $trend['net_sales']->toScale(2, RoundingMode::HALF_UP)->__toString(),
+                'cogs' => $available ? $trend['cogs']->toScale(2, RoundingMode::HALF_UP)->__toString() : null,
+                'gross_profit' => $profit?->__toString(),
+                'cost_coverage_percent' => $coverage->multipliedBy(BigDecimal::of('100'))->toScale(2, RoundingMode::HALF_UP)->__toString(),
+            ];
+        }
         foreach ($rows as &$row) {
             $row['contribution_share_percent'] = $row['gross_profit'] !== null && $businessGrossProfit->isGreaterThan(BigDecimal::zero())
                 ? BigDecimal::of($row['gross_profit'])->dividedBy($businessGrossProfit, 6, RoundingMode::HALF_UP)
@@ -230,7 +274,7 @@ class ProductProfitabilityController extends Controller
             'net_sales' => $businessNetSales->toScale(2, RoundingMode::HALF_UP)->__toString(),
             'gross_profit' => $allProductsAvailable && ! $lines->isEmpty() ? $businessGrossProfit->toScale(2, RoundingMode::HALF_UP)->__toString() : null,
             'coverage_threshold_percent' => $threshold->multipliedBy(BigDecimal::of('100'))->toScale(2, RoundingMode::HALF_UP)->__toString(),
-            'products' => $rows, 'categories' => $categoryRows,
+            'products' => $rows, 'categories' => $categoryRows, 'trends' => $trends,
         ]]);
     }
 }
