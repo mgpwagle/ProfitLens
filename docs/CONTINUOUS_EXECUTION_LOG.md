@@ -1,3 +1,8 @@
+### 2026-12-12 — F7 Expense Leak Detector started (IN PROGRESS)
+- Inspected the current schema and confirmed there is no distinct posted-expense ledger. Existing purchase/sales transactions and approved document snapshots are not safe substitutes for expense postings; F7 will not treat all purchases as expenses or analyze unposted documents.
+- Added `docs/F7_EXPENSE_LEAK_DETECTOR.md` with category taxonomy, audited correction workflow, conservative duplicate rules, comparable-period spike criteria, recurring-series evidence, entitlement boundaries and acceptance tests.
+- F7-T001 is IN PROGRESS. Remaining F7 tasks stay pending until the canonical expense source ledger and lifecycle exist. No expense alerts are claimed live yet.
+
 ### 2026-12-12 — F6 Product Profitability Analysis implementation complete (OWNER ACCEPTANCE PENDING)
 
 - Implemented immutable base-unit cost snapshots on purchase receipts, historical weighted-average COGS on sales fulfilment, exact original-COGS return reversals (including final partial-return rounding residual), and cost-preserving compensating inventory movements.
