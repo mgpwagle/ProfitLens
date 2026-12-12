@@ -370,7 +370,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| F6-T001 | Define gross sales, net sales, COGS, gross profit and margin formulas | P0 | ARCH-T056–T058 | Formula specification covers discounts, taxes and returns | BACKLOG |
+| F6-T001 | Define gross sales, net sales, COGS, gross profit and margin formulas | P0 | ARCH-T056–T058 | Formula specification covers discounts, taxes and returns | IN PROGRESS — draft in docs/F6_PRODUCT_PROFITABILITY_SPEC.md; tax policy and cost policy remain open |
 | F6-T002 | Define minimum cost-coverage threshold and display labels | P0 | ARCH-T059 | Known/estimated/unavailable COGS clearly distinguished | BACKLOG |
 | F6-T003 | Implement product/category profitability calculations | P0 | LED-T007, LED-T008, LED-T011 | Totals reconcile to posted sales and cost snapshots | BACKLOG |
 | F6-T004 | Implement period trends and contribution ranking | P1 | F6-T003 | Filters and rankings use consistent periods/denominators | BACKLOG |
