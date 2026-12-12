@@ -30,6 +30,28 @@ class ExpenseLeakDetectorTest extends TestCase
             ->assertJsonPath('data.summary.expense_count', 1);
     }
 
+    public function test_csv_import_is_standalone_and_invalid_batch_is_atomic(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f7-csv@example.com');
+        $this->enableF7($workspace);
+        $url = "/api/v1/workspace/businesses/{$business}/expenses/import";
+        $csv = "vendor_name,category,expense_date,amount,currency,reference\nCity Power,UTILITIES,".now()->subDays(2)->toDateString().",750.00,INR,E-1\nMetro Water,UTILITIES,".now()->subDay()->toDateString().",250.00,INR,E-2\n";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->post($url, ['file' => UploadedFile::fake()->createWithContent('expenses.csv', $csv)])
+            ->assertCreated()->assertJsonPath('data.imported_count', 2);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/expenses")
+            ->assertOk()->assertJsonPath('data.count', 2)->assertJsonPath('data.total', '1000.00');
+
+        $invalid = "vendor_name,category,expense_date,amount,currency\nCity Power,NOT_A_CATEGORY,".now()->toDateString().",750.00,INR\n";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->post($url, ['file' => UploadedFile::fake()->createWithContent('invalid.csv', $invalid)])
+            ->assertUnprocessable();
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/expenses")
+            ->assertOk()->assertJsonPath('data.count', 2);
+    }
+
     public function test_draft_posting_and_reversal_lifecycle_preserves_source_amount(): void
     {
         [$token, $workspace, $business] = $this->ownerAndBusiness('f7-lifecycle@example.com');
