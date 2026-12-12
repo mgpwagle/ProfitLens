@@ -341,3 +341,26 @@ No new blocking owner question has been confirmed at log creation. Add each ques
 - **Validation: NOT EXECUTED.** Latest sources/routes/tests were fetched back from GitHub for inspection, but no PHP/PHPUnit/MySQL runtime was executed and no CI result is yet confirmed for these new commits. Do not mark these changes passed until CI or local API tests run.
 - Open inventory controls: sales return/credit-note workflow, controlled opening-balance import, warehouse/location support, negative-stock policy decision, movement valuation/cost layers, concurrent MySQL integration tests, and review of new migration rollback paths. Inventory quantities are unit-aware but inventory valuation/COGS is not yet implemented.
 - Latest implementation/test commit: `acd9243d99769a4139da370a70496cd38f74817c`.
+
+### 2026-12-12 — PAY-01 to PAY-10 high-level implementation handoff
+Owner decision: treat the payment feature set as implemented at the current high-level scope so the owner can begin end-to-end testing. Do not hold the whole feature set open for cosmetic refinements; collect concrete test feedback and tune in a follow-up pass.
+
+| ID | Feature | Current high-level scope |
+|---|---|---|
+| PAY-01 | Customer receipts | Full/partial receipt capture and invoice allocation |
+| PAY-02 | Supplier payments | Full/partial supplier payment capture and invoice allocation |
+| PAY-03 | Payment allocation | One payment can be allocated across multiple invoices |
+| PAY-04 | Advances | Unallocated payment balances and later allocation |
+| PAY-05 | Credit-note adjustment | Apply/reverse sales-return credit against a sales invoice |
+| PAY-06 | Refunds | Customer refund linked to an available posted sales-return credit; supplier refund can be recorded, but supplier-credit-note linkage is not yet implemented |
+| PAY-07 | Outstanding balances | Invoice paid, credit-adjusted and outstanding balances |
+| PAY-08 | Duplicate/reconciliation controls | Idempotency, duplicate bank-reference guard and manual bank reconciliation/unreconciliation |
+| PAY-09 | Audit/reversal | Audited payment and credit-application reversal; reconciled payments must be unreconciled before reversal |
+| PAY-10 | Tenant security | Workspace/business authorization and tenant-scoped invoice relationship constraint |
+
+**Handoff status: HIGH-LEVEL IMPLEMENTATION READY FOR OWNER TESTING; NOT YET OWNER-ACCEPTED OR PRODUCTION-VERIFIED.**
+- Owner will perform the end-to-end workflow test and provide observations/defects for a focused refinement pass.
+- Latest code commit at handoff: `83ff42cfc9b9bc873bee18b26dd5af2827a2468a`.
+- GitHub Actions for this final code candidate had not completed at the time of handoff. Automated test, MySQL migration/integration, concurrency, and production operational verification must not be represented as passed.
+- Explicit known scope gap: supplier refunds are currently captured as refund payments but are not applied to a supplier credit-note/debit-adjustment record. Implement that linkage when the supplier return/credit-note domain workflow is added or after owner feedback.
+- Other refinements (bank statement import/matching, richer refund workflows, accounting journal integration, reconciliation reports and UI polish) are follow-up scope, not blockers to beginning the agreed owner test.
