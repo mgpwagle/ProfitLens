@@ -68,7 +68,7 @@ class ProductProfitabilityTest extends TestCase
             ->where('transaction_id', $sale)->value('id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$sale}/fulfilments", [
-                'idempotency_key' => (string) Str::uuid(), 'fulfilled_date' => '2026-12-12',
+                'idempotency_key' => (string) Str::uuid(), 'fulfilled_date' => '2026-12-10',
                 'lines' => [['transaction_line_id' => $saleLine, 'product_id' => $productId, 'quantity_fulfilled' => '2.0000']],
             ])->assertCreated();
         $fulfilmentLine = (string) DB::table('sales_fulfilment_lines')->where('workspace_id', $workspace)
@@ -86,12 +86,12 @@ class ProductProfitabilityTest extends TestCase
         // the original fulfilment cohort rather than disappear from historical profitability.
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$sale}/returns", [
-                'idempotency_key' => (string) Str::uuid(), 'return_date' => '2026-12-13',
+                'idempotency_key' => (string) Str::uuid(), 'return_date' => '2026-12-12',
                 'lines' => [['fulfilment_line_id' => $fulfilmentLine, 'quantity_returned' => '1.0000']],
             ])->assertCreated();
 
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
-            ->getJson("/api/v1/workspace/businesses/{$business}/product-profitability?from=2026-12-01&to=2026-12-12")
+            ->getJson("/api/v1/workspace/businesses/{$business}/product-profitability?from=2026-12-01&to=2026-12-10")
             ->assertOk()
             ->assertJsonPath('data.readiness', 'AVAILABLE')
             ->assertJsonPath('data.net_sales', '100.00')
