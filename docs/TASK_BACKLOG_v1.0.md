@@ -14,6 +14,13 @@ Every feature has a stable ID. Feature tasks use `F1-T001`, `F2-T001` … `F10-T
 
 Do not renumber IDs after work begins. Add new tasks with the next available ID in the relevant group.
 
+### Independent feature packaging (product-wide rule)
+- Every F1–F10 module is independently usable and independently purchasable/enabled. A customer may buy any single feature, any selection of features, or a bundle/offer; no paid feature may require another paid feature.
+- Feature code, APIs, jobs, UI, storage and entitlement checks must not depend on another feature being installed, enabled or purchased. Shared platform primitives (identity, workspace/business, permissions, audit, file storage, notifications, billing/entitlement infrastructure) are allowed.
+- Each feature owns its required domain records and workflows, and must provide its own manual entry/import path where relevant. Integrations with other features are optional adapters only and must fail gracefully when the other feature is unavailable.
+- Bundles are commercial offers over independent entitlements, not technical coupling. Enabling a bundle grants its included feature keys individually; disabling one feature must not disable another.
+- Acceptance tests must verify each feature works with only the shared platform and its own entitlement, and that disabling/removing any other feature does not break it.
+
 ### Task status
 - `BACKLOG` — not started.
 - `READY` — dependencies and scope are clear.
@@ -380,7 +387,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 ## 21. F7 — Expense Leak Detector
 
-**Feature key:** `expense_leak`  
+**Feature key:** `expense_leak_detector`  
 **Minimum proposed plan:** Starter basic; Growth advanced  
 **Dependencies:** Canonical posted-expense ledger with vendor, category, date, amount, currency, status and reversal lifecycle (not yet present as a distinct ledger in the current repository).  
 **Planned phase:** P6
@@ -388,12 +395,12 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
 | F7-T001 | Define expense categories and owner correction workflow | P1 | Expense source ledger | Category mapping can be reviewed and corrected | IN PROGRESS |
-| F7-T002 | Implement possible duplicate expense detection | P0 | LED-T012, ING-T003 | Candidate duplicates require owner review; no auto-deletion | BACKLOG |
-| F7-T003 | Implement vendor/category spend-spike rules | P1 | LED-T012, ARCH-T060 | Comparable periods and minimum data volume enforced | BACKLOG |
-| F7-T004 | Implement recurring expense change detection | P2 | F7-T001, F7-T003 | Frequency/amount change shown with evidence | BACKLOG |
-| F7-T005 | Build expense insights dashboard and evidence drill-down | P1 | F7-T002–T004 | Owner can inspect source records and acknowledge alerts | BACKLOG |
-| F7-T006 | Implement Starter basic vs Growth advanced entitlement behaviour | P1 | PLAT-T010, BRD §19 | API and UI enforce agreed feature depth, not just tab visibility | BACKLOG |
-| F7-T007 | Test false duplicate, seasonal spend, category correction and missing history | P0 | F7-T001–T006 | Flags are advisory and never assert fraud | BACKLOG |
+| F7-T002 | Implement possible duplicate expense detection | P0 | F7-T001 | Candidate duplicates require owner review; no auto-deletion | BACKLOG |
+| F7-T003 | Implement vendor/category spend-spike rules | P1 | F7-T001 | Comparable periods and minimum data volume enforced | BACKLOG |
+| F7-T004 | Implement recurring expense change detection | P2 | F7-T001 | Frequency/amount change shown with evidence | BACKLOG |
+| F7-T005 | Build expense insights dashboard and evidence drill-down | P1 | F7-T001–T004 | Owner can inspect source records and acknowledge alerts | BACKLOG |
+| F7-T006 | Implement independent F7 entitlement behaviour and optional bundle mapping | P1 | F7-T001 | API and UI enforce F7 access server-side; other feature entitlements are irrelevant | BACKLOG |
+| F7-T007 | Test standalone operation, false duplicate, seasonal spend, category correction and missing history | P0 | F7-T001–T006 | F7 works with all other paid features disabled; flags are advisory and never assert fraud | BACKLOG |
 
 ## 22. F8 — Customer Complaint Analysis
 
