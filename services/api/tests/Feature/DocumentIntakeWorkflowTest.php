@@ -698,7 +698,7 @@ class DocumentIntakeWorkflowTest extends TestCase
         ];
         $second = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($returnUrl, $secondPayload)->assertCreated()
-            ->assertJsonPath('data.credit_total', 54.5)->json('data.id');
+            ->assertJsonPath('data.credit_total', fn ($value) => (float) $value === 54.5)->json('data.id');
         $fulfilmentId = DB::table('sales_fulfilments')->where('workspace_id', $workspace)
             ->where('sales_transaction_id', $transactionId)->value('id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
@@ -759,7 +759,7 @@ class DocumentIntakeWorkflowTest extends TestCase
         $supplierPayment = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments", $supplierPayload)->assertCreated()
             ->assertJsonPath('data.allocated_amount', fn ($value) => (float) $value === 150.0)
-            ->assertJsonPath('data.unallocated_amount', 0)->json('data.id');
+            ->assertJsonPath('data.unallocated_amount', fn ($value) => (float) $value === 0.0)->json('data.id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments", $supplierPayload)->assertOk()->assertJsonPath('data.id', $supplierPayment);
 
@@ -774,12 +774,12 @@ class DocumentIntakeWorkflowTest extends TestCase
                 'payment_type' => 'SUPPLIER_PAYMENT', 'counterparty_name' => 'Acme Supplies',
                 'amount' => '25.00', 'currency' => 'INR', 'payment_date' => '2026-12-11',
                 'idempotency_key' => $advanceKey,
-            ])->assertCreated()->assertJsonPath('data.unallocated_amount', 25)->json('data.id');
+            ])->assertCreated()->assertJsonPath('data.unallocated_amount', fn ($value) => (float) $value === 25.0)->json('data.id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments/{$advance}/allocate", [
                 'idempotency_key' => (string) Str::uuid(),
                 'allocations' => [['invoice_transaction_id' => $purchaseOne, 'amount' => '18.00']],
-            ])->assertOk()->assertJsonPath('data.unallocated_amount', '7.00');
+            ])->assertOk()->assertJsonPath('data.unallocated_amount', fn ($value) => (float) $value === 7.0);
 
         $receipt = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments", [
@@ -806,7 +806,7 @@ class DocumentIntakeWorkflowTest extends TestCase
                 'payment_type' => 'CUSTOMER_REFUND', 'counterparty_name' => 'Retail Customer',
                 'amount' => '10.00', 'currency' => 'INR', 'payment_date' => '2026-12-11',
                 'credit_note_id' => $returnId, 'idempotency_key' => (string) Str::uuid(),
-            ])->assertCreated()->assertJsonPath('data.allocated_amount', 10)->json('data.id');
+            ])->assertCreated()->assertJsonPath('data.allocated_amount', fn ($value) => (float) $value === 10.0)->json('data.id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/returns/{$returnId}/reverse", ['reason' => 'Return should remain active while credit is used'])
             ->assertStatus(409);
@@ -823,14 +823,14 @@ class DocumentIntakeWorkflowTest extends TestCase
                 'amount' => '48.00', 'currency' => 'INR', 'payment_date' => '2026-12-11',
                 'idempotency_key' => (string) Str::uuid(),
                 'allocations' => [['invoice_transaction_id' => $sale, 'amount' => '48.00']],
-            ])->assertCreated()->assertJsonPath('data.unallocated_amount', 0)->json('data.id');
+            ])->assertCreated()->assertJsonPath('data.unallocated_amount', fn ($value) => (float) $value === 0.0)->json('data.id');
 
         $supplierRefund = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments", [
                 'payment_type' => 'SUPPLIER_REFUND', 'counterparty_name' => 'Acme Supplies',
                 'amount' => '12.00', 'currency' => 'INR', 'payment_date' => '2026-12-11',
                 'idempotency_key' => (string) Str::uuid(),
-            ])->assertCreated()->assertJsonPath('data.unallocated_amount', 12)->json('data.id');
+            ])->assertCreated()->assertJsonPath('data.unallocated_amount', fn ($value) => (float) $value === 12.0)->json('data.id');
 
         $bankMatch = [
             'bank_reference' => 'BANK-CREDIT-12', 'bank_date' => '2026-12-11',
