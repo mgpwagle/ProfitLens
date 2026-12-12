@@ -1,6 +1,6 @@
 # F6 — Product Profitability Analysis
 
-**Feature key:** `product_profitability`  
+**Feature key:** `product_profitability_analysis`  
 **Status:** Specification started; calculation/API/UI are not complete.  
 **Purpose:** Show an owner which products and categories generate gross profit, with every number traceable to posted source records.
 
@@ -59,3 +59,14 @@ Every dashboard result must show selected period, currency, last-calculated time
 - No autonomous price changes, purchasing, payments or inventory adjustments.
 - No estimated cost is presented as actual COGS. Any future estimate must be separately labelled and excluded from verified-profit totals.
 - No claim of readiness until migration, MySQL integration, tenant-isolation, reconciliation and client tests pass.
+
+
+## 7. Implementation notes — 12 December 2026
+
+- Receipt posting now stores a verified base-unit cost snapshot from the purchase line, excluding tax and allocating document discount proportionally.
+- Sales fulfilment records weighted-average COGS only when every contributing stock movement has a verified cost snapshot. Opening balances and legacy/unpriced movements cause an explicit abstention.
+- Sales returns restore COGS at the original fulfilment cost; inventory reversal movements preserve and offset the original cost snapshot.
+- A tenant-scoped, entitlement-protected API and an initial web dashboard are implemented. The dashboard reports sales, discounts, returns, COGS, gross profit, margin and cost coverage.
+- Profitability is suppressed for any product below the configured 95% cost-coverage threshold; mixed currencies are rejected.
+- Reporting is based on fulfilment-date cohorts. Return treatment is limited to returns linked to fulfilments included in the selected period.
+- Remaining acceptance work: test the full receipt → fulfilment → return → reversal calculation on MySQL; add source drill-down and category grouping; validate discount/tax edge cases; confirm CI and web build.
