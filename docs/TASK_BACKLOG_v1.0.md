@@ -382,12 +382,12 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 **Feature key:** `expense_leak`  
 **Minimum proposed plan:** Starter basic; Growth advanced  
-**Dependencies:** Posted expenses with vendor, category, date and amount.  
+**Dependencies:** Canonical posted-expense ledger with vendor, category, date, amount, currency, status and reversal lifecycle (not yet present as a distinct ledger in the current repository).  
 **Planned phase:** P6
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| F7-T001 | Define expense categories and owner correction workflow | P1 | LED-T012 | Category mapping can be reviewed and corrected | BACKLOG |
+| F7-T001 | Define expense categories and owner correction workflow | P1 | Expense source ledger | Category mapping can be reviewed and corrected | IN PROGRESS |
 | F7-T002 | Implement possible duplicate expense detection | P0 | LED-T012, ING-T003 | Candidate duplicates require owner review; no auto-deletion | BACKLOG |
 | F7-T003 | Implement vendor/category spend-spike rules | P1 | LED-T012, ARCH-T060 | Comparable periods and minimum data volume enforced | BACKLOG |
 | F7-T004 | Implement recurring expense change detection | P2 | F7-T001, F7-T003 | Frequency/amount change shown with evidence | BACKLOG |
