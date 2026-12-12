@@ -174,3 +174,22 @@ footer { padding: 24px 0; color: #71849a; font-size: 11px; border-top: 1px solid
 .profitability-panel details ul { max-width:300px; padding-left:1rem; overflow-wrap:anywhere; }
 .profitability-panel td { vertical-align:top; }
 @media (max-width: 640px) { .profitability-category-tools { align-items:stretch; flex-direction:column; } .profitability-panel table select { max-width:100%; } }
+
+.expense-panel { margin-top: 1.25rem; }
+.expense-entry-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); align-items:end; gap:.75rem; margin:1rem 0; }
+.expense-entry-form label { display:flex; flex-direction:column; gap:.35rem; font-size:.78rem; }
+.expense-entry-form input,.expense-entry-form select,.expense-actions input { min-width:0; width:100%; padding:.65rem .7rem; border:1px solid var(--line,rgba(120,130,150,.25)); border-radius:8px; background:rgba(5,14,24,.72); color:inherit; font:inherit; }
+.expense-alert-list { display:grid; gap:.7rem; }
+.expense-alert { padding:1rem; border:1px solid var(--line,rgba(120,130,150,.2)); border-radius:12px; background:rgba(255,255,255,.025); }
+.expense-alert-heading { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; }
+.expense-alert-heading > span:last-child { margin-left:auto; font-size:.72rem; opacity:.7; }
+.expense-severity { padding:.2rem .5rem; border-radius:999px; font-size:.68rem; background:rgba(220,160,70,.12); }
+.expense-severity.high { background:rgba(220,75,75,.15); }
+.expense-severity.low { background:rgba(80,170,130,.15); }
+.expense-alert p { margin:.5rem 0; font-size:.82rem; opacity:.82; }
+.expense-alert details { font-size:.78rem; }
+.expense-alert details summary { cursor:pointer; }
+.expense-evidence { display:grid; gap:.3rem; margin-top:.6rem; overflow-wrap:anywhere; opacity:.85; }
+.expense-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-top:.8rem; }
+.expense-actions input { flex:1 1 180px; }
+@media (max-width:640px) { .expense-entry-form { grid-template-columns:1fr 1fr; } .expense-entry-form button { grid-column:1/-1; width:100%; } .expense-actions { align-items:stretch; } .expense-actions button { flex:1 1 42%; } }
