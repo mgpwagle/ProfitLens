@@ -35,12 +35,16 @@ class ExpenseLeakDetectorController extends Controller
         if (! empty($data['category'])) $query->where('category', $data['category']);
         if (! empty($data['vendor'])) $query->where('vendor_normalized', mb_strtolower(trim($data['vendor'])));
         $expenses = $query->orderByDesc('expense_date')->orderByDesc('created_at')->limit(500)->get();
+        $currencyGroups = $expenses->groupBy('currency');
+        $totalsByCurrency = $currencyGroups->map(fn ($items) => $this->sumMoney($items->pluck('amount')->all()))->all();
+        $singleCurrency = count($totalsByCurrency) === 1 ? array_key_first($totalsByCurrency) : null;
 
         return response()->json(['data' => [
             'expenses' => $expenses, 'count' => $expenses->count(),
-            'total' => $this->sumMoney($expenses->pluck('amount')->all()),
+            'total' => $singleCurrency === null ? null : $totalsByCurrency[$singleCurrency],
+            'totals_by_currency' => $totalsByCurrency,
             'categories' => self::CATEGORIES,
-            'currency' => $expenses->pluck('currency')->unique()->count() === 1 ? $expenses->first()->currency : null,
+            'currency' => $singleCurrency,
             'readiness' => $expenses->isEmpty() ? 'NOT_ENOUGH_DATA' : 'AVAILABLE',
         ]]);
     }
@@ -146,7 +150,6 @@ class ExpenseLeakDetectorController extends Controller
     public function dashboard(Request $request, string $businessId, WorkspaceBusinessAccess $access)
     {
         [$workspaceId] = $this->scope($request, $businessId, $access);
-        $today = now()->toDateString();
         $end = now()->subDay()->toDateString();
         $start = now()->subDays(30)->toDateString();
         $previousStart = now()->subDays(60)->toDateString();
@@ -167,10 +170,15 @@ class ExpenseLeakDetectorController extends Controller
         unset($alert);
 
         $recent = $expenses->where('expense_date', '>=', $start)->values();
+        $recentByCurrency = $recent->groupBy('currency');
+        $recentTotals = $recentByCurrency->map(fn ($items) => $this->sumMoney($items->pluck('amount')->all()))->all();
+        $summaryCurrency = count($recentTotals) === 1 ? array_key_first($recentTotals) : null;
         return response()->json(['data' => [
             'period' => ['from' => $start, 'to' => $end],
             'summary' => [
-                'expense_total' => $this->sumMoney($recent->pluck('amount')->all()),
+                'expense_total' => $summaryCurrency === null ? (count($recentTotals) === 0 ? '0.00' : null) : $recentTotals[$summaryCurrency],
+                'currency' => $summaryCurrency,
+                'totals_by_currency' => $recentTotals,
                 'expense_count' => $recent->count(),
                 'open_alerts' => collect($alerts)->where('workflow_status', 'OPEN')->count(),
                 'duplicate_candidates' => collect($alerts)->where('type', 'DUPLICATE_CANDIDATE')->count(),
