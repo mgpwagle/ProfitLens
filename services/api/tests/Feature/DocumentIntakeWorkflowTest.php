@@ -496,6 +496,7 @@ class DocumentIntakeWorkflowTest extends TestCase
             'business_id' => $business, 'product_id' => $productId,
             'goods_receipt_line_id' => null, 'reversal_of_movement_id' => null,
             'movement_type' => 'OPENING_BALANCE', 'quantity_delta' => '3.5000',
+            'unit_cost_base' => '50.000000', 'extended_cost' => '175.00', 'cost_status' => 'VERIFIED',
             'movement_date' => '2026-12-10', 'created_by_user_id' => $userId,
             'created_at' => now(),
         ]);
@@ -574,6 +575,27 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($reverseUrl, ['reason' => 'Customer order cancelled'])
             ->assertOk()->assertJsonPath('data.already_reversed', true);
+
+        $this->assertDatabaseHas('sales_fulfilment_lines', [
+            'workspace_id' => $workspace, 'product_id' => $productId,
+            'quantity_fulfilled' => '2.0000', 'cogs_total' => '100.00', 'cost_status' => 'VERIFIED',
+        ]);
+        DB::table('workspace_feature_entitlements')->insert([
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspace,
+            'feature_key' => 'product_profitability_analysis', 'enabled' => true,
+            'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/product-profitability?from=2026-12-10&to=2026-12-10")
+            ->assertOk()
+            ->assertJsonPath('data.readiness', 'AVAILABLE')
+            ->assertJsonPath('data.cost_coverage_percent', '100.00')
+            ->assertJsonPath('data.net_sales', '200.00')
+            ->assertJsonPath('data.gross_profit', '100.00')
+            ->assertJsonPath('data.products.0.cogs', '100.00')
+            ->assertJsonPath('data.products.0.gross_margin_percent', '50.00');
+
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson("/api/v1/workspace/businesses/{$business}/stock")
             ->assertOk()->assertJsonPath('data.0.quantity_on_hand', '1.5000');
