@@ -245,6 +245,9 @@ class SalesReturnController extends Controller
                     'sales_fulfilment_line_id' => null, 'sales_return_line_id' => null,
                     'reversal_of_movement_id' => $movement->id, 'movement_type' => 'SALES_RETURN_REVERSAL',
                     'quantity_delta' => $quantity->negated()->toScale(4, RoundingMode::HALF_UP)->__toString(),
+                    'unit_cost_base' => $movement->unit_cost_base,
+                    'extended_cost' => $movement->extended_cost === null ? null : BigDecimal::of((string) $movement->extended_cost)->negated()->toScale(2, RoundingMode::HALF_UP)->__toString(),
+                    'cost_status' => $movement->cost_status ?? 'UNAVAILABLE',
                     'movement_date' => now()->toDateString(), 'created_by_user_id' => $userId, 'created_at' => now(),
                 ]);
             }
