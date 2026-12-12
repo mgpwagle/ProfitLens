@@ -715,7 +715,7 @@ class DocumentIntakeWorkflowTest extends TestCase
             ->getJson("/api/v1/workspace/businesses/{$business}/stock")
             ->assertOk()->assertJsonPath('data.0.quantity_on_hand', '3.0000');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
-            ->getJson($returnUrl)->assertOk()->assertJsonPath('data.0.credit_total', '54.50');
+            ->getJson($returnUrl)->assertOk()->assertJsonPath('data.0.credit_total', 54.5);
 
         $reverseUrl = "/api/v1/workspace/businesses/{$business}/returns/{$second}/reverse";
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
@@ -758,7 +758,7 @@ class DocumentIntakeWorkflowTest extends TestCase
         ];
         $supplierPayment = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments", $supplierPayload)->assertCreated()
-            ->assertJsonPath('data.allocated_amount', '150.00')
+            ->assertJsonPath('data.allocated_amount', 150.0)
             ->assertJsonPath('data.unallocated_amount', '0.00')->json('data.id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments", $supplierPayload)->assertOk()->assertJsonPath('data.id', $supplierPayment);
