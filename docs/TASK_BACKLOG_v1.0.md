@@ -363,7 +363,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 ## 20. F6 — Product Profitability Analysis
 
-**Feature key:** `product_profitability`  
+**Feature key:** `product_profitability_analysis`  
 **Minimum proposed plan:** Starter  
 **Dependencies:** Itemised posted sales, returns and reliable COGS.  
 **Planned phase:** P6 — first feature release
