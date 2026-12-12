@@ -74,6 +74,8 @@ class ComplaintAnalysisController extends Controller
     public function show(Request $request,string $businessId,string $caseId,WorkspaceBusinessAccess $access)
     {
         [$workspaceId]=$this->scope($request,$businessId,$access);
+        $membership=$request->attributes->get('workspace_membership');
+        abort_unless(in_array((string)$membership->role_key,['OWNER','ADMIN','MANAGER','BUSINESS_MANAGER'],true),403,'Your role cannot view original complaint text.');
         $case=DB::table('f8_complaint_cases')->where('workspace_id',$workspaceId)->where('business_id',$businessId)->where('id',$caseId)->first();
         abort_if(!$case,404);
         $events=DB::table('f8_complaint_case_events')->where('workspace_id',$workspaceId)->where('business_id',$businessId)->where('case_id',$caseId)->orderBy('created_at')->get();
@@ -181,7 +183,7 @@ class ComplaintAnalysisController extends Controller
         fclose($h); abort_if($rows===[],422,'CSV contains no complaint cases.');
         $created=[]; DB::transaction(function()use($rows,$workspaceId,$businessId,$userId,&$created):void{
             foreach($rows as $row){
-                $data=['source_type'=>'CSV','source_reference'=>$row['source_reference']??null,'occurred_at'=>$row['occurred_at'],
+                $sourceReference=$row['source_reference']??null;\n                if($sourceReference!==null && DB::table('f8_complaint_cases')->where('workspace_id',$workspaceId)->where('business_id',$businessId)->where('source_type','CSV')->where('source_reference',$sourceReference)->exists()) abort(409,'A complaint with this source reference already exists.');\n                $data=['source_type'=>'CSV','source_reference'=>$sourceReference,'occurred_at'=>$row['occurred_at'],
                     'channel'=>$row['channel'],'original_text'=>$row['original_text'],'customer_reference'=>$row['customer_reference']??null,
                     'product_reference'=>$row['product_reference']??null,'issue_category'=>$row['issue_category']??null,'severity'=>$row['severity']??'MEDIUM'];
                 $classification=$this->classify($data['original_text']);$id=(string)Str::uuid();
