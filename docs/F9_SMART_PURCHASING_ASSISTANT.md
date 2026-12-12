@@ -2,7 +2,7 @@
 
 **Feature key:** `smart_purchasing_assistant`  
 **Minimum proposed plan:** Growth (commercial entitlement only; no technical dependency on another paid feature)  
-**Status:** In progress. Manual planning inputs and an initial advisory recommendation API exist; CSV import, persisted recommendation history, owner decisions and the web workflow remain outstanding.
+**Status:** In progress. Manual planning inputs, CSV demand preview/import, advisory calculations, persisted recommendation snapshots and append-only owner decisions have API foundations. The complete web workflow, configurable planning settings, richer supplier/location workflows and full CI acceptance remain outstanding.
 
 ## 1. Purpose and safety boundary
 Help an owner decide what items may need replenishment, how much to consider ordering, and when to review the decision. F9 produces evidence-linked, advisory recommendations. It never creates/sends a purchase order, contacts a supplier, commits money, or changes stock automatically.
@@ -60,11 +60,11 @@ Use deterministic, versioned calculations; expose the formula and assumptions in
 No automated purchasing, supplier messaging, payment, or inventory posting.
 
 ## 8. API and UI contract
-- Item CRUD; CSV import with preview, row-level validation and idempotency.
+- Item CRUD; CSV import with preview, row-level validation and idempotency. Current CSV format imports item-level demand observations using `sku,name,base_unit,quantity_base,period_start,period_end` and optional `source_reference` (maximum 1,000 rows / 5 MB).
 - Demand observation and stock snapshot intake; inbound supply and supplier constraint CRUD/import.
 - Planning settings read/update with audit history.
-- Recommendation generation/list/detail with deterministic calculation trace and source links.
-- Owner decision actions with concurrency protection and append-only events.
+- Recommendation generation/list/detail with deterministic calculation trace and source links. Current API persists immutable calculation snapshots and exposes per-item history.
+- Owner decision actions are append-only and audited; each action references a specific immutable snapshot. There is no mutable decision overwrite.
 - Dashboard states: Ready, Partial data, Needs setup, Review data, Stale data; filters for location, category, supplier and period.
 - Every recommendation shows data coverage, last-updated timestamps, missing inputs, assumptions, confidence/readiness and reason codes.
 
