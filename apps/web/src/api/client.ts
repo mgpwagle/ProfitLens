@@ -467,3 +467,52 @@ export async function getProductProfitability(businessId: string, from: string, 
   );
   return result.data;
 }
+
+export type ExpenseRecord = {
+  id: string; vendor_name: string | null; category: string; description: string | null;
+  expense_date: string; amount: string; currency: string; reference: string | null; status: string;
+};
+export type ExpenseAlert = {
+  id: string; type: 'DUPLICATE_CANDIDATE' | 'SPEND_SPIKE' | 'RECURRING_CHANGE';
+  severity: 'LOW' | 'MEDIUM' | 'HIGH'; title: string; message: string;
+  evidence: Record<string, unknown>; workflow_status: string; owner_note: string | null;
+};
+export type ExpenseDashboard = {
+  period: { from: string; to: string };
+  summary: { expense_total: string; expense_count: number; open_alerts: number; duplicate_candidates: number; spend_spikes: number; recurring_changes: number };
+  alerts: ExpenseAlert[]; readiness: string;
+};
+export async function getExpenses(businessId: string): Promise<{ expenses: ExpenseRecord[]; count: number; total: string; categories: string[]; currency: string | null; readiness: string }> {
+  const result = await apiRequest<ApiEnvelope<{ expenses: ExpenseRecord[]; count: number; total: string; categories: string[]; currency: string | null; readiness: string }>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/expenses`, { workspace: true },
+  );
+  return result.data;
+}
+export async function createExpense(businessId: string, input: {
+  vendor_name?: string; category: string; description?: string; expense_date: string;
+  amount: string; currency: string; reference?: string;
+}): Promise<ExpenseRecord> {
+  const result = await apiRequest<ApiEnvelope<ExpenseRecord>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/expenses`, { method: 'POST', body: input, workspace: true },
+  );
+  return result.data;
+}
+export async function getExpenseDashboard(businessId: string): Promise<ExpenseDashboard> {
+  const result = await apiRequest<ApiEnvelope<ExpenseDashboard>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/expense-leak-dashboard`, { workspace: true },
+  );
+  return result.data;
+}
+export async function correctExpense(businessId: string, expenseId: string, input: Partial<Pick<ExpenseRecord, 'vendor_name' | 'category' | 'description' | 'expense_date' | 'amount' | 'currency' | 'reference'>>): Promise<ExpenseRecord> {
+  const result = await apiRequest<ApiEnvelope<ExpenseRecord>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/expenses/${encodeURIComponent(expenseId)}`,
+    { method: 'PUT', body: input, workspace: true },
+  );
+  return result.data;
+}
+export async function updateExpenseAlert(businessId: string, alertId: string, action: 'ACKNOWLEDGED' | 'DISMISSED' | 'CONFIRMED_DUPLICATE', owner_note?: string): Promise<void> {
+  await apiRequest(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/expense-alerts/${encodeURIComponent(alertId)}/actions`,
+    { method: 'POST', body: { action, owner_note }, workspace: true },
+  );
+}
