@@ -146,7 +146,7 @@ class ProductController extends Controller
                 'name' => $name, 'normalized_name' => $normalized, 'created_by_user_id' => $userId,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
-        } catch (\\Illuminate\\Database\\QueryException $exception) {
+        } catch (\Illuminate\Database\QueryException $exception) {
             if (str_contains(strtolower($exception->getMessage()), 'duplicate')) {
                 throw ValidationException::withMessages(['name' => 'A category with this name already exists.']);
             }
