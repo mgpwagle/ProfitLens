@@ -419,3 +419,25 @@ export async function getWorkspaceFilePreview(fileId: string): Promise<Blob> {
   }
   return response.blob();
 }
+
+
+export type ProductProfitabilityRow = {
+  product_id: string; product_name: string; sku: string | null; currency: string;
+  gross_sales: string; discounts: string; returned_sales: string; net_sales: string;
+  cogs: string | null; gross_profit: string | null; gross_margin_percent: string | null;
+  cost_coverage_percent: string; data_status: 'AVAILABLE' | 'PARTIAL' | 'NOT_ENOUGH_DATA'; fulfilment_count: number;
+};
+export type ProductProfitabilityReport = {
+  period: { from: string; to: string }; currency: string | null;
+  readiness: 'AVAILABLE' | 'PARTIAL' | 'NOT_ENOUGH_DATA'; cost_coverage_percent: string;
+  net_sales: string; gross_profit: string | null; coverage_threshold_percent: string;
+  products: ProductProfitabilityRow[];
+};
+export async function getProductProfitability(businessId: string, from: string, to: string): Promise<ProductProfitabilityReport> {
+  const query = new URLSearchParams({ from, to });
+  const result = await apiRequest<ApiEnvelope<ProductProfitabilityReport>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/product-profitability?${query.toString()}`,
+    { workspace: true },
+  );
+  return result.data;
+}
