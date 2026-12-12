@@ -249,7 +249,7 @@ class SmartPurchasingController extends Controller
                     ]);
                 });
                 $imported++;
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 $errors[] = ['row' => $entry['row'], 'errors' => [$e->getCode() === '23000' ? 'Duplicate or conflicting source reference.' : $e->getMessage()]];
             }
         }
