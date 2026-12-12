@@ -94,8 +94,8 @@ class PurchasingRecommendationService
             $suggested = max(0, $target - $available);
             $multiple = $constraint->order_multiple_base !== null ? $this->toMicros((string) $constraint->order_multiple_base) : null;
             $moq = $constraint->minimum_order_base !== null ? $this->toMicros((string) $constraint->minimum_order_base) : null;
-            if ($suggested > 0 && $multiple !== null) $suggested = intdiv($suggested + $multiple - 1, $multiple) * $multiple;
             if ($suggested > 0 && $moq !== null) $suggested = max($suggested, $moq);
+            if ($suggested > 0 && $multiple !== null) $suggested = intdiv($suggested + $multiple - 1, $multiple) * $multiple;
         }
 
         return [
