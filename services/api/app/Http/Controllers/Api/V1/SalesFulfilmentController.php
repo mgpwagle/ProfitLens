@@ -187,7 +187,10 @@ class SalesFulfilmentController extends Controller
                 // has a verified cost snapshot. Otherwise the sale remains explicitly uncosted.
                 $stockMovements = DB::table('inventory_movements')
                     ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
-                    ->where('product_id', $line['product_id'])->get(['quantity_delta', 'extended_cost', 'cost_status']);
+                    ->where('product_id', $line['product_id'])
+                    ->whereDate('movement_date', '<=', $data['fulfilled_date'])
+                    ->orderBy('movement_date')->orderBy('created_at')->orderBy('id')
+                    ->get(['quantity_delta', 'extended_cost', 'cost_status']);
                 $onHandForCost = BigDecimal::zero();
                 $remainingCost = BigDecimal::zero();
                 $costComplete = true;
