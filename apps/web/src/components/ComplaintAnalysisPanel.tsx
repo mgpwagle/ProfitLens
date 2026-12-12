@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';\nimport type { FormEvent } from 'react';
 import {
   actOnComplaint, createComplaint, getComplaints, getComplaintDashboard,
   getComplaintDetail, importComplaintCsv, updateComplaint,
@@ -16,7 +16,7 @@ export default function ComplaintAnalysisPanel({businessId}:Props){
  const [selected,setSelected]=useState<ComplaintCase|null>(null);const [reason,setReason]=useState('');const [resolution,setResolution]=useState('');
  async function load(){setBusy(true);setError('');try{const [list,stats]=await Promise.all([getComplaints(businessId),getComplaintDashboard(businessId)]);setCases(list.cases);setDashboard(stats);}catch(e){setError(e instanceof Error?e.message:'Unable to load complaints.');}finally{setBusy(false);}}
  useEffect(()=>{void load();},[businessId]);
- async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setError('');try{await createComplaint(businessId,{occurred_at:new Date(date+'T12:00:00').toISOString(),channel,original_text:text});setText('');setNotice('Complaint recorded. Review the suggested category before acting.');await load();}catch(e){setError(e instanceof Error?e.message:'Unable to save complaint.');}finally{setBusy(false);}}
+ async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{await createComplaint(businessId,{occurred_at:new Date(date+'T12:00:00').toISOString(),channel,original_text:text});setText('');setNotice('Complaint recorded. Review the suggested category before acting.');await load();}catch(e){setError(e instanceof Error?e.message:'Unable to save complaint.');}finally{setBusy(false);}}
  async function upload(file:File){setBusy(true);setError('');try{const result=await importComplaintCsv(businessId,file);setNotice(`Imported ${result.imported_count} complaint cases.`);await load();}catch(e){setError(e instanceof Error?e.message:'CSV import failed.');}finally{setBusy(false);}}
  async function openCase(item:ComplaintCase){setBusy(true);try{const d=await getComplaintDetail(businessId,item.id);setSelected(d.case);}catch(e){setError(e instanceof Error?e.message:'Unable to open case.');}finally{setBusy(false);}}
  async function action(item:ComplaintCase,actionName:string){setBusy(true);setError('');try{await actOnComplaint(businessId,item.id,actionName,reason,resolution);setReason('');setResolution('');setSelected(null);await load();}catch(e){setError(e instanceof Error?e.message:'Unable to update case.');}finally{setBusy(false);}}
