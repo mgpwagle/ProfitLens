@@ -7,6 +7,7 @@ use App\Services\AuditLogger;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class ExpenseLeakDetectorController extends Controller
@@ -70,6 +71,76 @@ class ExpenseLeakDetectorController extends Controller
         ]);
 
         return response()->json(['data' => DB::table('f7_expenses')->where('id', $id)->first()], 201);
+    }
+
+    public function importCsv(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    {
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        $file = $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:5120']])['file'];
+        $handle = fopen($file->getRealPath(), 'rb');
+        abort_if($handle === false, 422, 'The CSV file could not be read.');
+        $headers = fgetcsv($handle);
+        if (! is_array($headers)) {
+            fclose($handle);
+            abort(422, 'The CSV file is empty.');
+        }
+        $headers = array_map(fn ($header) => mb_strtolower(trim((string) $header)), $headers);
+        $required = ['vendor_name', 'category', 'expense_date', 'amount', 'currency'];
+        if (array_diff($required, $headers) !== []) {
+            fclose($handle);
+            abort(422, 'CSV headers must include vendor_name, category, expense_date, amount and currency.');
+        }
+
+        $rows = [];
+        $line = 1;
+        while (($values = fgetcsv($handle)) !== false) {
+            $line++;
+            if (count($rows) >= 500) {
+                fclose($handle);
+                abort(422, 'A maximum of 500 expenses can be imported per file.');
+            }
+            if ($values === [null] || count(array_filter($values, fn ($v) => trim((string) $v) !== '')) === 0) continue;
+            if (count($values) !== count($headers)) {
+                fclose($handle);
+                abort(422, "CSV row {$line} has a different number of columns than the header.");
+            }
+            $row = array_combine($headers, $values);
+            $validated = Validator::make($row, [
+                'vendor_name' => ['nullable', 'string', 'max:200'],
+                'category' => ['required', 'string', 'in:'.implode(',', self::CATEGORIES)],
+                'expense_date' => ['required', 'date_format:Y-m-d'],
+                'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+                'currency' => ['required', 'string', 'size:3'],
+                'reference' => ['nullable', 'string', 'max:120'],
+                'description' => ['nullable', 'string', 'max:500'],
+            ])->validate();
+            $rows[] = $validated;
+        }
+        fclose($handle);
+        abort_if($rows === [], 422, 'The CSV file contains no expense rows.');
+
+        $ids = DB::transaction(function () use ($rows, $workspaceId, $businessId, $userId): array {
+            $ids = [];
+            foreach ($rows as $row) {
+                $id = (string) Str::uuid();
+                DB::table('f7_expenses')->insert([
+                    'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                    'vendor_name' => filled($row['vendor_name'] ?? null) ? trim($row['vendor_name']) : null,
+                    'vendor_normalized' => filled($row['vendor_name'] ?? null) ? $this->normalize($row['vendor_name']) : null,
+                    'category' => $row['category'], 'description' => $row['description'] ?? null,
+                    'expense_date' => $row['expense_date'], 'amount' => $row['amount'],
+                    'currency' => strtoupper($row['currency']), 'reference' => $row['reference'] ?? null,
+                    'status' => 'POSTED', 'source_type' => 'CSV', 'created_by_user_id' => $userId,
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+                $ids[] = $id;
+            }
+            return $ids;
+        });
+        $audit->record('f7.expenses.csv_imported', $workspaceId, $userId, [
+            'business_id' => $businessId, 'count' => count($ids), 'expense_ids' => $ids,
+        ]);
+        return response()->json(['data' => ['imported_count' => count($ids), 'expense_ids' => $ids]], 201);
     }
 
     public function dashboard(Request $request, string $businessId, WorkspaceBusinessAccess $access)
