@@ -358,8 +358,12 @@ class ExpenseLeakDetectorController extends Controller
         }
 
         foreach ($groups as $groupKey => $group) {
-            $items = collect($group['items'])->filter(fn ($e) => $e->expense_date >= now()->subDays(60)->toDateString())->sortBy('expense_date')->values();
-            if ($items->count() < 4) continue;
+            $history = collect($group['items'])->sortBy('expense_date')->values();
+            if ($history->count() < 4) continue;
+            // Require a recent latest charge, but retain enough lookback for
+            // monthly cadence (four observations can span roughly 90 days).
+            if ($history->last()->expense_date < now()->subDays(60)->toDateString()) continue;
+            $items = $history->slice(-4)->values();
             $dates = $items->pluck('expense_date')->map(fn ($d) => now()->parse($d));
             $gaps = [];
             for ($i = 1; $i < $dates->count(); $i++) $gaps[] = $dates[$i - 1]->diffInDays($dates[$i]);
@@ -372,7 +376,7 @@ class ExpenseLeakDetectorController extends Controller
                 if (abs($gap - $medianGap) > $cadenceTolerance) continue 2;
             }
             $last = $items->last();
-            $priorAmounts = $items->slice(-4, 3)->pluck('amount')->map(fn ($v) => $this->moneyToCents((string) $v))->sort()->values();
+            $priorAmounts = $items->slice(0, 3)->pluck('amount')->map(fn ($v) => $this->moneyToCents((string) $v))->sort()->values();
             $medianAmount = $this->median($priorAmounts->all());
             if ($medianAmount <= 0) continue;
             $latest = $this->moneyToCents((string) $last->amount);
@@ -386,7 +390,7 @@ class ExpenseLeakDetectorController extends Controller
                     'currency' => $group['currency'], 'cadence_days' => $medianGap,
                     'baseline_median' => $this->centsToMoney((int) round($medianAmount)), 'latest_amount' => $this->centsToMoney($latest),
                     'change_percent' => number_format($change, 2, '.', ''),
-                    'expense_ids' => $items->slice(-4)->pluck('id')->values()],
+                    'expense_ids' => $items->pluck('id')->values()],
             ];
         }
 
