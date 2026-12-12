@@ -2,18 +2,18 @@
 
 **Feature key:** `smart_purchasing_assistant`  
 **Minimum proposed plan:** Growth (commercial entitlement only; no technical dependency on another paid feature)  
-**Status:** Specification started; implementation not yet claimed.
+**Status:** In progress. Manual planning inputs and an initial advisory recommendation API exist; CSV import, persisted recommendation history, owner decisions and the web workflow remain outstanding.
 
 ## 1. Purpose and safety boundary
 Help an owner decide what items may need replenishment, how much to consider ordering, and when to review the decision. F9 produces evidence-linked, advisory recommendations. It never creates/sends a purchase order, contacts a supplier, commits money, or changes stock automatically.
 
 ## 2. Independence contract
-- F9 must work with the shared platform and its own `smart_purchasing` entitlement only.
+- F9 must work with the shared platform and its own `smart_purchasing_assistant` entitlement only.
 - F9 owns its planning inputs, item-level demand observations, stock snapshots, inbound supply records, supplier constraints, recommendation snapshots and owner decisions.
 - F1–F8, including F2 Supplier Price Intelligence, inventory ledgers, purchase ledgers, sales ledgers and external systems are optional adapters only.
 - Provide manual entry and CSV import for item catalogue, demand observations, stock snapshots, inbound quantities, supplier lead times and order constraints. Missing adapters must never block the core workflow.
 - Imported/linked records retain source type, source reference, observed-at time and freshness. F9 must not silently treat stale or unconfirmed values as current facts.
-- Each endpoint, job, export and UI route requires the server-side `smart_purchasing` entitlement and workspace/business authorization. Test with every other paid feature disabled.
+- Each endpoint, job, export and UI route requires the server-side `smart_purchasing_assistant` entitlement and workspace/business authorization. Test with every other paid feature disabled.
 - Bundles are commercial only. Disabling F9 must not affect any other feature.
 
 ## 3. F9-owned planning data
