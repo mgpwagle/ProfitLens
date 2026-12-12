@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ApiError, getProductProfitability } from '../api/client';
+import { ApiError, getProductProfitability, getWorkspaceFeature } from '../api/client';
 import type { ProductProfitabilityReport } from '../api/client';
 
 function dateInput(date: Date): string {
@@ -14,6 +14,7 @@ export default function ProductProfitabilityPanel({ businessId }: { businessId: 
   const [from, setFrom] = useState(dateInput(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29)));
   const [to, setTo] = useState(dateInput(today));
   const [report, setReport] = useState<ProductProfitabilityReport | null>(null);
+  const [locked, setLocked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -21,6 +22,12 @@ export default function ProductProfitabilityPanel({ businessId }: { businessId: 
     setLoading(true);
     setError('');
     try {
+      const entitlement = await getWorkspaceFeature('product_profitability_analysis');
+      setLocked(!entitlement.enabled);
+      if (!entitlement.enabled) {
+        setReport(null);
+        return;
+      }
       setReport(await getProductProfitability(businessId, from, to));
     } catch (reason) {
       setError(reason instanceof ApiError ? reason.message : 'Could not load product profitability.');
@@ -43,6 +50,7 @@ export default function ProductProfitabilityPanel({ businessId }: { businessId: 
       <button className="button-primary" type="button" onClick={() => void load()} disabled={loading || !from || !to}>{loading ? 'Calculating…' : 'Refresh report'}</button>
     </div>
     {error && <div className="notice error" role="alert">{error}</div>}
+    {locked && <div className="notice info">Product Profitability is not included in this workspace plan. Unlock this feature to view verified product margins and cost coverage.</div>}
     {report && <>
       <div className="profitability-summary">
         <div><span>Net sales</span><strong>{money(report.net_sales)}</strong></div>
