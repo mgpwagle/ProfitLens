@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  ApiError, createExpense, correctExpense, getExpenseDashboard, getExpenses,
+  ApiError, createExpense, correctExpense, getExpenseDashboard, getExpenses, importExpenseCsv,
   getWorkspaceFeature, updateExpenseAlert,
 } from '../api/client';
 import type { ExpenseAlert, ExpenseDashboard, ExpenseRecord } from '../api/client';
@@ -60,6 +60,17 @@ export default function ExpenseLeakDetectorPanel({ businessId, currency }: { bus
     finally { setBusy(false); }
   };
 
+  const importCsv = async (file: File) => {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const result = await importExpenseCsv(businessId, file);
+      setNotice(`Imported ${result.imported_count} expenses. Detection refreshed.`);
+      await load();
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : 'Could not import the CSV file.');
+    } finally { setBusy(false); }
+  };
+
   const act = async (alert: ExpenseAlert, action: 'ACKNOWLEDGED' | 'DISMISSED' | 'CONFIRMED_DUPLICATE') => {
     setBusy(true); setError('');
     try { await updateExpenseAlert(businessId, alert.id, action, note || undefined); setNote(''); setNotice('Alert action saved.'); await load(); }
@@ -93,6 +104,14 @@ export default function ExpenseLeakDetectorPanel({ businessId, currency }: { bus
         <label>Reference<input value={reference} maxLength={120} onChange={(event) => setReference(event.target.value)} /></label>
         <button className="button-primary" type="submit" disabled={busy || !amount}>Record expense</button>
       </form>
+      <label className="expense-csv-import">Import expenses from CSV
+        <input type="file" accept=".csv,text/csv" disabled={busy} onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void importCsv(file);
+          event.currentTarget.value = '';
+        }} />
+        <small>Required columns: vendor_name, category, expense_date, amount, currency. Up to 500 rows.</small>
+      </label>
       {dashboard && <>
         <div className="profitability-summary">
           <div><span>Last 30-day spend</span><strong>{money(dashboard.summary.expense_total)}</strong></div>
