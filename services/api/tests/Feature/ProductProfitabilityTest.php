@@ -137,7 +137,7 @@ class ProductProfitabilityTest extends TestCase
             ->where('transaction_id', $purchaseOne)->value('id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$purchaseOne}/goods-receipts", [
-                'idempotency_key' => (string) Str::uuid(), 'received_date' => '2026-12-09',
+                'idempotency_key' => (string) Str::uuid(), 'received_date' => '2026-12-10',
                 'lines' => [['transaction_line_id' => $purchaseLineOne, 'product_id' => $productId, 'quantity_received' => '1.0000']],
             ])->assertCreated();
 
