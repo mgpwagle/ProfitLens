@@ -77,6 +77,13 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::get('/workspace/businesses/{businessId}/documents', [DocumentIntakeController::class, 'index'])->middleware('workspace.permission:records.read');
         Route::get('/workspace/businesses/{businessId}/transactions', [DocumentIntakeController::class, 'transactions'])->middleware('workspace.permission:records.read');
         Route::get('/workspace/businesses/{businessId}/product-profitability', [ProductProfitabilityController::class, 'index'])->middleware(['workspace.permission:records.read', 'feature:product_profitability_analysis']);
+        Route::get('/workspace/businesses/{businessId}/complaints', [ComplaintAnalysisController::class, 'index'])->middleware(['workspace.permission:records.read', 'feature:complaint_analysis']);
+        Route::post('/workspace/businesses/{businessId}/complaints', [ComplaintAnalysisController::class, 'store'])->middleware(['workspace.permission:records.create', 'feature:complaint_analysis']);
+        Route::post('/workspace/businesses/{businessId}/complaints/import', [ComplaintAnalysisController::class, 'importCsv'])->middleware(['workspace.permission:records.create', 'feature:complaint_analysis']);
+        Route::get('/workspace/businesses/{businessId}/complaint-dashboard', [ComplaintAnalysisController::class, 'dashboard'])->middleware(['workspace.permission:records.read', 'feature:complaint_analysis']);
+        Route::get('/workspace/businesses/{businessId}/complaints/{caseId}', [ComplaintAnalysisController::class, 'show'])->middleware(['workspace.permission:records.read', 'feature:complaint_analysis']);
+        Route::put('/workspace/businesses/{businessId}/complaints/{caseId}', [ComplaintAnalysisController::class, 'update'])->middleware(['workspace.permission:records.create', 'feature:complaint_analysis']);
+        Route::post('/workspace/businesses/{businessId}/complaints/{caseId}/actions', [ComplaintAnalysisController::class, 'action'])->middleware(['workspace.permission:records.create', 'feature:complaint_analysis']);
         Route::get('/workspace/businesses/{businessId}/expenses', [ExpenseLeakDetectorController::class, 'index'])->middleware(['workspace.permission:records.read', 'feature:expense_leak_detector']);
         Route::post('/workspace/businesses/{businessId}/expenses', [ExpenseLeakDetectorController::class, 'store'])->middleware(['workspace.permission:records.create', 'feature:expense_leak_detector']);
         Route::post('/workspace/businesses/{businessId}/expenses/import', [ExpenseLeakDetectorController::class, 'importCsv'])->middleware(['workspace.permission:records.create', 'feature:expense_leak_detector']);
