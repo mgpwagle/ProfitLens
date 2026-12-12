@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\SalesReturnController;
 use App\Http\Controllers\Api\V1\BusinessPaymentController;
 use App\Http\Controllers\Api\V1\ProductProfitabilityController;
 use App\Http\Controllers\Api\V1\ExpenseLeakDetectorController;
+use App\Http\Controllers\Api\V1\ComplaintAnalysisController;
 use App\Http\Controllers\Api\V1\WorkspaceScopeController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
