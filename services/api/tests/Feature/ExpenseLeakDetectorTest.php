@@ -54,6 +54,26 @@ class ExpenseLeakDetectorTest extends TestCase
             ->assertOk()->assertJsonPath('data.category', 'OFFICE_ADMINISTRATION');
     }
 
+    public function test_duplicate_reference_from_a_different_vendor_is_not_a_false_positive(): void
+    {
+        [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-duplicate-vendor@example.com');
+        $this->enableF7($workspace);
+        $this->createExpense($workspace, $business, $user, [
+            'vendor_name' => 'City Power', 'reference' => 'INV-100', 'amount' => '750.00',
+            'expense_date' => now()->subDays(2)->toDateString(),
+        ]);
+        $this->createExpense($workspace, $business, $user, [
+            'vendor_name' => 'Metro Water', 'reference' => 'INV-100', 'amount' => '750.00',
+            'expense_date' => now()->subDay()->toDateString(),
+        ]);
+
+        $response = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/expense-leak-dashboard")->assertOk();
+
+        $this->assertEmpty(collect($response->json('data.alerts'))
+            ->where('type', 'DUPLICATE_CANDIDATE')->all());
+    }
+
     public function test_spend_spike_requires_sufficient_same_currency_history(): void
     {
         [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-spike@example.com');
