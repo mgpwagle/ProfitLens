@@ -370,13 +370,13 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| F6-T001 | Define gross sales, net sales, COGS, gross profit and margin formulas | P0 | ARCH-T056–T058 | Formula specification covers discounts, taxes and returns | IN PROGRESS — formulas drafted; tax policy edge-case QA remains |
-| F6-T002 | Define minimum cost-coverage threshold and display labels | P0 | ARCH-T059 | Known/estimated/unavailable COGS clearly distinguished | IN PROGRESS — 95% verified-quantity threshold and abstention states implemented; owner/QA validation pending |
-| F6-T003 | Implement product/category profitability calculations | P0 | LED-T007, LED-T008, LED-T011 | Totals reconcile to posted sales and cost snapshots | IN PROGRESS — product-level API implemented; category grouping and full-ledger reconciliation tests pending |
-| F6-T004 | Implement period trends and contribution ranking | P1 | F6-T003 | Filters and rankings use consistent periods/denominators | IN PROGRESS — date filters and gross-profit ranking implemented; trend series pending |
-| F6-T005 | Build profitability dashboard and source drill-down | P1 | F6-T003, F6-T004 | Product, category and transaction evidence accessible | IN PROGRESS — initial web dashboard implemented; source drill-down/category views pending |
-| F6-T006 | Implement cost coverage and missing-data warnings | P0 | F6-T002, F6-T005 | Inadequate cost coverage suppresses misleading profit output | IN PROGRESS — per-product 95% coverage gate and warnings implemented; test matrix pending |
-| F6-T007 | Test returns, discounts, tax policy, zero/negative margin and cost changes | P0 | F6-T001–T006 | Gross profit is never mislabeled as net profit | IN PROGRESS — entitlement/readiness tests added; full calculation and MySQL integration matrix pending |
+| F6-T001 | Define gross sales, net sales, COGS, gross profit and margin formulas | P0 | ARCH-T056–T058 | Formula specification covers discounts, taxes and returns | DONE — decimal-only formulas; line/subtotal amounts are pre-tax, tax is separate, returns reduce net sales and reverse original COGS |
+| F6-T002 | Define minimum cost-coverage threshold and display labels | P0 | ARCH-T059 | Known/estimated/unavailable COGS clearly distinguished | DONE — 95% verified-quantity threshold, explicit PARTIAL/NOT_ENOUGH_DATA states and profit abstention |
+| F6-T003 | Implement product/category profitability calculations | P0 | LED-T007, LED-T008, LED-T011 | Totals reconcile to posted sales and cost snapshots | DONE — product and business-scoped category totals; historical weighted-average cost uses movements available on fulfilment date |
+| F6-T004 | Implement period trends and contribution ranking | P1 | F6-T003 | Filters and rankings use consistent periods/denominators | DONE — period filters, monthly trend, gross-profit ranking and contribution share |
+| F6-T005 | Build profitability dashboard and source drill-down | P1 | F6-T003, F6-T004 | Product, category and transaction evidence accessible | DONE — web dashboard, category assignment, category summary and fulfilment/transaction source references |
+| F6-T006 | Implement cost coverage and missing-data warnings | P0 | F6-T002, F6-T005 | Inadequate cost coverage suppresses misleading profit output | DONE — per-product/business/month coverage, quantity evidence and readiness warnings |
+| F6-T007 | Test returns, discounts, tax policy, zero/negative margin and cost changes | P0 | F6-T001–T006 | Gross profit is never mislabeled as net profit | DONE — receipt→fulfilment→late return golden test; partial-return COGS residual, category uniqueness, date bounds and MySQL integration pass |
 
 ## 21. F7 — Expense Leak Detector
 
