@@ -147,7 +147,7 @@ class ProductController extends Controller
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         } catch (\Illuminate\Database\QueryException $exception) {
-            if (str_contains(strtolower($exception->getMessage()), 'duplicate')) {
+            if ($exception->getCode() === '23000' || str_contains(strtolower($exception->getMessage()), 'duplicate') || str_contains(strtolower($exception->getMessage()), 'unique constraint')) {
                 throw ValidationException::withMessages(['name' => 'A category with this name already exists.']);
             }
             throw $exception;
@@ -162,6 +162,8 @@ class ProductController extends Controller
         $userId = (string) $request->user()->id;
         $membership = $request->attributes->get('workspace_membership');
         abort_unless($businessAccess->allows($workspaceId, $userId, (string) $membership->role_key, $businessId), 404);
+        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)
+            ->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
         $data = $request->validate([
             'category_id' => ['nullable', 'uuid', Rule::exists('product_categories', 'id')->where('workspace_id', $workspaceId)->where('business_id', $businessId)],
         ]);
