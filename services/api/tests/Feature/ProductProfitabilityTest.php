@@ -63,7 +63,7 @@ class ProductProfitabilityTest extends TestCase
             ])->assertCreated();
 
         $sale = $this->createApprovedInvoice($token, $workspace, $business, 'SALES_INVOICE',
-            'Test Customer', 'F6-S-001', '200.00', '2.0000', '100.0000', '200.00');
+            'Test Customer', 'F6-S-001', '198.00', '2.0000', '100.0000', '200.00', '20.00', '18.00', '18.00');
         $saleLine = (string) DB::table('business_transaction_lines')->where('workspace_id', $workspace)
             ->where('transaction_id', $sale)->value('id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
@@ -97,17 +97,90 @@ class ProductProfitabilityTest extends TestCase
             ->getJson("/api/v1/workspace/businesses/{$business}/product-profitability?from=2026-12-01&to=2026-12-10")
             ->assertOk()
             ->assertJsonPath('data.readiness', 'AVAILABLE')
-            ->assertJsonPath('data.net_sales', '100.00')
-            ->assertJsonPath('data.gross_profit', '90.00')
-            ->assertJsonPath('data.products.0.cogs', '10.00')
-            ->assertJsonPath('data.products.0.gross_profit', '90.00')
+            ->assertJsonPath('data.net_sales', '90.00')
+            ->assertJsonPath('data.gross_profit', '80.00')
+            ->assertJsonPath('data.products.0.gross_sales', '200.00'
+            ->assertJsonPath('data.products.0.discounts', '20.00')
+            ->assertJsonPath('data.products.0.returned_sales', '90.00')
+            ->assertJsonPath('data.products.0.net_sales', '90.00')
+            ->assertJsonPath('data.products.0.cogs', '10.00'))
+            ->assertJsonPath('data.products.0.gross_profit', '80.00')
             ->assertJsonPath('data.products.0.category_name', 'Beverages')
             ->assertJsonPath('data.products.0.contribution_share_percent', '100.00')
-            ->assertJsonPath('data.categories.0.gross_profit', '90.00')
-            ->assertJsonPath('data.trends.0.gross_profit', '90.00')
+            ->assertJsonPath('data.categories.0.gross_profit', '80.00')
+            ->assertJsonPath('data.trends.0.gross_profit', '80.00')
             ->assertJsonPath('data.products.0.sources.0.fulfilment_id', DB::table('sales_fulfilment_lines')
                 ->join('sales_fulfilments', 'sales_fulfilments.id', '=', 'sales_fulfilment_lines.fulfilment_id')
                 ->where('sales_fulfilment_lines.id', $fulfilmentLine)->value('sales_fulfilments.id'));
+    }
+
+    public function test_profitability_reports_zero_and_negative_margin_using_cost_at_each_fulfilment_date(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace, $business, $userId] = $this->ownerAndBusiness('profitability-cost-change@example.com');
+        $unitId = (string) Str::uuid();
+        DB::table('units')->insert([
+            'id' => $unitId, 'workspace_id' => $workspace, 'unit_code' => 'EA',
+            'display_name' => 'Each', 'dimension_key' => 'COUNT',
+            'created_by_user_id' => $userId, 'created_at' => now(),
+        ]);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/products", [
+                'sku' => 'F6-COST-CHANGE', 'name' => 'Cost Change Item', 'base_unit_id' => $unitId,
+            ])->assertCreated();
+        $productId = (string) DB::table('products')->where('workspace_id', $workspace)
+            ->where('business_id', $business)->where('sku', 'F6-COST-CHANGE')->value('id');
+
+        $purchaseOne = $this->createApprovedInvoice($token, $workspace, $business, 'PURCHASE_INVOICE',
+            'Supplier', 'F6-COST-P-1', '100.00', '1.0000', '100.0000', '100.00');
+        $purchaseLineOne = (string) DB::table('business_transaction_lines')->where('workspace_id', $workspace)
+            ->where('transaction_id', $purchaseOne)->value('id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$purchaseOne}/goods-receipts", [
+                'idempotency_key' => (string) Str::uuid(), 'received_date' => '2026-12-09',
+                'lines' => [['transaction_line_id' => $purchaseLineOne, 'product_id' => $productId, 'quantity_received' => '1.0000']],
+            ])->assertCreated();
+
+        $saleOne = $this->createApprovedInvoice($token, $workspace, $business, 'SALES_INVOICE',
+            'Customer', 'F6-COST-S-1', '100.00', '1.0000', '100.0000', '100.00');
+        $saleLineOne = (string) DB::table('business_transaction_lines')->where('workspace_id', $workspace)
+            ->where('transaction_id', $saleOne)->value('id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$saleOne}/fulfilments", [
+                'idempotency_key' => (string) Str::uuid(), 'fulfilled_date' => '2026-12-10',
+                'lines' => [['transaction_line_id' => $saleLineOne, 'product_id' => $productId, 'quantity_fulfilled' => '1.0000']],
+            ])->assertCreated();
+
+        $purchaseTwo = $this->createApprovedInvoice($token, $workspace, $business, 'PURCHASE_INVOICE',
+            'Supplier', 'F6-COST-P-2', '200.00', '1.0000', '200.0000', '200.00');
+        $purchaseLineTwo = (string) DB::table('business_transaction_lines')->where('workspace_id', $workspace)
+            ->where('transaction_id', $purchaseTwo)->value('id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$purchaseTwo}/goods-receipts", [
+                'idempotency_key' => (string) Str::uuid(), 'received_date' => '2026-12-11',
+                'lines' => [['transaction_line_id' => $purchaseLineTwo, 'product_id' => $productId, 'quantity_received' => '1.0000']],
+            ])->assertCreated();
+
+        $saleTwo = $this->createApprovedInvoice($token, $workspace, $business, 'SALES_INVOICE',
+            'Customer', 'F6-COST-S-2', '150.00', '1.0000', '150.0000', '150.00');
+        $saleLineTwo = (string) DB::table('business_transaction_lines')->where('workspace_id', $workspace)
+            ->where('transaction_id', $saleTwo)->value('id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$saleTwo}/fulfilments", [
+                'idempotency_key' => (string) Str::uuid(), 'fulfilled_date' => '2026-12-12',
+                'lines' => [['transaction_line_id' => $saleLineTwo, 'product_id' => $productId, 'quantity_fulfilled' => '1.0000']],
+            ])->assertCreated();
+
+        $this->enableFeature($workspace);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/product-profitability?from=2026-12-10&to=2026-12-10")
+            ->assertOk()->assertJsonPath('data.gross_profit', '0.00')
+            ->assertJsonPath('data.products.0.gross_margin_percent', '0.00');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/product-profitability?from=2026-12-12&to=2026-12-12")
+            ->assertOk()->assertJsonPath('data.gross_profit', '-50.00')
+            ->assertJsonPath('data.products.0.cogs', '200.00')
+            ->assertJsonPath('data.products.0.gross_margin_percent', '-33.33');
     }
 
     public function test_profitability_endpoint_rejects_periods_longer_than_one_year(): void
@@ -135,7 +208,8 @@ class ProductProfitabilityTest extends TestCase
     private function createApprovedInvoice(
         string $token, string $workspace, string $business, string $documentType,
         string $counterparty, string $invoiceNumber, string $grandTotal,
-        string $quantity, string $rate, string $lineTotal
+        string $quantity, string $rate, string $lineTotal,
+        string $discountTotal = '0.00', string $taxTotal = '0.00', string $lineTax = '0.00'
     ): string {
         $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson('/api/v1/workspace/files', [
@@ -149,11 +223,11 @@ class ProductProfitabilityTest extends TestCase
             ->putJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/review", [
                 'document_type' => $documentType, 'supplier_name' => $counterparty,
                 'invoice_number' => $invoiceNumber, 'invoice_date' => '2026-12-10',
-                'currency' => 'INR', 'subtotal' => $lineTotal, 'discount_total' => '0.00',
-                'tax_total' => '0.00', 'grand_total' => $grandTotal,
+                'currency' => 'INR', 'subtotal' => $lineTotal, 'discount_total' => $discountTotal,
+                'tax_total' => $taxTotal, 'grand_total' => $grandTotal,
                 'line_items' => [[
                     'description' => 'F6 test product', 'quantity' => $quantity, 'unit' => 'EA',
-                    'rate' => $rate, 'tax_amount' => '0.00', 'line_total' => $lineTotal,
+                    'rate' => $rate, 'tax_amount' => $lineTax, 'line_total' => $lineTotal,
                 ]],
             ])->assertOk()->assertJsonPath('data.approval_allowed', true);
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
