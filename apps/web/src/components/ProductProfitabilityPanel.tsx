@@ -100,6 +100,16 @@ export default function ProductProfitabilityPanel({ businessId }: { businessId: 
         Profit is withheld where cost evidence is incomplete. Coverage threshold: {report.coverage_threshold_percent}%. Opening stock and older movements without cost snapshots are not treated as verified COGS.
       </div>}
 
+      <h3>Monthly trend</h3>
+      {report.trends.length === 0 ? <p className="form-footnote">No monthly trend data is available.</p> :
+        <div className="csv-table-wrap"><table>
+          <thead><tr><th>Month</th><th>Net sales</th><th>COGS</th><th>Gross profit</th><th>Cost coverage</th></tr></thead>
+          <tbody>{report.trends.map((row) => <tr key={row.period}>
+            <td>{row.period}</td><td>{money(row.net_sales)}</td><td>{money(row.cogs)}</td>
+            <td>{money(row.gross_profit)}</td><td>{row.cost_coverage_percent}%</td>
+          </tr>)}</tbody>
+        </table></div>}
+
       <div className="profitability-category-tools">
         <strong>Product categories</strong>
         <div className="profitability-filters">
