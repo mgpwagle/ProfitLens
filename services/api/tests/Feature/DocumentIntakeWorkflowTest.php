@@ -779,7 +779,7 @@ class DocumentIntakeWorkflowTest extends TestCase
             ->postJson("{$base}/payments/{$advance}/allocate", [
                 'idempotency_key' => (string) Str::uuid(),
                 'allocations' => [['invoice_transaction_id' => $purchaseOne, 'amount' => '18.00']],
-            ])->assertOk()->assertJsonPath('data.unallocated_amount', 7);
+            ])->assertOk()->assertJsonPath('data.unallocated_amount', '7.00');
 
         $receipt = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments", [
