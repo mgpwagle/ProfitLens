@@ -87,6 +87,9 @@ class SmartPurchasingController extends Controller
             'source_type' => ['sometimes', 'in:MANUAL,CSV,EXTERNAL'],
             'source_reference' => ['nullable', 'string', 'max:160'],
         ]);
+        if (!empty($data['source_reference']) && DB::table('f9_stock_snapshots')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('source_type', $data['source_type'] ?? 'MANUAL')->where('source_reference', $data['source_reference'])->exists()) {
+            return response()->json(['message' => 'Stock source reference already exists.'], 409);
+        }
         $id = (string) Str::uuid();
         DB::table('f9_stock_snapshots')->insert([
             'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId, 'planning_item_id' => $itemId,
@@ -112,6 +115,9 @@ class SmartPurchasingController extends Controller
             'source_type' => ['sometimes', 'in:MANUAL,CSV,EXTERNAL'],
             'source_reference' => ['nullable', 'string', 'max:160'],
         ]);
+        if (!empty($data['source_reference']) && DB::table('f9_inbound_supplies')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('source_type', $data['source_type'] ?? 'MANUAL')->where('source_reference', $data['source_reference'])->exists()) {
+            return response()->json(['message' => 'Inbound source reference already exists.'], 409);
+        }
         $id = (string) Str::uuid();
         DB::table('f9_inbound_supplies')->insert([
             'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId, 'planning_item_id' => $itemId,
@@ -138,6 +144,9 @@ class SmartPurchasingController extends Controller
             'source_type' => ['sometimes', 'in:MANUAL,CSV,EXTERNAL'],
             'source_reference' => ['nullable', 'string', 'max:160'],
         ]);
+        if (!empty($data['source_reference']) && DB::table('f9_supplier_constraints')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('source_type', $data['source_type'] ?? 'MANUAL')->where('source_reference', $data['source_reference'])->exists()) {
+            return response()->json(['message' => 'Supplier constraint source reference already exists.'], 409);
+        }
         $id = (string) Str::uuid();
         DB::table('f9_supplier_constraints')->insert([
             'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId, 'planning_item_id' => $itemId,
