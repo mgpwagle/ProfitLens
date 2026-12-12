@@ -430,7 +430,8 @@ export type ProductProfitabilityRow = {
   cost_coverage_percent: string; data_status: 'AVAILABLE' | 'PARTIAL' | 'NOT_ENOUGH_DATA'; fulfilment_count: number;
 };
 export type ProductProfitabilityReport = {
-  period: { from: string; to: string }; currency: string | null;
+  period: { from: string; to: string }; currency: string | null; calculated_at: string;
+  eligible_quantity: string; costed_quantity: string;
   readiness: 'AVAILABLE' | 'PARTIAL' | 'NOT_ENOUGH_DATA'; cost_coverage_percent: string;
   net_sales: string; gross_profit: string | null; coverage_threshold_percent: string;
   products: ProductProfitabilityRow[];
