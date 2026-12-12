@@ -81,6 +81,8 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::post('/workspace/businesses/{businessId}/expenses', [ExpenseLeakDetectorController::class, 'store'])->middleware(['workspace.permission:records.create', 'feature:expense_leak_detector']);
         Route::get('/workspace/businesses/{businessId}/expense-leak-dashboard', [ExpenseLeakDetectorController::class, 'dashboard'])->middleware(['workspace.permission:records.read', 'feature:expense_leak_detector']);
         Route::put('/workspace/businesses/{businessId}/expenses/{expenseId}', [ExpenseLeakDetectorController::class, 'correct'])->middleware(['workspace.permission:records.create', 'feature:expense_leak_detector']);
+        Route::post('/workspace/businesses/{businessId}/expenses/{expenseId}/post', [ExpenseLeakDetectorController::class, 'post'])->middleware(['workspace.permission:records.create', 'feature:expense_leak_detector']);
+        Route::post('/workspace/businesses/{businessId}/expenses/{expenseId}/reverse', [ExpenseLeakDetectorController::class, 'reverse'])->middleware(['workspace.permission:records.create', 'feature:expense_leak_detector']);
         Route::post('/workspace/businesses/{businessId}/expense-alerts/{alertKey}/actions', [ExpenseLeakDetectorController::class, 'alertAction'])->middleware(['workspace.permission:records.create', 'feature:expense_leak_detector']);
         Route::get('/workspace/businesses/{businessId}/payments', [BusinessPaymentController::class, 'index'])->middleware('workspace.permission:records.read');
         Route::post('/workspace/businesses/{businessId}/payments', [BusinessPaymentController::class, 'store'])->middleware('workspace.permission:records.create');
