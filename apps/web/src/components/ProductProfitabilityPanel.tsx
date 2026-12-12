@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ApiError, getProductProfitability, getWorkspaceFeature } from '../api/client';
-import type { ProductProfitabilityReport } from '../api/client';
+import {
+  ApiError, assignProductCategory, createProductCategory, getProductCategories,
+  getProductProfitability, getWorkspaceFeature,
+} from '../api/client';
+import type { ProductCategory, ProductProfitabilityReport } from '../api/client';
 
 function dateInput(date: Date): string {
   const year = date.getFullYear();
@@ -14,8 +17,11 @@ export default function ProductProfitabilityPanel({ businessId }: { businessId: 
   const [from, setFrom] = useState(dateInput(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29)));
   const [to, setTo] = useState(dateInput(today));
   const [report, setReport] = useState<ProductProfitabilityReport | null>(null);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [newCategory, setNewCategory] = useState('');
   const [locked, setLocked] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [savingCategory, setSavingCategory] = useState(false);
   const [error, setError] = useState('');
 
   const load = async () => {
@@ -26,9 +32,15 @@ export default function ProductProfitabilityPanel({ businessId }: { businessId: 
       setLocked(!entitlement.enabled);
       if (!entitlement.enabled) {
         setReport(null);
+        setCategories([]);
         return;
       }
-      setReport(await getProductProfitability(businessId, from, to));
+      const [nextReport, nextCategories] = await Promise.all([
+        getProductProfitability(businessId, from, to),
+        getProductCategories(businessId),
+      ]);
+      setReport(nextReport);
+      setCategories(nextCategories);
     } catch (reason) {
       setError(reason instanceof ApiError ? reason.message : 'Could not load product profitability.');
     } finally {
@@ -41,6 +53,32 @@ export default function ProductProfitabilityPanel({ businessId }: { businessId: 
   const money = (value: string | null) => value === null ? '—' : new Intl.NumberFormat(undefined, {
     style: 'currency', currency: report?.currency ?? 'INR', maximumFractionDigits: 2,
   }).format(Number(value));
+
+  const addCategory = async () => {
+    const name = newCategory.trim();
+    if (!name) return;
+    setSavingCategory(true);
+    setError('');
+    try {
+      const category = await createProductCategory(businessId, name);
+      setCategories((current) => [...current, category].sort((a, b) => a.name.localeCompare(b.name)));
+      setNewCategory('');
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : 'Could not create category.');
+    } finally {
+      setSavingCategory(false);
+    }
+  };
+
+  const changeCategory = async (productId: string, categoryId: string) => {
+    setError('');
+    try {
+      await assignProductCategory(businessId, productId, categoryId || null);
+      await load();
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : 'Could not update product category.');
+    }
+  };
 
   return <section className="catalogue-card profitability-panel">
     <div className="file-list-heading"><strong>Product profitability</strong><span>Verified gross profit · source-ledger based</span></div>
@@ -61,17 +99,47 @@ export default function ProductProfitabilityPanel({ businessId }: { businessId: 
       {report.readiness !== 'AVAILABLE' && <div className="notice info">
         Profit is withheld where cost evidence is incomplete. Coverage threshold: {report.coverage_threshold_percent}%. Opening stock and older movements without cost snapshots are not treated as verified COGS.
       </div>}
+
+      <div className="profitability-category-tools">
+        <strong>Product categories</strong>
+        <div className="profitability-filters">
+          <label>New category<input value={newCategory} maxLength={120} onChange={(event) => setNewCategory(event.target.value)} placeholder="e.g. Beverages" /></label>
+          <button className="button-secondary" type="button" onClick={() => void addCategory()} disabled={savingCategory || !newCategory.trim()}>{savingCategory ? 'Saving…' : 'Add category'}</button>
+        </div>
+      </div>
+
+      <h3>Category performance</h3>
+      {report.categories.length === 0 ? <p className="form-footnote">No category data for this period.</p> :
+        <div className="csv-table-wrap"><table>
+          <thead><tr><th>Category</th><th>Products</th><th>Net sales</th><th>COGS</th><th>Gross profit</th></tr></thead>
+          <tbody>{report.categories.map((row) => <tr key={row.category_id ?? 'uncategorized'}>
+            <td>{row.category_name}</td><td>{row.product_count}</td><td>{money(row.net_sales)}</td><td>{money(row.cogs)}</td><td>{money(row.gross_profit)}</td>
+          </tr>)}</tbody>
+        </table></div>}
+
+      <h3>Product performance</h3>
       {report.products.length === 0 ? <p className="form-footnote">No posted sales fulfilments were found for this period.</p> :
         <div className="csv-table-wrap"><table>
-          <thead><tr><th>Product</th><th>Net sales</th><th>COGS</th><th>Gross profit</th><th>Margin</th><th>Cost coverage</th><th>Status</th></tr></thead>
+          <thead><tr><th>Product / category</th><th>Net sales</th><th>COGS</th><th>Gross profit</th><th>Margin</th><th>Contribution</th><th>Cost coverage</th><th>Status</th></tr></thead>
           <tbody>{report.products.map((row) => <tr key={row.product_id}>
-            <td><strong>{row.product_name}</strong><br /><small>{row.sku ?? 'No SKU'}</small></td>
+            <td><strong>{row.product_name}</strong><br /><small>{row.sku ?? 'No SKU'}</small>
+              <select aria-label={`Category for ${row.product_name}`} value={row.category_id ?? ''} onChange={(event) => void changeCategory(row.product_id, event.target.value)}>
+                <option value="">Uncategorized</option>
+                {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+              </select>
+              <details><summary>Source records ({row.sources.length})</summary>
+                <ul>{row.sources.map((source) => <li key={source.fulfilment_id}>
+                  {source.fulfilled_date} · fulfilment {source.fulfilment_id} · transaction {source.transaction_id}
+                </li>)}</ul>
+              </details>
+            </td>
             <td>{money(row.net_sales)}</td><td>{money(row.cogs)}</td><td>{money(row.gross_profit)}</td>
             <td>{row.gross_margin_percent === null ? '—' : `${row.gross_margin_percent}%`}</td>
+            <td>{row.contribution_share_percent === null ? '—' : `${row.contribution_share_percent}%`}</td>
             <td>{row.cost_coverage_percent}%</td><td>{row.data_status.replaceAll('_', ' ')}</td>
           </tr>)}</tbody>
         </table></div>}
-      <p className="form-footnote">Gross profit is net sales less verified COGS. It is not net business profit; operating expenses, payroll, rent and financing costs are not deducted.</p>
+      <p className="form-footnote">Gross profit is net sales less verified COGS. It is not net business profit; operating expenses, payroll, rent and financing costs are not deducted. Returns are attributed to the original fulfilment cohort, including returns posted after the selected fulfilment period.</p>
     </>}
   </section>;
 }
