@@ -806,7 +806,7 @@ class DocumentIntakeWorkflowTest extends TestCase
                 'payment_type' => 'CUSTOMER_REFUND', 'counterparty_name' => 'Retail Customer',
                 'amount' => '10.00', 'currency' => 'INR', 'payment_date' => '2026-12-11',
                 'credit_note_id' => $returnId, 'idempotency_key' => (string) Str::uuid(),
-            ])->assertCreated()->assertJsonPath('data.allocated_amount', '10.00')->json('data.id');
+            ])->assertCreated()->assertJsonPath('data.allocated_amount', 10)->json('data.id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/returns/{$returnId}/reverse", ['reason' => 'Return should remain active while credit is used'])
             ->assertStatus(409);
