@@ -151,6 +151,12 @@ class SmartPurchasingController extends Controller
         return response()->json(['data' => DB::table('f9_supplier_constraints')->where('id', $id)->first()], 201);
     }
 
+    public function recommendation(Request $request, string $businessId, string $itemId, WorkspaceBusinessAccess $access, PurchasingRecommendationService $recommendations)
+    {
+        [$workspaceId] = $this->scope($request, $businessId, $access);
+        return response()->json(['data' => $recommendations->forItem($workspaceId, $businessId, $itemId)]);
+    }
+
     private function itemExists(string $workspaceId, string $businessId, string $itemId): void
     {
         abort_unless(DB::table('f9_planning_items')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('id', $itemId)->where('active', true)->exists(), 404);
