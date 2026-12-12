@@ -172,6 +172,20 @@ class ExpenseLeakDetectorTest extends TestCase
         $this->assertNotEmpty(collect($response->json('data.alerts'))->where('type', 'RECURRING_CHANGE')->all());
     }
 
+    public function test_monthly_recurring_change_uses_longer_history_window(): void
+    {
+        [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-monthly@example.com');
+        $this->enableF7($workspace);
+        foreach ([95 => '100.00', 65 => '100.00', 35 => '100.00', 5 => '250.00'] as $days => $amount) {
+            $this->createExpense($workspace, $business, $user, [
+                'expense_date' => now()->subDays($days)->toDateString(), 'amount' => $amount,
+            ]);
+        }
+        $response = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/expense-leak-dashboard")->assertOk();
+        $this->assertNotEmpty(collect($response->json('data.alerts'))->where('type', 'RECURRING_CHANGE')->all());
+    }
+
     public function test_irregular_expense_dates_do_not_form_a_recurring_series(): void
     {
         [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-irregular@example.com');
