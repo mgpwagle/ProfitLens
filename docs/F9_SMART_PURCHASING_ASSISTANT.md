@@ -1,6 +1,6 @@
 # F9 — Smart Purchasing Assistant
 
-**Feature key:** `smart_purchasing`  
+**Feature key:** `smart_purchasing_assistant`  
 **Minimum proposed plan:** Growth (commercial entitlement only; no technical dependency on another paid feature)  
 **Status:** Specification started; implementation not yet claimed.
 
