@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\GoodsReceiptController;
 use App\Http\Controllers\Api\V1\SalesFulfilmentController;
 use App\Http\Controllers\Api\V1\SalesReturnController;
 use App\Http\Controllers\Api\V1\BusinessPaymentController;
+use App\Http\Controllers\Api\V1\ProductProfitabilityController;
 use App\Http\Controllers\Api\V1\WorkspaceScopeController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
@@ -71,6 +72,7 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::post('/workspace/businesses/{businessId}/products/{productId}/supplier-prices', [SupplierPriceController::class, 'store'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/businesses/{businessId}/documents', [DocumentIntakeController::class, 'index'])->middleware('workspace.permission:records.read');
         Route::get('/workspace/businesses/{businessId}/transactions', [DocumentIntakeController::class, 'transactions'])->middleware('workspace.permission:records.read');
+        Route::get('/workspace/businesses/{businessId}/product-profitability', [ProductProfitabilityController::class, 'index'])->middleware(['workspace.permission:records.read', 'feature:product_profitability']);
         Route::get('/workspace/businesses/{businessId}/payments', [BusinessPaymentController::class, 'index'])->middleware('workspace.permission:records.read');
         Route::post('/workspace/businesses/{businessId}/payments', [BusinessPaymentController::class, 'store'])->middleware('workspace.permission:records.create');
         Route::post('/workspace/businesses/{businessId}/payments/{paymentId}/allocate', [BusinessPaymentController::class, 'allocate'])->middleware('workspace.permission:records.create');
