@@ -85,15 +85,18 @@ class SalesReturnController extends Controller
                 abort_if($source === null, 409, 'The original invoice line is missing.');
                 $quantity = BigDecimal::of((string) $input['quantity_returned']);
                 $fulfilledQuantity = BigDecimal::of((string) $fulfilledLine->quantity_fulfilled);
-                $alreadyReturned = BigDecimal::of((string) DB::table('sales_return_lines')
+                $postedReturnLines = DB::table('sales_return_lines')
                     ->join('sales_returns', function ($join): void {
                         $join->on('sales_returns.id', '=', 'sales_return_lines.sales_return_id')
                             ->on('sales_returns.workspace_id', '=', 'sales_return_lines.workspace_id');
                     })
                     ->where('sales_return_lines.workspace_id', $workspaceId)
                     ->where('sales_return_lines.source_fulfilment_line_id', $fulfilledLine->id)
-                    ->where('sales_returns.status', 'POSTED')->sum('sales_return_lines.quantity_returned'));
-                if ($quantity->isGreaterThan($fulfilledQuantity->minus($alreadyReturned))) {
+                    ->where('sales_returns.status', 'POSTED');
+                $alreadyReturned = BigDecimal::of((string) (clone $postedReturnLines)->sum('sales_return_lines.quantity_returned'));
+                $alreadyReturnedCogs = BigDecimal::of((string) (clone $postedReturnLines)->sum('sales_return_lines.cogs_reversed'));
+                $remainingReturnQty = $fulfilledQuantity->minus($alreadyReturned);
+                if ($quantity->isGreaterThan($remainingReturnQty)) {
                     throw ValidationException::withMessages([
                         "lines.{$index}.quantity_returned" => 'Returned quantity exceeds the quantity actually fulfilled and not already returned.',
                     ]);
@@ -122,7 +125,15 @@ class SalesReturnController extends Controller
                     ->dividedBy($invoiceQuantity, 2, RoundingMode::HALF_UP);
                 $creditSubtotal = $creditSubtotal->plus($creditNet);
                 $creditTax = $creditTax->plus($creditTaxLine);
+                $cogsToReverse = ($fulfilledLine->cost_status ?? 'UNAVAILABLE') === 'VERIFIED'
+                    ? ($quantity->isEqualTo($remainingReturnQty)
+                        ? BigDecimal::of((string) $fulfilledLine->cogs_total)->minus($alreadyReturnedCogs)
+                        : BigDecimal::of((string) $fulfilledLine->cogs_total)
+                            ->multipliedBy($baseQuantity)
+                            ->dividedBy(BigDecimal::of((string) $fulfilledLine->quantity_base), 2, RoundingMode::HALF_UP))
+                    : null;
                 $prepared[] = [
+                    'cogs_to_reverse' => $cogsToReverse,
                     'source' => $source,
                     'fulfilled' => $fulfilledLine,
                     'product_id' => $fulfilledLine->product_id,
@@ -148,11 +159,7 @@ class SalesReturnController extends Controller
 
             foreach ($prepared as $line) {
                 $lineId = (string) Str::uuid();
-                $returnCost = ($line['fulfilled']->cost_status ?? 'UNAVAILABLE') === 'VERIFIED'
-                    ? BigDecimal::of((string) $line['fulfilled']->cogs_total)
-                        ->multipliedBy($line['base_quantity'])
-                        ->dividedBy(BigDecimal::of((string) $line['fulfilled']->quantity_base), 2, RoundingMode::HALF_UP)
-                    : null;
+                $returnCost = $line['cogs_to_reverse'];
                 DB::table('sales_return_lines')->insert([
                     'id' => $lineId, 'workspace_id' => $workspaceId, 'sales_return_id' => $returnId,
                     'source_fulfilment_line_id' => $line['fulfilled']->id,
