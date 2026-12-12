@@ -686,7 +686,7 @@ class DocumentIntakeWorkflowTest extends TestCase
         $first = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($returnUrl, $firstPayload)->assertCreated()
             ->assertJsonPath('data.status', 'POSTED')
-            ->assertJsonPath('data.credit_total', 54.5)
+            ->assertJsonPath('data.credit_total', fn ($value) => (float) $value === 54.5)
             ->assertJsonPath('data.idempotent_replay', false)->json('data.id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($returnUrl, $firstPayload)->assertOk()
@@ -758,7 +758,7 @@ class DocumentIntakeWorkflowTest extends TestCase
         ];
         $supplierPayment = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments", $supplierPayload)->assertCreated()
-            ->assertJsonPath('data.allocated_amount', 150)
+            ->assertJsonPath('data.allocated_amount', fn ($value) => (float) $value === 150.0)
             ->assertJsonPath('data.unallocated_amount', 0)->json('data.id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("{$base}/payments", $supplierPayload)->assertOk()->assertJsonPath('data.id', $supplierPayment);
