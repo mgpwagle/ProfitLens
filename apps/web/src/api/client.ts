@@ -537,3 +537,46 @@ export async function updateExpenseAlert(businessId: string, alertId: string, ac
     { method: 'POST', body: { action, owner_note }, workspace: true },
   );
 }
+
+
+export type ComplaintCase = {
+  id:string; source_type:string; occurred_at:string; channel:string; original_text:string|null;
+  customer_reference:string|null; product_reference:string|null; issue_category:string; severity:string;
+  status:string; classification_label:string|null; classification_confidence:string|null;
+  review_required:boolean; resolution_summary:string|null; created_at:string;
+};
+export type ComplaintDashboard = {
+  period:{from:string;to:string}; total_cases:number; open_cases:number; resolved_cases:number;
+  review_required:number; median_resolution_seconds:number|null; resolution_sample_count:number;
+  resolution_denominator:number; unresolved_ageing_count:number;
+  themes:Array<{category:string;count:number;case_ids:string[]}>; theme_minimum_cases:number;
+};
+export async function getComplaints(businessId:string):Promise<{cases:ComplaintCase[];count:number;categories:string[];channels:string[];statuses:string[]}> {
+  const r=await apiRequest<ApiEnvelope<{cases:ComplaintCase[];count:number;categories:string[];channels:string[];statuses:string[]}>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/complaints`,{workspace:true});
+  return r.data;
+}
+export async function createComplaint(businessId:string,input:{occurred_at:string;channel:string;original_text:string;customer_reference?:string;product_reference?:string;severity?:string}):Promise<ComplaintCase>{
+  const r=await apiRequest<ApiEnvelope<ComplaintCase>>(`/workspace/businesses/${encodeURIComponent(businessId)}/complaints`,{method:'POST',body:input,workspace:true});return r.data;
+}
+export async function getComplaintDashboard(businessId:string):Promise<ComplaintDashboard>{
+  const r=await apiRequest<ApiEnvelope<ComplaintDashboard>>(`/workspace/businesses/${encodeURIComponent(businessId)}/complaint-dashboard`,{workspace:true});return r.data;
+}
+export async function importComplaintCsv(businessId:string,file:File):Promise<{imported_count:number;case_ids:string[]}>{
+  if(accessToken&&(accessTokenExpiresAt===null||!Number.isFinite(accessTokenExpiresAt)||Date.now()>=accessTokenExpiresAt)){clearClientSession();throw new ApiError('Your session has expired. Please sign in again.',401,'SESSION_EXPIRED');}
+  const form=new FormData();form.append('file',file);const headers:Record<string,string>={Accept:'application/json'};
+  if(accessToken)headers.Authorization=`Bearer ${accessToken}`;if(activeWorkspaceId)headers['X-Workspace-ID']=activeWorkspaceId;
+  const response=await fetch(`${API_BASE_URL}/workspace/businesses/${encodeURIComponent(businessId)}/complaints/import`,{method:'POST',headers,body:form});
+  const body=await response.json().catch(()=>null) as ApiEnvelope<{imported_count:number;case_ids:string[]}>|ApiErrorBody|null;
+  if(!response.ok){if(response.status===401)clearClientSession();const e=body as ApiErrorBody|null;throw new ApiError(e?.error?.message??'Complaint CSV import failed.',response.status,e?.error?.code,e?.error?.details);}
+  return (body as ApiEnvelope<{imported_count:number;case_ids:string[]}>).data;
+}
+export async function getComplaintDetail(businessId:string,caseId:string):Promise<{case:ComplaintCase;events:Array<Record<string,unknown>>}>{
+ const r=await apiRequest<ApiEnvelope<{case:ComplaintCase;events:Array<Record<string,unknown>>}>>(`/workspace/businesses/${encodeURIComponent(businessId)}/complaints/${encodeURIComponent(caseId)}`,{workspace:true});return r.data;
+}
+export async function updateComplaint(businessId:string,caseId:string,input:{issue_category?:string;severity?:string;owner_notes?:string}):Promise<ComplaintCase>{
+ const r=await apiRequest<ApiEnvelope<ComplaintCase>>(`/workspace/businesses/${encodeURIComponent(businessId)}/complaints/${encodeURIComponent(caseId)}`,{method:'PUT',body:input,workspace:true});return r.data;
+}
+export async function actOnComplaint(businessId:string,caseId:string,action:string,reason?:string,resolution_summary?:string):Promise<void>{
+ await apiRequest(`/workspace/businesses/${encodeURIComponent(businessId)}/complaints/${encodeURIComponent(caseId)}/actions`,{method:'POST',body:{action,reason,resolution_summary},workspace:true});
+}
