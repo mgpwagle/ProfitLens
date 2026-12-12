@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -178,6 +179,34 @@ class SmartPurchasingTest extends TestCase
         $this->withToken($token)->withHeaders($headers)
             ->getJson($base."/items/{$item}/recommendation-history")
             ->assertOk()->assertJsonPath('data.count', 1);
+    }
+
+    public function test_f9_csv_import_supports_preview_and_prevents_replay(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f9-csv@example.com');
+        $this->enableF9($workspace);
+        $url = "/api/v1/workspace/businesses/{$business}/purchasing/import";
+        $csv = "sku,name,base_unit,quantity_base,period_start,period_end,source_reference\nBEAN-1,Beans,kg,12.5,"
+            .now()->subDays(20)->toDateString().",".now()->subDays(1)->toDateString().",CSV-BEAN-1\n";
+        $headers = ['X-Workspace-ID' => $workspace, 'Authorization' => 'Bearer '.$token, 'Accept' => 'application/json'];
+
+        $preview = $this->post($url, [
+            'file' => UploadedFile::fake()->createWithContent('demand.csv', $csv),
+            'dry_run' => '1',
+        ], $headers)->assertOk()->assertJsonPath('data.mode', 'PREVIEW')
+            ->assertJsonPath('data.valid_rows', 1)->assertJsonPath('data.imported_rows', 0);
+
+        $this->post($url, [
+            'file' => UploadedFile::fake()->createWithContent('demand.csv', $csv),
+            'dry_run' => '0',
+        ], $headers)->assertOk()->assertJsonPath('data.mode', 'IMPORTED')
+            ->assertJsonPath('data.imported_rows', 1);
+
+        $this->post($url, [
+            'file' => UploadedFile::fake()->createWithContent('demand.csv', $csv),
+            'dry_run' => '0',
+        ], $headers)->assertOk()->assertJsonPath('data.imported_rows', 0)
+            ->assertJsonPath('data.errors.0.errors.0', 'CSV source reference has already been imported.');
     }
 
     private function enableF9(string $workspace): void
