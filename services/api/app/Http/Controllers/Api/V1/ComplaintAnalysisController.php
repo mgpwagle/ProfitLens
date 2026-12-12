@@ -106,32 +106,34 @@ class ComplaintAnalysisController extends Controller
     {
         [$workspaceId,$userId]=$this->scope($request,$businessId,$access);
         $data=$request->validate(['action'=>['required','in:ACKNOWLEDGED,IN_PROGRESS,AWAITING_CUSTOMER,RESOLVED,CLOSED,REOPENED,DISMISSED'],'reason'=>['nullable','string','max:500'],'resolution_summary'=>['nullable','string','max:4000']]);
-        $case=DB::table('f8_complaint_cases')->where('workspace_id',$workspaceId)->where('business_id',$businessId)->where('id',$caseId)->lockForUpdate()->first();
-        abort_if(!$case,404);
-        $next=$data['action'];
-        if (in_array($next,['DISMISSED','REOPENED'],true)) abort_if(!filled($data['reason']??null),422,'A reason is required for this status change.');
-        if ($next==='RESOLVED') abort_if(!filled($data['resolution_summary']??null),422,'A resolution summary is required.');
-        $allowed=[
-            'NEW'=>['ACKNOWLEDGED','IN_PROGRESS','DISMISSED'],
-            'ACKNOWLEDGED'=>['IN_PROGRESS','AWAITING_CUSTOMER','RESOLVED','DISMISSED'],
-            'IN_PROGRESS'=>['AWAITING_CUSTOMER','RESOLVED','DISMISSED'],
-            'AWAITING_CUSTOMER'=>['IN_PROGRESS','RESOLVED','DISMISSED'],
-            'RESOLVED'=>['CLOSED','REOPENED'],
-            'CLOSED'=>['REOPENED'],
-            'REOPENED'=>['ACKNOWLEDGED','IN_PROGRESS','DISMISSED'],
-            'DISMISSED'=>[],
-        ];
-        abort_unless(in_array($next,$allowed[$case->status]??[],true),409,'This complaint status transition is not allowed.');
-        $now=now();
-        $updates=['status'=>$next,'updated_at'=>$now];
-        if($next==='ACKNOWLEDGED' && !$case->acknowledged_at) $updates['acknowledged_at']=$now;
-        if($next==='RESOLVED') {$updates['resolved_at']=$now;$updates['resolution_summary']=$data['resolution_summary'];}
-        if($next==='CLOSED') $updates['closed_at']=$now;
-        if($next==='REOPENED') {$updates['resolved_at']=null;$updates['closed_at']=null;}
-        DB::table('f8_complaint_cases')->where('id',$caseId)->update($updates);
-        $this->event($workspaceId,$businessId,$caseId,$userId,'STATUS_CHANGED',$case->status,$next,$data['reason']??null);
-        $audit->record('f8.case.status_changed',$workspaceId,$userId,['business_id'=>$businessId,'case_id'=>$caseId,'from'=>$case->status,'to'=>$next]);
-        return response()->json(['data'=>['case_id'=>$caseId,'status'=>$next]]);
+        $result=DB::transaction(function() use($workspaceId,$businessId,$caseId,$userId,$data): array {
+            $case=DB::table('f8_complaint_cases')->where('workspace_id',$workspaceId)->where('business_id',$businessId)->where('id',$caseId)->lockForUpdate()->first();
+            abort_if(!$case,404);
+            $next=$data['action'];
+            if (in_array($next,['DISMISSED','REOPENED'],true)) abort_unless(filled($data['reason']??null),422,'A reason is required for this status change.');
+            if ($next==='RESOLVED') abort_unless(filled($data['resolution_summary']??null),422,'A resolution summary is required.');
+            $allowed=[
+                'NEW'=>['ACKNOWLEDGED','IN_PROGRESS','DISMISSED'],
+                'ACKNOWLEDGED'=>['IN_PROGRESS','AWAITING_CUSTOMER','RESOLVED','DISMISSED'],
+                'IN_PROGRESS'=>['AWAITING_CUSTOMER','RESOLVED','DISMISSED'],
+                'AWAITING_CUSTOMER'=>['IN_PROGRESS','RESOLVED','DISMISSED'],
+                'RESOLVED'=>['CLOSED','REOPENED'],
+                'CLOSED'=>['REOPENED'],
+                'REOPENED'=>['ACKNOWLEDGED','IN_PROGRESS','DISMISSED'],
+                'DISMISSED'=>[],
+            ];
+            abort_unless(in_array($next,$allowed[$case->status]??[],true),409,'This complaint status transition is not allowed.');
+            $now=now(); $updates=['status'=>$next,'updated_at'=>$now];
+            if($next==='ACKNOWLEDGED' && !$case->acknowledged_at) $updates['acknowledged_at']=$now;
+            if($next==='RESOLVED') {$updates['resolved_at']=$now;$updates['resolution_summary']=$data['resolution_summary'];}
+            if($next==='CLOSED') $updates['closed_at']=$now;
+            if($next==='REOPENED') {$updates['resolved_at']=null;$updates['closed_at']=null;}
+            DB::table('f8_complaint_cases')->where('workspace_id',$workspaceId)->where('business_id',$businessId)->where('id',$caseId)->update($updates);
+            $this->event($workspaceId,$businessId,$caseId,$userId,'STATUS_CHANGED',$case->status,$next,$data['reason']??null);
+            return ['from'=>$case->status,'to'=>$next];
+        });
+        $audit->record('f8.case.status_changed',$workspaceId,$userId,['business_id'=>$businessId,'case_id'=>$caseId,'from'=>$result['from'],'to'=>$result['to']]);
+        return response()->json(['data'=>['case_id'=>$caseId,'status'=>$result['to']]]);
     }
 
     public function dashboard(Request $request,string $businessId,WorkspaceBusinessAccess $access)
@@ -157,13 +159,14 @@ class ComplaintAnalysisController extends Controller
         ]]);
     }
 
-    public function importCsv(Request $request,string $businessId,WorkspaceBusinessAccess $access)
+    public function importCsv(Request $request,string $businessId,WorkspaceBusinessAccess $access,AuditLogger $audit)
     {
         [$workspaceId,$userId]=$this->scope($request,$businessId,$access);
         $file=$request->validate(['file'=>['required','file','mimes:csv,txt','max:5120']])['file'];
         $h=fopen($file->getRealPath(),'rb'); abort_if($h===false,422,'CSV unreadable.');
         $headers=fgetcsv($h); if(!is_array($headers)){fclose($h);abort(422,'CSV is empty.');}
         $headers=array_map(fn($v)=>strtolower(trim((string)$v)),$headers);
+        if(count($headers)!==count(array_unique($headers))){fclose($h);abort(422,'CSV headers must be unique.');}
         $required=['occurred_at','channel','original_text'];
         if(array_diff($required,$headers)){fclose($h);abort(422,'CSV headers must include occurred_at, channel and original_text.');}
         $rows=[];$line=1;
@@ -201,6 +204,7 @@ class ComplaintAnalysisController extends Controller
                 $this->event($workspaceId,$businessId,$id,$userId,'CREATED',null,'NEW',null);$created[]=$id;
             }
         });
+        $audit->record('f8.cases.csv_imported',$workspaceId,$userId,['business_id'=>$businessId,'count'=>count($created),'case_ids'=>$created]);
         return response()->json(['data'=>['imported_count'=>count($created),'case_ids'=>$created]],201);
     }
 
