@@ -124,6 +124,25 @@ class ExpenseLeakDetectorTest extends TestCase
             ->where('type', 'DUPLICATE_CANDIDATE')->all());
     }
 
+    public function test_mixed_currency_totals_are_never_added_together(): void
+    {
+        [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-currency@example.com');
+        $this->enableF7($workspace);
+        $this->createExpense($workspace, $business, $user, ['currency' => 'INR', 'amount' => '750.00']);
+        $this->createExpense($workspace, $business, $user, ['currency' => 'USD', 'amount' => '750.00', 'reference' => 'USD-1']);
+
+        $base = "/api/v1/workspace/businesses/{$business}";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/expenses')->assertOk()
+            ->assertJsonPath('data.total', null)
+            ->assertJsonPath('data.totals_by_currency.INR', '750.00')
+            ->assertJsonPath('data.totals_by_currency.USD', '750.00');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/expense-leak-dashboard')->assertOk()
+            ->assertJsonPath('data.summary.expense_total', null)
+            ->assertJsonPath('data.summary.currency', null);
+    }
+
     public function test_spend_spike_requires_sufficient_same_currency_history(): void
     {
         [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-spike@example.com');
