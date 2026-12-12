@@ -376,7 +376,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 | F6-T004 | Implement period trends and contribution ranking | P1 | F6-T003 | Filters and rankings use consistent periods/denominators | DONE — period filters, monthly trend, gross-profit ranking and contribution share |
 | F6-T005 | Build profitability dashboard and source drill-down | P1 | F6-T003, F6-T004 | Product, category and transaction evidence accessible | DONE — web dashboard, category assignment, category summary and fulfilment/transaction source references |
 | F6-T006 | Implement cost coverage and missing-data warnings | P0 | F6-T002, F6-T005 | Inadequate cost coverage suppresses misleading profit output | DONE — per-product/business/month coverage, quantity evidence and readiness warnings |
-| F6-T007 | Test returns, discounts, tax policy, zero/negative margin and cost changes | P0 | F6-T001–T006 | Gross profit is never mislabeled as net profit | DONE — receipt→fulfilment→late return golden test; partial-return COGS residual, category uniqueness, date bounds and MySQL integration pass |
+| F6-T007 | Test returns, discounts, tax policy, zero/negative margin and cost changes | P0 | F6-T001–T006 | Gross profit is never mislabeled as net profit | DONE — tax-exclusive discount/tax golden test, late return, zero/negative margin, dated cost changes, category uniqueness, date bounds and MySQL integration pass |
 
 ## 21. F7 — Expense Leak Detector
 
