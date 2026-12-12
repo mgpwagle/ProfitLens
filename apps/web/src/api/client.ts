@@ -479,11 +479,11 @@ export type ExpenseAlert = {
 };
 export type ExpenseDashboard = {
   period: { from: string; to: string };
-  summary: { expense_total: string; expense_count: number; open_alerts: number; duplicate_candidates: number; spend_spikes: number; recurring_changes: number };
+  summary: { expense_total: string | null; currency: string | null; totals_by_currency: Record<string, string>; expense_count: number; open_alerts: number; duplicate_candidates: number; spend_spikes: number; recurring_changes: number };
   alerts: ExpenseAlert[]; readiness: string;
 };
-export async function getExpenses(businessId: string): Promise<{ expenses: ExpenseRecord[]; count: number; total: string; categories: string[]; currency: string | null; readiness: string }> {
-  const result = await apiRequest<ApiEnvelope<{ expenses: ExpenseRecord[]; count: number; total: string; categories: string[]; currency: string | null; readiness: string }>>(
+export async function getExpenses(businessId: string): Promise<{ expenses: ExpenseRecord[]; count: number; total: string | null; totals_by_currency: Record<string, string>; categories: string[]; currency: string | null; readiness: string }> {
+  const result = await apiRequest<ApiEnvelope<{ expenses: ExpenseRecord[]; count: number; total: string | null; totals_by_currency: Record<string, string>; categories: string[]; currency: string | null; readiness: string }>>(
     `/workspace/businesses/${encodeURIComponent(businessId)}/expenses`, { workspace: true },
   );
   return result.data;
