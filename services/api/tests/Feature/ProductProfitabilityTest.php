@@ -79,6 +79,9 @@ class ProductProfitabilityTest extends TestCase
             ->postJson("/api/v1/workspace/businesses/{$business}/product-categories", ['name' => 'Beverages'])
             ->assertCreated()->json('data.id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/product-categories", ['name' => ' beverages '])
+            ->assertUnprocessable();
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->putJson("/api/v1/workspace/businesses/{$business}/products/{$productId}/category", ['category_id' => $category])
             ->assertOk();
 
