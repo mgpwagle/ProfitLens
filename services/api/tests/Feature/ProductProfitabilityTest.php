@@ -117,6 +117,9 @@ class ProductProfitabilityTest extends TestCase
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson("/api/v1/workspace/businesses/{$business}/product-profitability?from=2025-01-01&to=2026-12-31")
             ->assertUnprocessable();
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/product-profitability?from=2026-12-31")
+            ->assertUnprocessable();
     }
 
     private function enableFeature(string $workspace): void
