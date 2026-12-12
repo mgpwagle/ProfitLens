@@ -96,13 +96,28 @@ class ExpenseLeakDetectorTest extends TestCase
                 'action' => 'ACKNOWLEDGED', 'owner_note' => 'Checked original receipts',
             ])->assertOk()->assertJsonPath('data.workflow_status', 'ACKNOWLEDGED');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
-            ->postJson($base.'/expense-alerts/'.$alert['id'].'/actions', ['action' => 'DISMISSED'])
+            ->postJson($base.'/expense-alerts/'.$alert['id'].'/actions', ['action' => 'DISMISSED', 'owner_note' => 'Verified this is a separate utility bill'])
             ->assertOk()->assertJsonPath('data.workflow_status', 'DISMISSED');
         $expenseId = (string) DB::table('f7_expenses')->where('workspace_id', $workspace)->value('id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->putJson($base.'/expenses/'.$expenseId, ['category' => 'OFFICE_ADMINISTRATION', 'amount' => '9999.00'])
             ->assertOk()->assertJsonPath('data.category', 'OFFICE_ADMINISTRATION')
             ->assertJsonPath('data.amount', '750.00');
+    }
+
+    public function test_dismissal_requires_an_owner_reason(): void
+    {
+        [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-dismiss-reason@example.com');
+        $this->enableF7($workspace);
+        $this->createExpense($workspace, $business, $user, ['expense_date' => now()->subDays(2)->toDateString()]);
+        $this->createExpense($workspace, $business, $user, ['expense_date' => now()->subDay()->toDateString()]);
+        $dashboard = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/expense-leak-dashboard")->assertOk();
+        $alert = collect($dashboard->json('data.alerts'))->firstWhere('type', 'DUPLICATE_CANDIDATE');
+        $this->assertNotNull($alert);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/expense-alerts/{$alert['id']}/actions", ['action' => 'DISMISSED'])
+            ->assertUnprocessable();
     }
 
     public function test_duplicate_reference_from_a_different_vendor_is_not_a_false_positive(): void
