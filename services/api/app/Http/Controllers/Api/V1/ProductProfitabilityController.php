@@ -128,13 +128,17 @@ class ProductProfitabilityController extends Controller
         $businessGrossProfit = BigDecimal::zero();
         $businessEligibleQty = BigDecimal::zero();
         $businessCostedQty = BigDecimal::zero();
+        $allProductsAvailable = true;
         foreach ($totals as $row) {
             $netSales = $row['net_sales'];
             $netCogs = $row['cogs']->minus($row['returned_cogs']);
             $coverage = $row['eligible_qty']->isGreaterThan(BigDecimal::zero())
                 ? $row['costed_qty']->dividedBy($row['eligible_qty'], 6, RoundingMode::HALF_UP)
                 : BigDecimal::zero();
-            $available = $coverage->isGreaterThanOrEqualTo($threshold) && $row['returned_sales']->isLessThanOrEqualTo($netSales->plus($row['returned_sales']));
+            $available = $coverage->isGreaterThanOrEqualTo($threshold);
+            if (! $available) {
+                $allProductsAvailable = false;
+            }
             $grossProfit = $available ? $netSales->minus($netCogs)->toScale(2, RoundingMode::HALF_UP) : null;
             $margin = $available && $netSales->isGreaterThan(BigDecimal::zero())
                 ? $grossProfit->dividedBy($netSales, 6, RoundingMode::HALF_UP)->multipliedBy(BigDecimal::of('100'))->toScale(2, RoundingMode::HALF_UP)
@@ -158,17 +162,21 @@ class ProductProfitabilityController extends Controller
                 'fulfilment_count' => $row['fulfilment_count'],
             ];
         }
-        usort($rows, fn (array $a, array $b): int => ($b['gross_profit'] === null ? PHP_INT_MIN : (float) $b['gross_profit']) <=> ($a['gross_profit'] === null ? PHP_INT_MIN : (float) $a['gross_profit']));
+        usort($rows, function (array $a, array $b): int {
+            if ($a['gross_profit'] === null) return $b['gross_profit'] === null ? 0 : 1;
+            if ($b['gross_profit'] === null) return -1;
+            return BigDecimal::of($b['gross_profit'])->compareTo(BigDecimal::of($a['gross_profit']));
+        });
         $overallCoverage = $businessEligibleQty->isGreaterThan(BigDecimal::zero())
             ? $businessCostedQty->dividedBy($businessEligibleQty, 6, RoundingMode::HALF_UP)
             : BigDecimal::zero();
 
         return response()->json(['data' => [
             'period' => ['from' => $from, 'to' => $to], 'currency' => $lines->first()->currency ?? null,
-            'readiness' => $lines->isEmpty() ? 'NOT_ENOUGH_DATA' : ($overallCoverage->isGreaterThanOrEqualTo($threshold) ? 'AVAILABLE' : 'PARTIAL'),
+            'readiness' => $lines->isEmpty() ? 'NOT_ENOUGH_DATA' : ($allProductsAvailable ? 'AVAILABLE' : 'PARTIAL'),
             'cost_coverage_percent' => $overallCoverage->multipliedBy(BigDecimal::of('100'))->toScale(2, RoundingMode::HALF_UP)->__toString(),
             'net_sales' => $businessNetSales->toScale(2, RoundingMode::HALF_UP)->__toString(),
-            'gross_profit' => $overallCoverage->isGreaterThanOrEqualTo($threshold) ? $businessGrossProfit->toScale(2, RoundingMode::HALF_UP)->__toString() : null,
+            'gross_profit' => $allProductsAvailable && ! $lines->isEmpty() ? $businessGrossProfit->toScale(2, RoundingMode::HALF_UP)->__toString() : null,
             'coverage_threshold_percent' => $threshold->multipliedBy(BigDecimal::of('100'))->toScale(2, RoundingMode::HALF_UP)->__toString(),
             'products' => $rows,
         ]]);
