@@ -36,7 +36,7 @@ class ProductController extends Controller
             ->limit(500)
             ->get([
                 'products.id', 'products.sku', 'products.name', 'products.normalized_name',
-                'products.status', 'products.base_unit_id', 'units.unit_code as base_unit_code',
+                'products.status', 'products.base_unit_id', 'products.category_id', 'units.unit_code as base_unit_code',
             ]);
 
         return response()->json(['data' => $products]);
@@ -115,6 +115,65 @@ class ProductController extends Controller
             'base_unit_id' => $data['base_unit_id'],
             'status' => 'ACTIVE',
         ]], 201);
+    }
+
+    public function categories(Request $request, string $businessId, WorkspaceBusinessAccess $businessAccess)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $membership = $request->attributes->get('workspace_membership');
+        abort_unless($businessAccess->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $businessId), 404);
+        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
+
+        return response()->json(['data' => DB::table('product_categories')
+            ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+            ->orderBy('name')->get(['id', 'name'])]);
+    }
+
+    public function storeCategory(Request $request, string $businessId, WorkspaceBusinessAccess $businessAccess, AuditLogger $audit)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $userId = (string) $request->user()->id;
+        $membership = $request->attributes->get('workspace_membership');
+        abort_unless($businessAccess->allows($workspaceId, $userId, (string) $membership->role_key, $businessId), 404);
+        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
+        $data = $request->validate(['name' => ['required', 'string', 'min:1', 'max:120']]);
+        $name = trim($data['name']);
+        $normalized = mb_strtolower(preg_replace('/\\s+/u', ' ', $name) ?? $name);
+        $id = (string) Str::uuid();
+        try {
+            DB::table('product_categories')->insert([
+                'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                'name' => $name, 'normalized_name' => $normalized, 'created_by_user_id' => $userId,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        } catch (\\Illuminate\\Database\\QueryException $exception) {
+            if (str_contains(strtolower($exception->getMessage()), 'duplicate')) {
+                throw ValidationException::withMessages(['name' => 'A category with this name already exists.']);
+            }
+            throw $exception;
+        }
+        $audit->record('PRODUCT_CATEGORY_CREATED', $workspaceId, $userId, ['business_id' => $businessId, 'category_id' => $id]);
+        return response()->json(['data' => ['id' => $id, 'name' => $name]], 201);
+    }
+
+    public function assignCategory(Request $request, string $businessId, string $productId, WorkspaceBusinessAccess $businessAccess, AuditLogger $audit)
+    {
+        $workspaceId = (string) $request->attributes->get('workspace_id');
+        $userId = (string) $request->user()->id;
+        $membership = $request->attributes->get('workspace_membership');
+        abort_unless($businessAccess->allows($workspaceId, $userId, (string) $membership->role_key, $businessId), 404);
+        $data = $request->validate([
+            'category_id' => ['nullable', 'uuid', Rule::exists('product_categories', 'id')->where('workspace_id', $workspaceId)->where('business_id', $businessId)],
+        ]);
+        $product = DB::table('products')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $productId)->first();
+        abort_if($product === null, 404);
+        DB::table('products')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+            ->where('id', $productId)->update(['category_id' => $data['category_id'] ?? null, 'updated_at' => now()]);
+        $audit->record('PRODUCT_CATEGORY_ASSIGNED', $workspaceId, $userId, [
+            'business_id' => $businessId, 'product_id' => $productId, 'category_id' => $data['category_id'] ?? null,
+        ]);
+        return response()->json(['data' => ['product_id' => $productId, 'category_id' => $data['category_id'] ?? null]]);
     }
 
     public function unitConversions(Request $request, string $businessId, string $productId, WorkspaceBusinessAccess $businessAccess)
