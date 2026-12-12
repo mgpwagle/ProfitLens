@@ -2,6 +2,7 @@
 
 **Status:** IN PROGRESS — foundation and source-ledger dependency discovery  
 **Feature key:** `expense_leak_detector` (canonical key from `services/api/config/features.php`)  
+**Independence:** F7 is a separately installable/entitled product module. It must not require F1–F6 or any other paid feature to be purchased, enabled or used. It owns its expense workflow and reads only shared platform primitives plus its own canonical expense records.  
 **Target plans:** Starter = basic duplicate/category insights; Growth = advanced spend-spike and recurring-change insights.
 
 ## Safety and accounting boundaries
@@ -19,7 +20,7 @@
 
 The current repository has invoice/document intake, transaction headers/lines, payments and inventory movements. The transaction header currently supports purchase/sales transaction types and does not expose a posted expense ledger with expense-specific category/vendor/status semantics. The document approval flow explicitly creates a source-document snapshot, not an expense posting. Therefore F7 must not infer that every purchase is an expense or run analytics against unposted document snapshots.
 
-Before F7 detection can be considered live, implement/confirm the canonical posted-expense source ledger and its posting/reversal lifecycle. This is a prerequisite, not something to fake with document rows.
+Before F7 detection can be considered live, implement the canonical posted-expense source ledger and its posting/reversal lifecycle as part of F7's own scope. F7 may use shared identity, workspace/business, audit, file and entitlement infrastructure, but it must not depend on another feature's ledger, screens, entitlement or calculations. Invoice intake may be an optional input adapter; manual expense entry/import must remain available so F7 works when ingestion or other modules are not purchased.
 
 ## Category taxonomy and correction workflow (F7-T001)
 
@@ -75,10 +76,14 @@ Infer a recurring series only with at least 3 prior observations from the same n
 
 ## Implementation sequence
 
-1. Confirm/implement posted-expense ledger and lifecycle; do not repurpose purchase transactions.
+1. Implement F7-owned posted-expense records and lifecycle (manual entry and file/import entry paths); do not repurpose purchase transactions or require another paid feature.
 2. Category taxonomy, mapping and audited correction workflow.
 3. Duplicate candidate engine + owner review actions.
 4. Comparable-period vendor/category spike engine.
 5. Recurring expense change engine.
 6. API, web dashboard and evidence drill-down.
 7. Entitlement enforcement, tenant isolation and edge-case CI.
+
+## Standalone feature rule
+
+F7 must be usable with only the shared ProfitLens platform and the F7 entitlement. It must not call another paid feature's API or require another feature's tables, entitlement, dashboard or processing job. Optional integrations (such as importing reviewed invoice data) must degrade gracefully; F7 retains its own manual entry/import path. Shared platform services are permitted dependencies, not feature dependencies.
