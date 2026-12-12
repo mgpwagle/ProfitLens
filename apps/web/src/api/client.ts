@@ -503,7 +503,23 @@ export async function getExpenseDashboard(businessId: string): Promise<ExpenseDa
   );
   return result.data;
 }
-export async function correctExpense(businessId: string, expenseId: string, input: Partial<Pick<ExpenseRecord, 'vendor_name' | 'category' | 'description' | 'expense_date' | 'amount' | 'currency' | 'reference'>>): Promise<ExpenseRecord> {
+export async function importExpenseCsv(businessId: string, file: File): Promise<{ imported_count: number; expense_ids: string[] }> {
+  const form = new FormData();
+  form.append('file', file);
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (activeWorkspaceId) headers['X-Workspace-ID'] = activeWorkspaceId;
+  const response = await fetch(`${API_BASE_URL}/workspace/businesses/${encodeURIComponent(businessId)}/expenses/import`, {
+    method: 'POST', headers, body: form,
+  });
+  const body = await response.json().catch(() => null) as ApiEnvelope<{ imported_count: number; expense_ids: string[] }> | ApiErrorBody | null;
+  if (!response.ok) {
+    const errorBody = body as ApiErrorBody | null;
+    throw new ApiError(errorBody?.error?.message ?? 'CSV import failed.', response.status, errorBody?.error?.code, errorBody?.error?.details);
+  }
+  return (body as ApiEnvelope<{ imported_count: number; expense_ids: string[] }>).data;
+}
+export async function correctExpense(businessId: string, expenseId: string, input: Pick<ExpenseRecord, 'category'>): Promise<ExpenseRecord> {
   const result = await apiRequest<ApiEnvelope<ExpenseRecord>>(
     `/workspace/businesses/${encodeURIComponent(businessId)}/expenses/${encodeURIComponent(expenseId)}`,
     { method: 'PUT', body: input, workspace: true },
