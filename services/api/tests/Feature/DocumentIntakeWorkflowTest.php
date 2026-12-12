@@ -708,7 +708,7 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($returnUrl, [
                 'idempotency_key' => (string) Str::uuid(), 'return_date' => '2026-12-11',
-                'lines' => [['fulfilment_line_id' => $fulfilmentLineId, 'quantity_returned' => '0.0001']],
+                'lines' => [['fulfilment_line_id' => $fulfilmentLineId, 'quantity_returned' => '1.0001']],
             ])->assertUnprocessable();
 
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
@@ -886,7 +886,7 @@ class DocumentIntakeWorkflowTest extends TestCase
     {
         $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson('/api/v1/workspace/files', [
-                'file' => UploadedFile::fake()->createWithContent($invoiceNumber.'.pdf', '%PDF-1.4 test'),
+                'file' => UploadedFile::fake()->createWithContent($invoiceNumber.'.pdf', '%PDF-1.4 test '.$invoiceNumber),
                 'business_id' => $business,
             ])->assertCreated()->json('data.id');
         $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
