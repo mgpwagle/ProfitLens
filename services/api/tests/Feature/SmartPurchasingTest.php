@@ -111,6 +111,38 @@ class SmartPurchasingTest extends TestCase
             ->assertJsonPath('data.supplier_ready', true);
     }
 
+    public function test_f9_reversed_demand_is_excluded_and_extreme_quantities_are_rejected(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f9-reversed-demand@example.com');
+        $this->enableF9($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/purchasing";
+        $item = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base.'/items', ['name' => 'Flour', 'base_unit' => 'kg'])
+            ->assertCreated()->json('data.id');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/items/{$item}/demand", [
+                'quantity_base' => '25.000000',
+                'period_start' => now()->subDays(20)->toDateString(),
+                'period_end' => now()->subDays(1)->toDateString(),
+                'observation_status' => 'REVERSED',
+            ])->assertCreated();
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base."/items/{$item}/recommendation")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'NEEDS_SETUP')
+            ->assertJsonPath('data.inputs.covered_demand_days', 0)
+            ->assertJsonFragment(['NO_ITEM_LEVEL_DEMAND']);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/items/{$item}/demand", [
+                'quantity_base' => '1000000001',
+                'period_start' => now()->subDays(20)->toDateString(),
+                'period_end' => now()->subDays(1)->toDateString(),
+            ])->assertUnprocessable();
+    }
+
     private function enableF9(string $workspace): void
     {
         DB::table('workspace_feature_entitlements')->insert([
