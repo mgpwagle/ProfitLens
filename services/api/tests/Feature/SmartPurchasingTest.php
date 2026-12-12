@@ -67,6 +67,50 @@ class SmartPurchasingTest extends TestCase
             ])->assertNotFound();
     }
 
+    public function test_f9_recommendation_is_deterministic_and_abstains_when_inputs_are_incomplete(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f9-recommendation@example.com');
+        $this->enableF9($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/purchasing";
+        $item = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base.'/items', ['name' => 'Rice', 'sku' => 'RICE-01', 'base_unit' => 'kg'])
+            ->assertCreated()->json('data.id');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base."/items/{$item}/recommendation")
+            ->assertOk()->assertJsonPath('data.status', 'NEEDS_SETUP')
+            ->assertJsonPath('data.suggested_quantity', null);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/items/{$item}/demand", [
+                'quantity_base' => '10.000000',
+                'period_start' => now()->subDays(20)->toDateString(),
+                'period_end' => now()->subDays(1)->toDateString(),
+                'observed_at' => now()->toIso8601String(),
+                'source_reference' => 'RICE-DEMAND-1',
+            ])->assertCreated();
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/items/{$item}/stock-snapshots", [
+                'on_hand_base' => '0.000000', 'counted_at' => now()->toIso8601String(),
+            ])->assertCreated();
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base."/items/{$item}/supplier-constraints", [
+                'supplier_name' => 'Rice Supplier', 'lead_time_days' => 4,
+                'minimum_order_base' => '7.000000', 'order_multiple_base' => '2.000000',
+                'confirmed' => true,
+            ])->assertCreated();
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base."/items/{$item}/recommendation")
+            ->assertOk()->assertJsonPath('data.status', 'READY')
+            ->assertJsonPath('data.reorder_point', '2.000000')
+            ->assertJsonPath('data.target_stock', '5.500000')
+            ->assertJsonPath('data.suggested_quantity', '8.000000')
+            ->assertJsonPath('data.supplier_ready', true);
+    }
+
     private function enableF9(string $workspace): void
     {
         DB::table('workspace_feature_entitlements')->insert([
