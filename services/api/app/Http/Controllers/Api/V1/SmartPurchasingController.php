@@ -169,6 +169,64 @@ class SmartPurchasingController extends Controller
         return response()->json(['data' => $recommendations->forItem($workspaceId, $businessId, $itemId)]);
     }
 
+    public function generateRecommendation(Request $request, string $businessId, string $itemId, WorkspaceBusinessAccess $access, PurchasingRecommendationService $recommendations)
+    {
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        $result = $recommendations->forItem($workspaceId, $businessId, $itemId);
+        $id = (string) Str::uuid();
+        DB::table('f9_recommendation_snapshots')->insert([
+            'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+            'planning_item_id' => $itemId, 'formula_version' => $result['formula_version'],
+            'readiness_status' => $result['status'], 'suggested_quantity' => $result['suggested_quantity'],
+            'snapshot_payload' => json_encode($result, JSON_THROW_ON_ERROR),
+            'generated_by_user_id' => $userId, 'generated_at' => now(),
+        ]);
+        return response()->json(['data' => ['snapshot_id' => $id, 'recommendation' => $result]], 201);
+    }
+
+    public function recommendationHistory(Request $request, string $businessId, string $itemId, WorkspaceBusinessAccess $access)
+    {
+        [$workspaceId] = $this->scope($request, $businessId, $access);
+        $this->itemExists($workspaceId, $businessId, $itemId);
+        $rows = DB::table('f9_recommendation_snapshots')
+            ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+            ->where('planning_item_id', $itemId)->orderByDesc('generated_at')->limit(100)->get();
+        return response()->json(['data' => ['snapshots' => $rows, 'count' => $rows->count()]]);
+    }
+
+    public function recordDecision(Request $request, string $businessId, string $itemId, string $snapshotId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    {
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        $this->itemExists($workspaceId, $businessId, $itemId);
+        $data = $request->validate([
+            'decision_type' => ['required', 'in:APPROVE_FOR_MANUAL_ORDERING,EDIT_QUANTITY,DEFER,DISMISS,MARK_ORDERED'],
+            'decision_quantity' => ['required_if:decision_type,EDIT_QUANTITY,APPROVE_FOR_MANUAL_ORDERING,MARK_ORDERED', 'nullable', 'numeric', 'gt:0', 'max:1000000000'],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+        $snapshot = DB::table('f9_recommendation_snapshots')
+            ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+            ->where('planning_item_id', $itemId)->where('id', $snapshotId)->first();
+        abort_unless($snapshot, 404);
+        if (in_array($data['decision_type'], ['APPROVE_FOR_MANUAL_ORDERING', 'MARK_ORDERED'], true)
+            && $snapshot->readiness_status !== 'READY') {
+            return response()->json(['message' => 'Only a READY recommendation can be approved or marked ordered.'], 422);
+        }
+        $decisionId = (string) Str::uuid();
+        DB::transaction(function () use ($decisionId, $workspaceId, $businessId, $itemId, $snapshotId, $data, $userId): void {
+            DB::table('f9_owner_decisions')->insert([
+                'id' => $decisionId, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                'planning_item_id' => $itemId, 'recommendation_snapshot_id' => $snapshotId,
+                'decision_type' => $data['decision_type'], 'decision_quantity' => $data['decision_quantity'] ?? null,
+                'reason' => $data['reason'] ?? null, 'actor_user_id' => $userId, 'created_at' => now(),
+            ]);
+        });
+        $audit->record('f9.owner_decision.recorded', $workspaceId, $userId, [
+            'business_id' => $businessId, 'planning_item_id' => $itemId,
+            'snapshot_id' => $snapshotId, 'decision_id' => $decisionId, 'decision_type' => $data['decision_type'],
+        ]);
+        return response()->json(['data' => DB::table('f9_owner_decisions')->where('id', $decisionId)->first()], 201);
+    }
+
     private function itemExists(string $workspaceId, string $businessId, string $itemId): void
     {
         abort_unless(DB::table('f9_planning_items')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('id', $itemId)->where('active', true)->exists(), 404);
