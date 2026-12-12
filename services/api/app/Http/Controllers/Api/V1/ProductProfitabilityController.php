@@ -50,6 +50,10 @@ class ProductProfitabilityController extends Controller
                 'f.fulfilled_date',
             ]);
 
+        if ($lines->pluck('currency')->unique()->count() > 1) {
+            abort(422, 'A business profitability report cannot combine different currencies.');
+        }
+
         $returns = DB::table('sales_return_lines as rl')
             ->join('sales_returns as r', function ($join): void {
                 $join->on('r.id', '=', 'rl.sales_return_id')->on('r.workspace_id', '=', 'rl.workspace_id');
