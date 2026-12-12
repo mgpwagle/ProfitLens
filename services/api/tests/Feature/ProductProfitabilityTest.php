@@ -99,11 +99,11 @@ class ProductProfitabilityTest extends TestCase
             ->assertJsonPath('data.readiness', 'AVAILABLE')
             ->assertJsonPath('data.net_sales', '90.00')
             ->assertJsonPath('data.gross_profit', '80.00')
-            ->assertJsonPath('data.products.0.gross_sales', '200.00'
+            ->assertJsonPath('data.products.0.gross_sales', '200.00')
             ->assertJsonPath('data.products.0.discounts', '20.00')
             ->assertJsonPath('data.products.0.returned_sales', '90.00')
             ->assertJsonPath('data.products.0.net_sales', '90.00')
-            ->assertJsonPath('data.products.0.cogs', '10.00'))
+            ->assertJsonPath('data.products.0.cogs', '10.00')
             ->assertJsonPath('data.products.0.gross_profit', '80.00')
             ->assertJsonPath('data.products.0.category_name', 'Beverages')
             ->assertJsonPath('data.products.0.contribution_share_percent', '100.00')
