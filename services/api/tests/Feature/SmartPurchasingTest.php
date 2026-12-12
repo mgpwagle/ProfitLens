@@ -143,6 +143,43 @@ class SmartPurchasingTest extends TestCase
             ])->assertUnprocessable();
     }
 
+    public function test_f9_recommendation_snapshots_and_owner_decisions_are_persisted(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f9-history@example.com');
+        $this->enableF9($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/purchasing";
+        $headers = ['X-Workspace-ID' => $workspace];
+        $item = $this->withToken($token)->withHeaders($headers)
+            ->postJson($base.'/items', ['name' => 'Sugar', 'base_unit' => 'kg'])
+            ->assertCreated()->json('data.id');
+
+        $this->withToken($token)->withHeaders($headers)->postJson($base."/items/{$item}/demand", [
+            'quantity_base' => '14.000000', 'period_start' => now()->subDays(14)->toDateString(),
+            'period_end' => now()->subDays(1)->toDateString(), 'observed_at' => now()->toIso8601String(),
+        ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)->postJson($base."/items/{$item}/stock-snapshots", [
+            'on_hand_base' => '0.000000', 'counted_at' => now()->toIso8601String(),
+        ])->assertCreated();
+        $this->withToken($token)->withHeaders($headers)->postJson($base."/items/{$item}/supplier-constraints", [
+            'supplier_name' => 'Sugar Supplier', 'lead_time_days' => 3, 'confirmed' => true,
+        ])->assertCreated();
+
+        $snapshotId = $this->withToken($token)->withHeaders($headers)
+            ->postJson($base."/items/{$item}/recommendation-snapshots")
+            ->assertCreated()->assertJsonPath('data.recommendation.status', 'READY')
+            ->json('data.snapshot_id');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->postJson($base."/items/{$item}/recommendation-snapshots/{$snapshotId}/decisions", [
+                'decision_type' => 'APPROVE_FOR_MANUAL_ORDERING',
+                'decision_quantity' => '10.000000', 'reason' => 'Owner reviewed stock position.',
+            ])->assertCreated()->assertJsonPath('data.decision_type', 'APPROVE_FOR_MANUAL_ORDERING');
+
+        $this->withToken($token)->withHeaders($headers)
+            ->getJson($base."/items/{$item}/recommendation-history")
+            ->assertOk()->assertJsonPath('data.count', 1);
+    }
+
     private function enableF9(string $workspace): void
     {
         DB::table('workspace_feature_entitlements')->insert([
