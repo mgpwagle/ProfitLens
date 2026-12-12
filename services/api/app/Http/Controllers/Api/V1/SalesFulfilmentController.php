@@ -194,7 +194,7 @@ class SalesFulfilmentController extends Controller
                 foreach ($stockMovements as $movement) {
                     $onHandForCost = $onHandForCost->plus(BigDecimal::of((string) $movement->quantity_delta));
                     if ($movement->extended_cost === null || $movement->cost_status !== 'VERIFIED') {
-                        if (BigDecimal::of((string) $movement->quantity_delta)->isGreaterThan(BigDecimal::zero())) {
+                        if (! BigDecimal::of((string) $movement->quantity_delta)->isZero()) {
                             $costComplete = false;
                         }
                     } else {
