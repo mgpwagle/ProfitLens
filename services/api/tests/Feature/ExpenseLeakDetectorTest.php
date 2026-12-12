@@ -1,0 +1,161 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class ExpenseLeakDetectorTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_feature_is_independently_entitled_and_lists_manual_expenses(): void
+    {
+        [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-independent@example.com');
+        $base = "/api/v1/workspace/businesses/{$business}";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/expense-leak-dashboard')->assertForbidden()->assertJsonPath('error.code', 'FEATURE_LOCKED');
+
+        $this->enableF7($workspace);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base.'/expenses', $this->expensePayload())->assertCreated()
+            ->assertJsonPath('data.category', 'UTILITIES');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/expenses')->assertOk()
+            ->assertJsonPath('data.count', 1)->assertJsonPath('data.total', '750.00');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/expense-leak-dashboard')->assertOk()
+            ->assertJsonPath('data.summary.expense_count', 1);
+    }
+
+    public function test_duplicate_candidate_can_be_acknowledged_and_expense_corrected(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f7-duplicate@example.com');
+        $this->enableF7($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}";
+        $this->createExpense($workspace, $business, $this->ownerId($workspace), ['expense_date' => now()->subDays(2)->toDateString()]);
+        $this->createExpense($workspace, $business, $this->ownerId($workspace), ['expense_date' => now()->subDay()->toDateString()]);
+        $dashboard = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/expense-leak-dashboard')->assertOk();
+        $alert = collect($dashboard->json('data.alerts'))->firstWhere('type', 'DUPLICATE_CANDIDATE');
+        $this->assertNotNull($alert);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base.'/expense-alerts/'.$alert['id'].'/actions', [
+                'action' => 'ACKNOWLEDGED', 'owner_note' => 'Checked original receipts',
+            ])->assertOk()->assertJsonPath('data.workflow_status', 'ACKNOWLEDGED');
+        $expenseId = (string) DB::table('f7_expenses')->where('workspace_id', $workspace)->value('id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->putJson($base.'/expenses/'.$expenseId, ['category' => 'OFFICE_ADMINISTRATION'])
+            ->assertOk()->assertJsonPath('data.category', 'OFFICE_ADMINISTRATION');
+    }
+
+    public function test_spend_spike_requires_sufficient_same_currency_history(): void
+    {
+        [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-spike@example.com');
+        $this->enableF7($workspace);
+        for ($i = 1; $i <= 3; $i++) {
+            $this->createExpense($workspace, $business, $user, [
+                'expense_date' => now()->subDays(35 + $i)->toDateString(), 'amount' => '200.00',
+            ]);
+            $this->createExpense($workspace, $business, $user, [
+                'expense_date' => now()->subDays(1 + $i)->toDateString(), 'amount' => '500.00',
+            ]);
+        }
+        $response = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/expense-leak-dashboard")->assertOk();
+        $this->assertNotEmpty(collect($response->json('data.alerts'))->where('type', 'SPEND_SPIKE')->all());
+    }
+
+    public function test_recurring_change_is_detected_from_four_comparable_charges(): void
+    {
+        [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-recurring@example.com');
+        $this->enableF7($workspace);
+        foreach ([28 => '100.00', 21 => '100.00', 14 => '100.00', 7 => '160.00'] as $days => $amount) {
+            $this->createExpense($workspace, $business, $user, ['expense_date' => now()->subDays($days)->toDateString(), 'amount' => $amount]);
+        }
+        $response = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/expense-leak-dashboard")->assertOk();
+        $this->assertNotEmpty(collect($response->json('data.alerts'))->where('type', 'RECURRING_CHANGE')->all());
+    }
+
+    public function test_business_scope_isolation_and_dismiss_action_validation(): void
+    {
+        [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-scope@example.com');
+        $this->enableF7($workspace);
+        $otherBusiness = (string) Str::uuid();
+        DB::table('businesses')->insert([
+            'id' => $otherBusiness, 'workspace_id' => $workspace, 'business_code' => 'OTHER',
+            'legal_name' => 'Other Business', 'timezone_name' => 'Asia/Kolkata',
+            'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+        $this->createExpense($workspace, $business, $user);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$otherBusiness}/expenses")
+            ->assertOk()->assertJsonPath('data.count', 0);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/expense-alerts/not-a-real-alert/actions", ['action' => 'DISMISSED'])
+            ->assertNotFound();
+    }
+
+    private function expensePayload(array $overrides = []): array
+    {
+        return array_merge([
+            'vendor_name' => 'City Power', 'category' => 'UTILITIES',
+            'description' => 'Monthly electricity', 'expense_date' => now()->subDays(5)->toDateString(),
+            'amount' => '750.00', 'currency' => 'INR', 'reference' => 'ELEC-001',
+        ], $overrides);
+    }
+
+    private function createExpense(string $workspace, string $business, string $user, array $overrides = []): string
+    {
+        $id = (string) Str::uuid();
+        $payload = $this->expensePayload($overrides);
+        DB::table('f7_expenses')->insert([
+            'id' => $id, 'workspace_id' => $workspace, 'business_id' => $business,
+            'vendor_name' => $payload['vendor_name'], 'vendor_normalized' => mb_strtolower($payload['vendor_name']),
+            'category' => $payload['category'], 'description' => $payload['description'],
+            'expense_date' => $payload['expense_date'], 'amount' => $payload['amount'],
+            'currency' => $payload['currency'], 'reference' => $payload['reference'],
+            'status' => 'POSTED', 'source_type' => 'MANUAL', 'created_by_user_id' => $user,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        return $id;
+    }
+
+    private function enableF7(string $workspace): void
+    {
+        DB::table('workspace_feature_entitlements')->insert([
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspace,
+            'feature_key' => 'expense_leak_detector', 'enabled' => true,
+            'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    private function ownerId(string $workspace): string
+    {
+        return (string) DB::table('workspace_memberships')->where('workspace_id', $workspace)->value('user_id');
+    }
+
+    private function ownerAndBusiness(string $email): array
+    {
+        $user = $this->postJson('/api/v1/auth/register', [
+            'email' => $email, 'display_name' => 'F7 Owner', 'password' => 'a-very-long-secret-password',
+        ])->assertCreated()->json('data.user.id');
+        $token = $this->postJson('/api/v1/auth/login', [
+            'email' => $email, 'password' => 'a-very-long-secret-password',
+        ])->assertOk()->json('data.token');
+        $workspace = $this->withToken($token)->postJson('/api/v1/workspaces', [
+            'name' => 'F7 Workspace', 'base_currency' => 'INR',
+        ])->assertCreated()->json('data.workspace_id');
+        $business = (string) Str::uuid();
+        DB::table('businesses')->insert([
+            'id' => $business, 'workspace_id' => $workspace, 'business_code' => 'MAIN',
+            'legal_name' => 'F7 Business', 'timezone_name' => 'Asia/Kolkata',
+            'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+        return [$token, $workspace, $business, (string) $user];
+    }
+}
