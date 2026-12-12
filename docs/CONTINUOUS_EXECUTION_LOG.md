@@ -1,3 +1,12 @@
+### 2026-12-12 — F6 Product Profitability Analysis implementation complete (OWNER ACCEPTANCE PENDING)
+
+- Implemented immutable base-unit cost snapshots on purchase receipts, historical weighted-average COGS on sales fulfilment, exact original-COGS return reversals (including final partial-return rounding residual), and cost-preserving compensating inventory movements.
+- Added tenant/business-scoped product categories and assignment endpoints, plus the entitlement-protected profitability API and web dashboard. The report includes gross sales, discounts, returns, net sales, COGS, gross profit, margin, contribution share, monthly trends, category grouping, cost coverage, readiness, calculation timestamp and fulfilment/transaction source references.
+- Correctness fixes: fulfilment COGS uses inventory movements available on the fulfilment date; returns are attributed to the original fulfilment cohort even when posted after the report period; reversed records are excluded; mixed currencies and out-of-range periods are rejected; incomplete cost evidence suppresses profit.
+- Added a golden integration scenario for receipt → fulfilment → late return and verified net sales 100.00, COGS 10.00 and gross profit 90.00, with category and monthly trend reconciliation. Added duplicate-category and period-boundary tests.
+- API CI run #499 (`48925577624`, commit `d93423e8`) passed PHPStan, syntax/Pint, all 87 feature tests, MySQL migration smoke, MySQL transactional integration, API container build, Docker Compose readiness and encrypted backup/isolated restore. Web/Android run #165 (`48924367508`, commit `43911862`) passed web contract tests/build, Flutter analysis/widget tests, Android debug APK and Docker-emulator smoke.
+- F6-T001 through F6-T007 are marked DONE. Remaining gate is owner-local acceptance with real business records and browser/device feedback; no production-readiness or capacity claim is made.
+
 
 ### 2026-12-10 — CSV/XLSX parser validation evidence (IN PROGRESS)
 - XLSX parser was hardened to normalize ZIP entry separators and use bounded, non-network XML parsing while preserving worksheet cell references and inline-string handling. An attempted stricter namespace child traversal exposed empty cell references in the XLSX fixture; it was reverted to the verified SimpleXML element access path.
