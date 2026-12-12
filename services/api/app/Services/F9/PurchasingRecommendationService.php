@@ -42,8 +42,13 @@ class PurchasingRecommendationService
             $lastDemandAt = $observation->observed_at;
         }
         if ($coveredDays === 0) $reasons[] = 'NO_ITEM_LEVEL_DEMAND';
+        if ($lastDemandAt && Carbon::parse($lastDemandAt)->diffInDays(now()) > 7) $reasons[] = 'STALE_DEMAND_OBSERVATION';
         if ($coveredDays < 14) $reasons[] = 'INSUFFICIENT_DEMAND_COVERAGE';
 
+        $stockLocations = DB::table('f9_stock_snapshots')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('planning_item_id', $itemId)
+            ->select('location_reference')->distinct()->count('location_reference');
+        if ($stockLocations > 1) $reasons[] = 'MULTIPLE_LOCATIONS_REQUIRE_SEPARATE_PLANS';
         $stock = DB::table('f9_stock_snapshots')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('planning_item_id', $itemId)
             ->orderByDesc('counted_at')->first();
@@ -72,7 +77,7 @@ class PurchasingRecommendationService
         $inboundRows = DB::table('f9_inbound_supplies')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('planning_item_id', $itemId)
             ->whereIn('supply_status', ['CONFIRMED', 'IN_TRANSIT'])
-            ->whereNotNull('expected_at')->whereDate('expected_at', '<=', $today->copy()->addDays($leadTime ?? 0))
+            ->whereNotNull('expected_at')->whereDate('expected_at', '>=', $today)->whereDate('expected_at', '<=', $today->copy()->addDays($leadTime ?? 0))
             ->get();
         foreach ($inboundRows as $row) $inboundMicros += $this->toMicros((string) $row->quantity_base);
 
