@@ -81,7 +81,8 @@ class ExpenseLeakDetectorController extends Controller
         $previousEnd = now()->subDays(31)->toDateString();
         $expenses = DB::table('f7_expenses')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('status', 'POSTED')
-            ->whereBetween('expense_date', [$previousStart, $end])->orderBy('expense_date')->get();
+            ->where('expense_date', '>=', now()->subDays(395)->toDateString())->where('expense_date', '<=', $end)
+            ->orderBy('expense_date')->get();
         $alerts = $this->buildAlerts($workspaceId, $businessId, $expenses, $start, $end, $previousStart, $previousEnd);
         $actions = DB::table('f7_expense_alert_actions')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->get()->keyBy('alert_key');
@@ -174,9 +175,10 @@ class ExpenseLeakDetectorController extends Controller
     {
         $alerts = [];
         $posted = $expenses->values();
-        foreach ($posted as $index => $expense) {
+        $duplicateWindow = $posted->filter(fn ($e) => $e->expense_date >= now()->subDays(60)->toDateString())->values();
+        foreach ($duplicateWindow as $index => $expense) {
             for ($j = $index + 1; $j < $posted->count(); $j++) {
-                $candidate = $posted[$j];
+                $candidate = $duplicateWindow[$j];
                 if ($expense->currency !== $candidate->currency || $expense->amount !== $candidate->amount) continue;
                 $sameReference = filled($expense->reference) && filled($candidate->reference)
                     && $this->normalize($expense->reference) === $this->normalize($candidate->reference);
@@ -213,6 +215,15 @@ class ExpenseLeakDetectorController extends Controller
             $currentTotal = (float) $this->sumMoney($current->pluck('amount')->all());
             $previousTotal = (float) $this->sumMoney($previous->pluck('amount')->all());
             if ($previousTotal <= 0) continue;
+            // Suppress a spike when the same completed 30-day window last year
+            // shows a comparable seasonal spend level for this vendor/category.
+            $seasonalStart = now()->subDays(395)->toDateString();
+            $seasonalEnd = now()->subDays(366)->toDateString();
+            $seasonal = $items->filter(fn ($e) => $e->expense_date >= $seasonalStart && $e->expense_date <= $seasonalEnd);
+            if ($seasonal->count() >= 3) {
+                $seasonalTotal = (float) $this->sumMoney($seasonal->pluck('amount')->all());
+                if ($seasonalTotal > 0 && abs($currentTotal - $seasonalTotal) / $seasonalTotal <= 0.20) continue;
+            }
             $delta = $currentTotal - $previousTotal;
             $percent = ($delta / $previousTotal) * 100;
             if ($percent < 25 || $delta < 500) continue;
@@ -229,7 +240,7 @@ class ExpenseLeakDetectorController extends Controller
         }
 
         foreach ($groups as $groupKey => $group) {
-            $items = collect($group['items'])->sortBy('expense_date')->values();
+            $items = collect($group['items'])->filter(fn ($e) => $e->expense_date >= now()->subDays(60)->toDateString())->sortBy('expense_date')->values();
             if ($items->count() < 4) continue;
             $dates = $items->pluck('expense_date')->map(fn ($d) => now()->parse($d));
             $gaps = [];
@@ -261,7 +272,7 @@ class ExpenseLeakDetectorController extends Controller
     private function findAlert(string $workspaceId, string $businessId, string $alertKey): ?array
     {
         $expenses = DB::table('f7_expenses')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
-            ->where('status', 'POSTED')->where('expense_date', '>=', now()->subDays(60)->toDateString())
+            ->where('status', 'POSTED')->where('expense_date', '>=', now()->subDays(395)->toDateString())
             ->orderBy('expense_date')->get();
         $alerts = $this->buildAlerts($workspaceId, $businessId, $expenses,
             now()->subDays(30)->toDateString(), now()->subDay()->toDateString(),
