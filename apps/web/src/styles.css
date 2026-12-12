@@ -164,3 +164,13 @@ footer { padding: 24px 0; color: #71849a; font-size: 11px; border-top: 1px solid
 .profitability-summary span { font-size:.78rem; opacity:.72; }
 .profitability-summary strong { font-size:1.15rem; }
 @media (max-width: 640px) { .profitability-filters { display:grid; grid-template-columns:1fr 1fr; } .profitability-filters button { grid-column:1 / -1; width:100%; } }
+
+
+.profitability-panel h3 { margin: 1.1rem 0 .55rem; color: var(--text-strong, #dce8f1); font-size: .95rem; }
+.profitability-category-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; margin:1rem 0 .4rem; }
+.profitability-panel table select { display:block; max-width: 180px; margin-top:.45rem; padding:.35rem .5rem; border:1px solid var(--line, rgba(120,130,150,.25)); border-radius:7px; background:rgba(5,14,24,.72); color:inherit; font:inherit; font-size:.75rem; }
+.profitability-panel details { margin-top:.45rem; color:var(--muted, #9aabba); font-size:.72rem; }
+.profitability-panel details summary { cursor:pointer; }
+.profitability-panel details ul { max-width:300px; padding-left:1rem; overflow-wrap:anywhere; }
+.profitability-panel td { vertical-align:top; }
+@media (max-width: 640px) { .profitability-category-tools { align-items:stretch; flex-direction:column; } .profitability-panel table select { max-width:100%; } }
