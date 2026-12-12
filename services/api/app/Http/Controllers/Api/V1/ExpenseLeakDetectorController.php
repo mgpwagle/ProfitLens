@@ -109,6 +109,10 @@ class ExpenseLeakDetectorController extends Controller
                 abort(422, "CSV row {$line} has a different number of columns than the header.");
             }
             $row = array_combine($headers, $values);
+            if (! is_array($row)) {
+                fclose($handle);
+                abort(422, "CSV row {$line} could not be parsed.");
+            }
             $validated = Validator::make($row, [
                 'vendor_name' => ['nullable', 'string', 'max:200'],
                 'category' => ['required', 'string', 'in:'.implode(',', self::CATEGORIES)],
