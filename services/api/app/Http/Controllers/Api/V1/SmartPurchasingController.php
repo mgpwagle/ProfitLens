@@ -52,7 +52,8 @@ class SmartPurchasingController extends Controller
         [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
         $this->itemExists($workspaceId, $businessId, $itemId);
         $data = $request->validate([
-            'quantity_base' => ['required', 'numeric', 'gt:0'],
+            'quantity_base' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
+            'observation_status' => ['sometimes', 'in:ACTIVE,CANCELLED,REVERSED'],
             'period_start' => ['required', 'date_format:Y-m-d'],
             'period_end' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_start'],
             'source_type' => ['sometimes', 'in:MANUAL,CSV,EXTERNAL'],
@@ -63,7 +64,8 @@ class SmartPurchasingController extends Controller
         try {
             DB::table('f9_demand_observations')->insert([
                 'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId, 'planning_item_id' => $itemId,
-                'quantity_base' => $data['quantity_base'], 'period_start' => $data['period_start'], 'period_end' => $data['period_end'],
+                'quantity_base' => $data['quantity_base'], 'observation_status' => $data['observation_status'] ?? 'ACTIVE',
+                'period_start' => $data['period_start'], 'period_end' => $data['period_end'],
                 'source_type' => $data['source_type'] ?? 'MANUAL', 'source_reference' => $data['source_reference'] ?? null,
                 'observed_at' => $data['observed_at'] ?? now(), 'created_by_user_id' => $userId, 'created_at' => now(),
             ]);
@@ -81,9 +83,9 @@ class SmartPurchasingController extends Controller
         $this->itemExists($workspaceId, $businessId, $itemId);
         $data = $request->validate([
             'location_reference' => ['sometimes', 'string', 'max:120'],
-            'on_hand_base' => ['required', 'numeric', 'min:0'],
-            'reserved_base' => ['sometimes', 'numeric', 'min:0'],
-            'blocked_base' => ['sometimes', 'numeric', 'min:0'],
+            'on_hand_base' => ['required', 'numeric', 'min:0', 'max:1000000000'],
+            'reserved_base' => ['sometimes', 'numeric', 'min:0', 'max:1000000000'],
+            'blocked_base' => ['sometimes', 'numeric', 'min:0', 'max:1000000000'],
             'counted_at' => ['required', 'date'],
             'source_type' => ['sometimes', 'in:MANUAL,CSV,EXTERNAL'],
             'source_reference' => ['nullable', 'string', 'max:160'],
@@ -110,7 +112,7 @@ class SmartPurchasingController extends Controller
         $data = $request->validate([
             'supplier_name' => ['nullable', 'string', 'max:180'],
             'supplier_reference' => ['nullable', 'string', 'max:160'],
-            'quantity_base' => ['required', 'numeric', 'gt:0'],
+            'quantity_base' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
             'supply_status' => ['required', 'in:ORDERED,CONFIRMED,IN_TRANSIT,RECEIVED,CANCELLED'],
             'expected_at' => ['nullable', 'date_format:Y-m-d'],
             'source_type' => ['sometimes', 'in:MANUAL,CSV,EXTERNAL'],
@@ -138,8 +140,8 @@ class SmartPurchasingController extends Controller
         $data = $request->validate([
             'supplier_name' => ['required', 'string', 'max:180'],
             'lead_time_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
-            'minimum_order_base' => ['nullable', 'numeric', 'gt:0'],
-            'order_multiple_base' => ['nullable', 'numeric', 'gt:0'],
+            'minimum_order_base' => ['nullable', 'numeric', 'gt:0', 'max:1000000000'],
+            'order_multiple_base' => ['nullable', 'numeric', 'gt:0', 'max:1000000000'],
             'confirmed' => ['sometimes', 'boolean'],
             'valid_until' => ['nullable', 'date_format:Y-m-d'],
             'source_type' => ['sometimes', 'in:MANUAL,CSV,EXTERNAL'],
