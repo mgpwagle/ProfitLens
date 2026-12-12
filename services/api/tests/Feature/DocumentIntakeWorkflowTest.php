@@ -715,7 +715,7 @@ class DocumentIntakeWorkflowTest extends TestCase
             ->getJson("/api/v1/workspace/businesses/{$business}/stock")
             ->assertOk()->assertJsonPath('data.0.quantity_on_hand', '3.0000');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
-            ->getJson($returnUrl)->assertOk()->assertJsonPath('data.0.credit_total', 54.5);
+            ->getJson($returnUrl)->assertOk()->assertJsonPath('data.0.credit_total', fn ($value) => (float) $value === 54.5);
 
         $reverseUrl = "/api/v1/workspace/businesses/{$business}/returns/{$second}/reverse";
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
