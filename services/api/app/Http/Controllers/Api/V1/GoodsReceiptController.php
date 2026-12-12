@@ -209,7 +209,7 @@ class GoodsReceiptController extends Controller
                     'goods_receipt_line_id' => $receiptLineId,
                     'movement_type' => 'PURCHASE_RECEIPT',
                     'quantity_delta' => $baseQuantity->__toString(),
-                    'unit_cost_base' => $unitCostBase->__toScale(6, RoundingMode::HALF_UP)->__toString(),
+                    'unit_cost_base' => $unitCostBase->toScale(6, RoundingMode::HALF_UP)->__toString(),
                     'extended_cost' => $extendedCost->__toString(),
                     'cost_status' => 'VERIFIED',
                     'movement_date' => $data['received_date'],
