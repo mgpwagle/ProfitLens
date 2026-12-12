@@ -45,6 +45,9 @@ class ExpenseLeakDetectorTest extends TestCase
             ->postJson($base.'/expense-alerts/'.$alert['id'].'/actions', [
                 'action' => 'ACKNOWLEDGED', 'owner_note' => 'Checked original receipts',
             ])->assertOk()->assertJsonPath('data.workflow_status', 'ACKNOWLEDGED');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base.'/expense-alerts/'.$alert['id'].'/actions', ['action' => 'DISMISSED'])
+            ->assertOk()->assertJsonPath('data.workflow_status', 'DISMISSED');
         $expenseId = (string) DB::table('f7_expenses')->where('workspace_id', $workspace)->value('id');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->putJson($base.'/expenses/'.$expenseId, ['category' => 'OFFICE_ADMINISTRATION'])
@@ -97,6 +100,41 @@ class ExpenseLeakDetectorTest extends TestCase
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson("/api/v1/workspace/businesses/{$business}/expense-alerts/not-a-real-alert/actions", ['action' => 'DISMISSED'])
             ->assertNotFound();
+    }
+
+
+    public function test_comparable_annual_seasonality_suppresses_a_false_spend_spike(): void
+    {
+        [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-seasonality@example.com');
+        $this->enableF7($workspace);
+        for ($i = 1; $i <= 3; $i++) {
+            $this->createExpense($workspace, $business, $user, [
+                'expense_date' => now()->subDays(35 + $i)->toDateString(), 'amount' => '200.00',
+            ]);
+            $this->createExpense($workspace, $business, $user, [
+                'expense_date' => now()->subDays(1 + $i)->toDateString(), 'amount' => '500.00',
+            ]);
+            $this->createExpense($workspace, $business, $user, [
+                'expense_date' => now()->subDays(366 + $i)->toDateString(), 'amount' => '500.00',
+            ]);
+        }
+        $response = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/expense-leak-dashboard")->assertOk();
+        $this->assertEmpty(collect($response->json('data.alerts'))->where('type', 'SPEND_SPIKE')->all());
+    }
+
+    public function test_expenses_cannot_be_read_across_workspace_tenants(): void
+    {
+        [$token, $workspace, $business, $user] = $this->ownerAndBusiness('f7-cross-tenant@example.com');
+        $this->enableF7($workspace);
+        $other = $this->withToken($token)->postJson('/api/v1/workspaces', [
+            'name' => 'Separate Tenant', 'base_currency' => 'INR',
+        ])->assertCreated()->json('data.workspace_id');
+        $this->enableF7($other);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/expenses", $this->expensePayload())->assertCreated();
+        $this->withToken($token)->withHeader('X-Workspace-ID', $other)
+            ->getJson("/api/v1/workspace/businesses/{$business}/expenses")->assertNotFound();
     }
 
     private function expensePayload(array $overrides = []): array
