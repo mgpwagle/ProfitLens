@@ -193,3 +193,14 @@ footer { padding: 24px 0; color: #71849a; font-size: 11px; border-top: 1px solid
 .expense-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-top:.8rem; }
 .expense-actions input { flex:1 1 180px; }
 @media (max-width:640px) { .expense-entry-form { grid-template-columns:1fr 1fr; } .expense-entry-form button { grid-column:1/-1; width:100%; } .expense-actions { align-items:stretch; } .expense-actions button { flex:1 1 42%; } }
+
+
+/* F8 customer complaint analysis */
+.complaint-panel { gap: 14px; }
+.complaint-entry { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.complaint-panel textarea { width:100%; min-height:105px; resize:vertical; border:1px solid rgba(171,193,214,.17); border-radius:9px; padding:10px; color:#eaf1f8; background:rgba(5,13,24,.55); font:inherit; font-size:11px; }
+.complaint-panel .party-form label { gap:6px; }
+.complaint-panel .party-form input,.complaint-panel .party-form select,.complaint-panel .csv-preview input { min-height:38px; border:1px solid rgba(171,193,214,.17); border-radius:8px; padding:0 10px; color:#eaf1f8; background:rgba(5,13,24,.55); font:inherit; font-size:11px; }
+.complaint-panel .party-form select option { background:#132238; }
+.complaint-panel .csv-table-wrap select { max-width:190px; min-height:30px; border:1px solid rgba(171,193,214,.17); border-radius:7px; padding:3px 6px; color:#eaf1f8; background:#132238; font:inherit; font-size:10px; }
+@media(max-width:520px){.complaint-entry{grid-template-columns:1fr;}}
