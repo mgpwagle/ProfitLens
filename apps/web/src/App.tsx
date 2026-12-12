@@ -30,7 +30,8 @@ import {
 import type { Business, BusinessParty, CsvPreview, Product, SupplierPriceHistory, Unit, UserProfile, Workspace, WorkspaceFile } from './api/client';
 import DocumentReviewPanel from './components/DocumentReviewPanel';
 import ProductProfitabilityPanel from './components/ProductProfitabilityPanel';
-import ExpenseLeakDetectorPanel from './components/ExpenseLeakDetectorPanel';\nimport ComplaintAnalysisPanel from './components/ComplaintAnalysisPanel';
+import ExpenseLeakDetectorPanel from './components/ExpenseLeakDetectorPanel';
+import ComplaintAnalysisPanel from './components/ComplaintAnalysisPanel';
 
 type HealthResponse = { status: string; service?: string };
 type Phase = 'account' | 'workspace' | 'business' | 'documents';
@@ -570,7 +571,8 @@ export default function App() {
               </section>}
               {business && <DocumentReviewPanel businessId={business.id} files={files} />}
               {business && <ProductProfitabilityPanel businessId={business.id} />}
-              {business && <ExpenseLeakDetectorPanel businessId={business.id} currency={workspace?.base_currency ?? 'INR'} />}\n              {business && <ComplaintAnalysisPanel businessId={business.id} />}
+              {business && <ExpenseLeakDetectorPanel businessId={business.id} currency={workspace?.base_currency ?? 'INR'} />}
+              {business && <ComplaintAnalysisPanel businessId={business.id} />}
               <div className="notice info">Human review, correction and approval are available. OCR and spreadsheet extraction are not configured yet. Approval saves a reviewed source-document record; it does not post inventory or accounting ledger movements.</div>
               <button className="button-quiet" type="button" onClick={() => setPhase('business')}>Add another business</button>
             </div>
