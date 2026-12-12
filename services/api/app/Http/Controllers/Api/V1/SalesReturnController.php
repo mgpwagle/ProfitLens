@@ -148,6 +148,11 @@ class SalesReturnController extends Controller
 
             foreach ($prepared as $line) {
                 $lineId = (string) Str::uuid();
+                $returnCost = ($line['fulfilled']->cost_status ?? 'UNAVAILABLE') === 'VERIFIED'
+                    ? BigDecimal::of((string) $line['fulfilled']->cogs_total)
+                        ->multipliedBy($line['base_quantity'])
+                        ->dividedBy(BigDecimal::of((string) $line['fulfilled']->quantity_base), 2, RoundingMode::HALF_UP)
+                    : null;
                 DB::table('sales_return_lines')->insert([
                     'id' => $lineId, 'workspace_id' => $workspaceId, 'sales_return_id' => $returnId,
                     'source_fulfilment_line_id' => $line['fulfilled']->id,
@@ -157,19 +162,10 @@ class SalesReturnController extends Controller
                     'credit_subtotal' => $line['credit_subtotal']->toScale(2, RoundingMode::HALF_UP)->__toString(),
                     'credit_tax_amount' => $line['credit_tax']->toScale(2, RoundingMode::HALF_UP)->__toString(),
                     'credit_total' => $line['credit_total']->toScale(2, RoundingMode::HALF_UP)->__toString(),
-                    'cogs_reversed' => ($line['fulfilled']->cost_status ?? 'UNAVAILABLE') === 'VERIFIED'
-                        ? BigDecimal::of((string) $line['fulfilled']->cogs_total)
-                            ->multipliedBy($line['base_quantity'])
-                            ->dividedBy(BigDecimal::of((string) $line['fulfilled']->quantity_base), 2, RoundingMode::HALF_UP)
-                            ->__toString()
-                        : null,
-                    'cost_status' => ($line['fulfilled']->cost_status ?? 'UNAVAILABLE') === 'VERIFIED' ? 'VERIFIED' : 'UNAVAILABLE',
+                    'cogs_reversed' => $returnCost?->__toString(),
+                    'cost_status' => $returnCost === null ? 'UNAVAILABLE' : 'VERIFIED',
                     'created_at' => now(),
                 ]);
-                $returnCost = ($line['fulfilled']->cost_status ?? 'UNAVAILABLE') === 'VERIFIED'
-                    ? BigDecimal::of((string) $line['fulfilled']->unit_cost_base)
-                        ->multipliedBy($line['base_quantity'])->toScale(2, RoundingMode::HALF_UP)
-                    : null;
                 DB::table('inventory_movements')->insert([
                     'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId, 'business_id' => $businessId,
                     'product_id' => $line['product_id'], 'goods_receipt_line_id' => null,
