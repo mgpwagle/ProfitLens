@@ -423,6 +423,8 @@ export async function getWorkspaceFilePreview(fileId: string): Promise<Blob> {
 
 export type ProductProfitabilityRow = {
   product_id: string; product_name: string; sku: string | null; currency: string;
+  category_id: string | null; category_name: string; contribution_share_percent: string | null;
+  sources: Array<{ fulfilment_id: string; transaction_id: string; transaction_line_id: string; fulfilled_date: string }>;
   gross_sales: string; discounts: string; returned_sales: string; net_sales: string;
   cogs: string | null; gross_profit: string | null; gross_margin_percent: string | null;
   cost_coverage_percent: string; data_status: 'AVAILABLE' | 'PARTIAL' | 'NOT_ENOUGH_DATA'; fulfilment_count: number;
@@ -432,7 +434,29 @@ export type ProductProfitabilityReport = {
   readiness: 'AVAILABLE' | 'PARTIAL' | 'NOT_ENOUGH_DATA'; cost_coverage_percent: string;
   net_sales: string; gross_profit: string | null; coverage_threshold_percent: string;
   products: ProductProfitabilityRow[];
+  categories: Array<{ category_id: string | null; category_name: string; net_sales: string; cogs: string | null; gross_profit: string | null; product_count: number }>;
 };
+export type ProductCategory = { id: string; name: string };
+export async function getProductCategories(businessId: string): Promise<ProductCategory[]> {
+  const result = await apiRequest<ApiEnvelope<ProductCategory[]>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/product-categories`, { workspace: true },
+  );
+  return result.data;
+}
+export async function createProductCategory(businessId: string, name: string): Promise<ProductCategory> {
+  const result = await apiRequest<ApiEnvelope<ProductCategory>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/product-categories`,
+    { method: 'POST', body: { name }, workspace: true },
+  );
+  return result.data;
+}
+export async function assignProductCategory(businessId: string, productId: string, categoryId: string | null): Promise<void> {
+  await apiRequest<ApiEnvelope<{ product_id: string; category_id: string | null }>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/products/${encodeURIComponent(productId)}/category`,
+    { method: 'PUT', body: { category_id: categoryId }, workspace: true },
+  );
+}
+
 export async function getProductProfitability(businessId: string, from: string, to: string): Promise<ProductProfitabilityReport> {
   const query = new URLSearchParams({ from, to });
   const result = await apiRequest<ApiEnvelope<ProductProfitabilityReport>>(
