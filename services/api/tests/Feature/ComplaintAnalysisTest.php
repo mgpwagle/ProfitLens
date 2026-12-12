@@ -62,7 +62,7 @@ class ComplaintAnalysisTest extends TestCase
             ->post($url,['file'=>UploadedFile::fake()->createWithContent('complaints.csv',$csv)])
             ->assertCreated()->assertJsonPath('data.imported_count',1);
         $this->withToken($token)->withHeader('X-Workspace-ID',$workspace)
-            ->post($url,['file'=>UploadedFile::fake()->createWithContent('complaints.csv',$csv)])->assertServerError();
+            ->post($url,['file'=>UploadedFile::fake()->createWithContent('complaints.csv',$csv)])->assertStatus(409);
         $this->withToken($token)->withHeader('X-Workspace-ID',$workspace)
             ->getJson("/api/v1/workspace/businesses/{$business}/complaints")->assertOk()->assertJsonPath('data.count',1);
     }
