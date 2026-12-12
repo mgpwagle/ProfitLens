@@ -22,7 +22,7 @@ class PurchasingRecommendationService
         $cutoff = $today->copy()->subDays($lookbackDays - 1);
         $observations = DB::table('f9_demand_observations')
             ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
-            ->where('planning_item_id', $itemId)->whereDate('period_start', '>=', $cutoff)
+            ->where('planning_item_id', $itemId)->where('observation_status', 'ACTIVE')->whereDate('period_start', '>=', $cutoff)
             ->whereDate('period_end', '<=', $today)->orderBy('period_start')->get();
 
         $reasons = [];
@@ -45,7 +45,11 @@ class PurchasingRecommendationService
             $lastDemandAt = $observation->observed_at;
         }
         if ($coveredDays === 0) $reasons[] = 'NO_ITEM_LEVEL_DEMAND';
-        if ($lastDemandAt && Carbon::parse($lastDemandAt, $timezone)->lt($today->copy()->subDays(7))) $reasons[] = 'STALE_DEMAND_OBSERVATION';
+        if ($lastDemandAt) {
+            $demandObservedAt = Carbon::parse($lastDemandAt, $timezone);
+            if ($demandObservedAt->gt($today->copy()->endOfDay())) $reasons[] = 'FUTURE_DEMAND_OBSERVATION';
+            elseif ($demandObservedAt->lt($today->copy()->subDays(7))) $reasons[] = 'STALE_DEMAND_OBSERVATION';
+        }
         if ($coveredDays < 14) $reasons[] = 'INSUFFICIENT_DEMAND_COVERAGE';
 
         $stockLocations = DB::table('f9_stock_snapshots')->where('workspace_id', $workspaceId)
@@ -59,8 +63,10 @@ class PurchasingRecommendationService
             $reasons[] = 'MISSING_STOCK_COUNT';
             $netStock = null;
         } else {
-            $stockAge = Carbon::parse($stock->counted_at)->diffInDays(now());
-            if ($stockAge > 7) $reasons[] = 'STALE_STOCK_COUNT';
+            $countedAt = Carbon::parse($stock->counted_at, $timezone);
+            $stockAge = $countedAt->diffInDays($today, false);
+            if ($stockAge < 0) $reasons[] = 'FUTURE_STOCK_COUNT';
+            elseif ($stockAge > 7) $reasons[] = 'STALE_STOCK_COUNT';
             $netStock = $this->toMicros((string) $stock->on_hand_base)
                 - $this->toMicros((string) $stock->reserved_base)
                 - $this->toMicros((string) $stock->blocked_base);
