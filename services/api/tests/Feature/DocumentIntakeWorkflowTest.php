@@ -425,6 +425,12 @@ class DocumentIntakeWorkflowTest extends TestCase
             ->postJson($url, $firstPayload)->assertCreated()
             ->assertJsonPath('data.status', 'POSTED')
             ->assertJsonPath('data.idempotent_replay', false)->json('data.id');
+        $firstReceiptLineId = DB::table('goods_receipt_lines')->where('workspace_id', $workspace)
+            ->where('receipt_id', $firstReceiptId)->value('id');
+        $this->assertDatabaseHas('inventory_movements', [
+            'workspace_id' => $workspace, 'goods_receipt_line_id' => $firstReceiptLineId,
+            'unit_cost_base' => '50.000000', 'extended_cost' => '75.00', 'cost_status' => 'VERIFIED',
+        ]);
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($url, $firstPayload)->assertOk()
             ->assertJsonPath('data.idempotent_replay', true);
@@ -462,6 +468,11 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($reverseUrl, ['reason' => 'Supplier returned incorrect goods'])
             ->assertOk()->assertJsonPath('data.already_reversed', true);
+        $this->assertDatabaseHas('inventory_movements', [
+            'workspace_id' => $workspace, 'reversal_of_movement_id' => DB::table('inventory_movements')
+                ->where('workspace_id', $workspace)->where('goods_receipt_line_id', $firstReceiptLineId)->value('id'),
+            'extended_cost' => '-75.00', 'cost_status' => 'VERIFIED',
+        ]);
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson("/api/v1/workspace/businesses/{$business}/stock")
             ->assertOk()->assertJsonPath('data.0.quantity_on_hand', '0.5000');
