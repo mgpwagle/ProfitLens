@@ -435,6 +435,7 @@ export type ProductProfitabilityReport = {
   net_sales: string; gross_profit: string | null; coverage_threshold_percent: string;
   products: ProductProfitabilityRow[];
   categories: Array<{ category_id: string | null; category_name: string; net_sales: string; cogs: string | null; gross_profit: string | null; product_count: number }>;
+  trends: Array<{ period: string; net_sales: string; cogs: string | null; gross_profit: string | null; cost_coverage_percent: string }>;
 };
 export type ProductCategory = { id: string; name: string };
 export async function getProductCategories(businessId: string): Promise<ProductCategory[]> {
