@@ -431,11 +431,11 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| F9-T001 | Define reorder inputs and business-configurable parameters | P0 | LED-T009, PROD-T001 | Lead time, review period, safety stock and MOQ rules specified | BACKLOG |
-| F9-T002 | Implement item-level demand/velocity calculation | P0 | LED-T007, LED-T009 | Aggregate Z reports are not used for item-level velocity | BACKLOG |
-| F9-T003 | Implement available stock and inbound quantity calculation | P0 | LED-T005, LED-T009 | Reserved/ordered/in-transit semantics documented and tested | BACKLOG |
+| F9-T001 | Define standalone planning inputs, configurable parameters, formulas and readiness rules | P0 | PROD-T001 | F9-owned manual/CSV data contract, units, lead time, review period, safety stock, MOQ, freshness and abstention rules documented in `docs/F9_SMART_PURCHASING_ASSISTANT.md` | IN PROGRESS |
+| F9-T002 | Implement F9-owned item-level demand/velocity observations and calculation | P0 | F9-T001 | Manual/CSV itemised demand works without sales ledger; aggregate Z reports never become item-level velocity | BACKLOG |
+| F9-T003 | Implement F9-owned stock snapshots and inbound supply calculation | P0 | F9-T001 | On-hand/reserved/blocked and ordered/confirmed/in-transit/received states are distinct and testable without inventory/purchase ledgers | BACKLOG |
 | F9-T004 | Implement reorder point and suggested quantity rules | P1 | F9-T001–T003 | Formula is deterministic and assumptions visible | BACKLOG |
-| F9-T005 | Incorporate supplier lead time, MOQ and confirmed pack constraints | P1 | LED-T002, LED-T003, F2 | Suggestions respect confirmed order constraints | BACKLOG |
+| F9-T005 | Incorporate confirmed supplier lead time, MOQ and pack constraints | P1 | F9-T001, F9-T004 | Manual/CSV constraints work standalone; F2 is an optional adapter only; unknown constraints never default to zero | BACKLOG |
 | F9-T006 | Build purchase recommendation list with evidence and confidence | P1 | F9-T004, F9-T005 | Each suggestion shows calculation and data freshness | BACKLOG |
 | F9-T007 | Implement approve/edit/defer/dismiss owner workflow | P1 | F9-T006 | No purchase order or external order is sent automatically | BACKLOG |
 | F9-T008 | Test stockouts, sparse sales, stale stock count, seasonality and missing lead time | P0 | F9-T001–T007 | Assistant abstains or qualifies recommendation when inputs are weak | BACKLOG |
