@@ -78,6 +78,13 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::get('/workspace/businesses/{businessId}/documents', [DocumentIntakeController::class, 'index'])->middleware('workspace.permission:records.read');
         Route::get('/workspace/businesses/{businessId}/transactions', [DocumentIntakeController::class, 'transactions'])->middleware('workspace.permission:records.read');
         Route::get('/workspace/businesses/{businessId}/product-profitability', [ProductProfitabilityController::class, 'index'])->middleware(['workspace.permission:records.read', 'feature:product_profitability_analysis']);
+        Route::get('/workspace/businesses/{businessId}/purchasing/items', [SmartPurchasingController::class, 'index'])->middleware(['workspace.permission:records.read', 'feature:smart_purchasing_assistant']);
+        Route::post('/workspace/businesses/{businessId}/purchasing/items', [SmartPurchasingController::class, 'storeItem'])->middleware(['workspace.permission:records.create', 'feature:smart_purchasing_assistant']);
+        Route::post('/workspace/businesses/{businessId}/purchasing/items/{itemId}/demand', [SmartPurchasingController::class, 'storeDemand'])->middleware(['workspace.permission:records.create', 'feature:smart_purchasing_assistant']);
+        Route::post('/workspace/businesses/{businessId}/purchasing/items/{itemId}/stock-snapshots', [SmartPurchasingController::class, 'storeStock'])->middleware(['workspace.permission:records.create', 'feature:smart_purchasing_assistant']);
+        Route::post('/workspace/businesses/{businessId}/purchasing/items/{itemId}/inbound-supplies', [SmartPurchasingController::class, 'storeInbound'])->middleware(['workspace.permission:records.create', 'feature:smart_purchasing_assistant']);
+        Route::post('/workspace/businesses/{businessId}/purchasing/items/{itemId}/supplier-constraints', [SmartPurchasingController::class, 'storeSupplierConstraint'])->middleware(['workspace.permission:records.create', 'feature:smart_purchasing_assistant']);
+
         Route::get('/workspace/businesses/{businessId}/complaints', [ComplaintAnalysisController::class, 'index'])->middleware(['workspace.permission:records.read', 'feature:customer_complaint_analysis']);
         Route::post('/workspace/businesses/{businessId}/complaints', [ComplaintAnalysisController::class, 'store'])->middleware(['workspace.permission:records.create', 'feature:customer_complaint_analysis']);
         Route::post('/workspace/businesses/{businessId}/complaints/import', [ComplaintAnalysisController::class, 'importCsv'])->middleware(['workspace.permission:records.create', 'feature:customer_complaint_analysis']);
