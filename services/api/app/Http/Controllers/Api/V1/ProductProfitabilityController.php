@@ -41,13 +41,18 @@ class ProductProfitabilityController extends Controller
             ->join('products as p', function ($join): void {
                 $join->on('p.id', '=', 'fl.product_id')->on('p.workspace_id', '=', 'fl.workspace_id');
             })
+            ->leftJoin('product_categories as pc', function ($join): void {
+                $join->on('pc.id', '=', 'p.category_id')->on('pc.workspace_id', '=', 'p.workspace_id')
+                    ->on('pc.business_id', '=', 'p.business_id');
+            })
             ->where('fl.workspace_id', $workspaceId)->where('f.business_id', $businessId)
             ->where('f.status', 'POSTED')->whereBetween('f.fulfilled_date', [$from, $to])
             ->orderBy('f.fulfilled_date')->get([
                 'fl.id as fulfilment_line_id', 'fl.product_id', 'fl.quantity_fulfilled', 'fl.quantity_base',
                 'fl.cogs_total', 'fl.cost_status', 't.currency', 't.subtotal', 't.discount_total',
                 'tl.quantity as ordered_quantity', 'tl.line_total', 'p.name as product_name', 'p.sku',
-                'f.fulfilled_date',
+                'f.fulfilled_date', 'f.id as fulfilment_id', 'f.sales_transaction_id',
+                'fl.source_transaction_line_id', 'p.category_id', 'pc.name as category_name',
             ]);
 
         if ($lines->pluck('currency')->unique()->count() > 1) {
@@ -80,7 +85,8 @@ class ProductProfitabilityController extends Controller
             $key = (string) $line->product_id;
             $totals[$key] ??= [
                 'product_id' => $key, 'product_name' => $line->product_name, 'sku' => $line->sku,
-                'currency' => $line->currency, 'gross_sales' => BigDecimal::zero(), 'discounts' => BigDecimal::zero(),
+                'currency' => $line->currency, 'category_id' => $line->category_id, 'category_name' => $line->category_name ?? 'Uncategorized',
+                'sources' => [], 'gross_sales' => BigDecimal::zero(), 'discounts' => BigDecimal::zero(),
                 'returned_sales' => BigDecimal::zero(), 'net_sales' => BigDecimal::zero(),
                 'cogs' => BigDecimal::zero(), 'returned_cogs' => BigDecimal::zero(),
                 'eligible_qty' => BigDecimal::zero(), 'costed_qty' => BigDecimal::zero(),
@@ -108,6 +114,12 @@ class ProductProfitabilityController extends Controller
             $totals[$key]['net_sales'] = $totals[$key]['net_sales']->plus($salesValue);
             $totals[$key]['eligible_qty'] = $totals[$key]['eligible_qty']->plus(BigDecimal::of((string) $line->quantity_base));
             $totals[$key]['fulfilment_count']++;
+            $totals[$key]['sources'][] = [
+                'fulfilment_id' => (string) $line->fulfilment_id,
+                'transaction_id' => (string) $line->sales_transaction_id,
+                'transaction_line_id' => (string) $line->source_transaction_line_id,
+                'fulfilled_date' => (string) $line->fulfilled_date,
+            ];
             if ($line->cost_status === 'VERIFIED' && $line->cogs_total !== null) {
                 $totals[$key]['cogs'] = $totals[$key]['cogs']->plus(BigDecimal::of((string) $line->cogs_total));
                 $totals[$key]['costed_qty'] = $totals[$key]['costed_qty']->plus(BigDecimal::of((string) $line->quantity_base));
@@ -152,6 +164,7 @@ class ProductProfitabilityController extends Controller
             }
             $rows[] = [
                 'product_id' => $row['product_id'], 'product_name' => $row['product_name'], 'sku' => $row['sku'],
+                'category_id' => $row['category_id'], 'category_name' => $row['category_name'], 'sources' => $row['sources'],
                 'currency' => $row['currency'], 'gross_sales' => $row['gross_sales']->toScale(2, RoundingMode::HALF_UP)->__toString(),
                 'discounts' => $row['discounts']->toScale(2, RoundingMode::HALF_UP)->__toString(),
                 'returned_sales' => $row['returned_sales']->toScale(2, RoundingMode::HALF_UP)->__toString(),
@@ -168,9 +181,47 @@ class ProductProfitabilityController extends Controller
             if ($b['gross_profit'] === null) return -1;
             return BigDecimal::of($b['gross_profit'])->compareTo(BigDecimal::of($a['gross_profit']));
         });
+        $categories = [];
+        foreach ($rows as $row) {
+            $categoryKey = $row['category_id'] ?? '__uncategorized';
+            $categories[$categoryKey] ??= [
+                'category_id' => $row['category_id'], 'category_name' => $row['category_name'],
+                'net_sales' => BigDecimal::zero(), 'cogs' => BigDecimal::zero(),
+                'gross_profit' => BigDecimal::zero(), 'profit_complete' => true, 'product_count' => 0,
+            ];
+            $categories[$categoryKey]['net_sales'] = $categories[$categoryKey]['net_sales']->plus(BigDecimal::of($row['net_sales']));
+            $categories[$categoryKey]['product_count']++;
+            if ($row['gross_profit'] === null || $row['cogs'] === null) {
+                $categories[$categoryKey]['profit_complete'] = false;
+            } else {
+                $categories[$categoryKey]['gross_profit'] = $categories[$categoryKey]['gross_profit']->plus(BigDecimal::of($row['gross_profit']));
+                $categories[$categoryKey]['cogs'] = $categories[$categoryKey]['cogs']->plus(BigDecimal::of($row['cogs']));
+            }
+        }
+        $categoryRows = array_map(static function (array $category): array {
+            $profit = $category['profit_complete'] ? $category['gross_profit']->toScale(2, RoundingMode::HALF_UP)->__toString() : null;
+            return [
+                'category_id' => $category['category_id'], 'category_name' => $category['category_name'],
+                'net_sales' => $category['net_sales']->toScale(2, RoundingMode::HALF_UP)->__toString(),
+                'cogs' => $category['profit_complete'] ? $category['cogs']->toScale(2, RoundingMode::HALF_UP)->__toString() : null,
+                'gross_profit' => $profit, 'product_count' => $category['product_count'],
+            ];
+        }, array_values($categories));
+        usort($categoryRows, static function (array $a, array $b): int {
+            if ($a['gross_profit'] === null) return $b['gross_profit'] === null ? 0 : 1;
+            if ($b['gross_profit'] === null) return -1;
+            return BigDecimal::of($b['gross_profit'])->compareTo(BigDecimal::of($a['gross_profit']));
+        });
         $overallCoverage = $businessEligibleQty->isGreaterThan(BigDecimal::zero())
             ? $businessCostedQty->dividedBy($businessEligibleQty, 6, RoundingMode::HALF_UP)
             : BigDecimal::zero();
+        foreach ($rows as &$row) {
+            $row['contribution_share_percent'] = $row['gross_profit'] !== null && $businessGrossProfit->isGreaterThan(BigDecimal::zero())
+                ? BigDecimal::of($row['gross_profit'])->dividedBy($businessGrossProfit, 6, RoundingMode::HALF_UP)
+                    ->multipliedBy(BigDecimal::of('100'))->toScale(2, RoundingMode::HALF_UP)->__toString()
+                : null;
+        }
+        unset($row);
 
         return response()->json(['data' => [
             'period' => ['from' => $from, 'to' => $to], 'currency' => $lines->first()->currency ?? null,
@@ -179,7 +230,7 @@ class ProductProfitabilityController extends Controller
             'net_sales' => $businessNetSales->toScale(2, RoundingMode::HALF_UP)->__toString(),
             'gross_profit' => $allProductsAvailable && ! $lines->isEmpty() ? $businessGrossProfit->toScale(2, RoundingMode::HALF_UP)->__toString() : null,
             'coverage_threshold_percent' => $threshold->multipliedBy(BigDecimal::of('100'))->toScale(2, RoundingMode::HALF_UP)->__toString(),
-            'products' => $rows,
+            'products' => $rows, 'categories' => $categoryRows,
         ]]);
     }
 }
