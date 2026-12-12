@@ -177,7 +177,7 @@ class ExpenseLeakDetectorController extends Controller
         $posted = $expenses->values();
         $duplicateWindow = $posted->filter(fn ($e) => $e->expense_date >= now()->subDays(60)->toDateString())->values();
         foreach ($duplicateWindow as $index => $expense) {
-            for ($j = $index + 1; $j < $posted->count(); $j++) {
+            for ($j = $index + 1; $j < $duplicateWindow->count(); $j++) {
                 $candidate = $duplicateWindow[$j];
                 if ($expense->currency !== $candidate->currency || $expense->amount !== $candidate->amount) continue;
                 $sameReference = filled($expense->reference) && filled($candidate->reference)
