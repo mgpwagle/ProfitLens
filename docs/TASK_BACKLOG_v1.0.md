@@ -391,18 +391,18 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 **Feature key:** `expense_leak_detector`  
 **Minimum proposed plan:** Starter basic; Growth advanced  
-**Dependencies:** Canonical posted-expense ledger with vendor, category, date, amount, currency, status and reversal lifecycle (not yet present as a distinct ledger in the current repository).  
+**Dependencies:** F7-owned expense ledger with manual entry, vendor/category/date/amount/currency, owner correction, posted-state filtering and auditable alert actions. F7 does not depend on F1–F6; CSV and optional source adapters can be added without changing this standalone contract.  
 **Planned phase:** P6
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| F7-T001 | Define expense categories and owner correction workflow | P1 | Expense source ledger | Category mapping can be reviewed and corrected | IN PROGRESS |
-| F7-T002 | Implement possible duplicate expense detection | P0 | F7-T001 | Candidate duplicates require owner review; no auto-deletion | BACKLOG |
-| F7-T003 | Implement vendor/category spend-spike rules | P1 | F7-T001 | Comparable periods and minimum data volume enforced | BACKLOG |
-| F7-T004 | Implement recurring expense change detection | P2 | F7-T001 | Frequency/amount change shown with evidence | BACKLOG |
-| F7-T005 | Build expense insights dashboard and evidence drill-down | P1 | F7-T001–T004 | Owner can inspect source records and acknowledge alerts | BACKLOG |
-| F7-T006 | Implement independent F7 entitlement behaviour and optional bundle mapping | P1 | F7-T001 | API and UI enforce F7 access server-side; other feature entitlements are irrelevant | BACKLOG |
-| F7-T007 | Test standalone operation, false duplicate, seasonal spend, category correction and missing history | P0 | F7-T001–T006 | F7 works with all other paid features disabled; flags are advisory and never assert fraud | BACKLOG |
+| F7-T001 | Implement F7-owned expense ledger, categories and owner correction workflow | P1 | Shared platform identity/business scope only | Manual expense entry, categories, filters and audited corrections work standalone | DONE — independent manual ledger, 14 categories, server-scoped correction API and audit event |
+| F7-T002 | Implement possible duplicate expense detection | P0 | F7-T001 | Candidate duplicates require owner review; no auto-deletion | DONE — exact amount/currency plus matching reference or normalized vendor within 3 days; candidate-only evidence, no auto-delete |
+| F7-T003 | Implement vendor/category spend-spike rules | P1 | F7-T001 | Comparable periods and minimum data volume enforced | DONE — completed 30-day windows, minimum 3 observations per window, 25% and 500 currency-unit thresholds, comparable annual seasonality suppression |
+| F7-T004 | Implement recurring expense change detection | P2 | F7-T001 | Frequency/amount change shown with evidence | DONE — four comparable observations, 6–35 day median cadence, prior-three median baseline, materiality thresholds and source IDs |
+| F7-T005 | Build expense insights dashboard and evidence drill-down | P1 | F7-T001–T004 | Owner can inspect source records and acknowledge alerts | DONE — responsive web dashboard, summary cards, evidence details, source expense IDs and review actions |
+| F7-T006 | Implement independent F7 entitlement behaviour and optional bundle mapping | P1 | F7-T001 | API and UI enforce F7 access server-side; other feature entitlements are irrelevant | DONE — server middleware protects every F7 endpoint; UI checks F7 entitlement; no F1–F6 entitlement required |
+| F7-T007 | Test standalone operation, false duplicate, seasonal spend, category correction and missing history | P0 | F7-T001–T006 | F7 works with all other paid features disabled; flags are advisory and never assert fraud | DONE — SQLite feature suite and MySQL integration suite cover entitlement, duplicate candidates, seasonal suppression, spend spikes, recurring changes, correction, alert actions and cross-workspace isolation |
 
 ## 22. F8 — Customer Complaint Analysis
 
