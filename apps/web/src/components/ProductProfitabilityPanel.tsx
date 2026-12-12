@@ -131,7 +131,7 @@ export default function ProductProfitabilityPanel({ businessId }: { businessId: 
       <h3>Product performance</h3>
       {report.products.length === 0 ? <p className="form-footnote">No posted sales fulfilments were found for this period.</p> :
         <div className="csv-table-wrap"><table>
-          <thead><tr><th>Product / category</th><th>Net sales</th><th>COGS</th><th>Gross profit</th><th>Margin</th><th>Contribution</th><th>Cost coverage</th><th>Status</th></tr></thead>
+          <thead><tr><th>Product / category</th><th>Gross sales</th><th>Discounts</th><th>Returns</th><th>Net sales</th><th>COGS</th><th>Gross profit</th><th>Margin</th><th>Contribution</th><th>Cost coverage</th><th>Status</th></tr></thead>
           <tbody>{report.products.map((row) => <tr key={row.product_id}>
             <td><strong>{row.product_name}</strong><br /><small>{row.sku ?? 'No SKU'}</small>
               <select aria-label={`Category for ${row.product_name}`} value={row.category_id ?? ''} onChange={(event) => void changeCategory(row.product_id, event.target.value)}>
@@ -144,6 +144,7 @@ export default function ProductProfitabilityPanel({ businessId }: { businessId: 
                 </li>)}</ul>
               </details>
             </td>
+            <td>{money(row.gross_sales)}</td><td>{money(row.discounts)}</td><td>{money(row.returned_sales)}</td>
             <td>{money(row.net_sales)}</td><td>{money(row.cogs)}</td><td>{money(row.gross_profit)}</td>
             <td>{row.gross_margin_percent === null ? '—' : `${row.gross_margin_percent}%`}</td>
             <td>{row.contribution_share_percent === null ? '—' : `${row.contribution_share_percent}%`}</td>
