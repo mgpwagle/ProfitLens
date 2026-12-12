@@ -261,7 +261,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 | LED-T008 | Implement sales returns | P1 | LED-T007 | Return movement and cost treatment are reproducible | BACKLOG |
 | LED-T009 | Implement inventory movement ledger | P0 | LED-T005–T008 | Opening, purchase, sale, return, damage and adjustment movements traceable | BACKLOG |
 | LED-T010 | Implement stock count and controlled adjustments | P1 | LED-T009 | Count variance requires reason and audit event | BACKLOG |
-| LED-T011 | Implement weighted-average cost snapshots | P0 | LED-T009, ARCH-T057 | COGS reproducible from posted movement history | BACKLOG |
+| LED-T011 | Implement weighted-average cost snapshots | P0 | LED-T009, ARCH-T057 | COGS reproducible from posted movement history | IN PROGRESS — receipt/fulfilment/return cost snapshots implemented; MySQL ledger/reversal QA pending |
 | LED-T012 | Implement expense records, categories and budgets | P1 | ING-T008 | Expense records and corrections auditable | BACKLOG |
 | LED-T013 | Implement daily Z-report aggregate reconciliation | P0 | LED-T007 | Z totals reconcile; never create item-level stock movements | BACKLOG |
 | LED-T014 | Implement explicit receipts, payments and bank/cashbook imports | P0 | ARCH-T021 | Invoice does not create a cash transaction | BACKLOG |
@@ -370,13 +370,13 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| F6-T001 | Define gross sales, net sales, COGS, gross profit and margin formulas | P0 | ARCH-T056–T058 | Formula specification covers discounts, taxes and returns | IN PROGRESS — draft in docs/F6_PRODUCT_PROFITABILITY_SPEC.md; tax policy and cost policy remain open |
-| F6-T002 | Define minimum cost-coverage threshold and display labels | P0 | ARCH-T059 | Known/estimated/unavailable COGS clearly distinguished | BACKLOG |
-| F6-T003 | Implement product/category profitability calculations | P0 | LED-T007, LED-T008, LED-T011 | Totals reconcile to posted sales and cost snapshots | BACKLOG |
-| F6-T004 | Implement period trends and contribution ranking | P1 | F6-T003 | Filters and rankings use consistent periods/denominators | BACKLOG |
-| F6-T005 | Build profitability dashboard and source drill-down | P1 | F6-T003, F6-T004 | Product, category and transaction evidence accessible | BACKLOG |
-| F6-T006 | Implement cost coverage and missing-data warnings | P0 | F6-T002, F6-T005 | Inadequate cost coverage suppresses misleading profit output | BACKLOG |
-| F6-T007 | Test returns, discounts, tax policy, zero/negative margin and cost changes | P0 | F6-T001–T006 | Gross profit is never mislabeled as net profit | BACKLOG |
+| F6-T001 | Define gross sales, net sales, COGS, gross profit and margin formulas | P0 | ARCH-T056–T058 | Formula specification covers discounts, taxes and returns | IN PROGRESS — formulas drafted; tax policy edge-case QA remains |
+| F6-T002 | Define minimum cost-coverage threshold and display labels | P0 | ARCH-T059 | Known/estimated/unavailable COGS clearly distinguished | IN PROGRESS — 95% verified-quantity threshold and abstention states implemented; owner/QA validation pending |
+| F6-T003 | Implement product/category profitability calculations | P0 | LED-T007, LED-T008, LED-T011 | Totals reconcile to posted sales and cost snapshots | IN PROGRESS — product-level API implemented; category grouping and full-ledger reconciliation tests pending |
+| F6-T004 | Implement period trends and contribution ranking | P1 | F6-T003 | Filters and rankings use consistent periods/denominators | IN PROGRESS — date filters and gross-profit ranking implemented; trend series pending |
+| F6-T005 | Build profitability dashboard and source drill-down | P1 | F6-T003, F6-T004 | Product, category and transaction evidence accessible | IN PROGRESS — initial web dashboard implemented; source drill-down/category views pending |
+| F6-T006 | Implement cost coverage and missing-data warnings | P0 | F6-T002, F6-T005 | Inadequate cost coverage suppresses misleading profit output | IN PROGRESS — per-product 95% coverage gate and warnings implemented; test matrix pending |
+| F6-T007 | Test returns, discounts, tax policy, zero/negative margin and cost changes | P0 | F6-T001–T006 | Gross profit is never mislabeled as net profit | IN PROGRESS — entitlement/readiness tests added; full calculation and MySQL integration matrix pending |
 
 ## 21. F7 — Expense Leak Detector
 
