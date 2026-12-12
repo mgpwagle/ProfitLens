@@ -37,6 +37,7 @@ class PurchasingRecommendationService
                 $reasons[] = 'OVERLAPPING_DEMAND_PERIODS';
                 break;
             }
+            if ($previousEnd && $start->gt($previousEnd->copy()->addDay())) $reasons[] = 'GAPS_IN_DEMAND_COVERAGE';
             $days = $start->diffInDays($end) + 1;
             $coveredDays += $days;
             $demandMicros += $this->toMicros((string) $observation->quantity_base);
@@ -51,7 +52,7 @@ class PurchasingRecommendationService
             ->where('business_id', $businessId)->where('planning_item_id', $itemId)
             ->select('location_reference')->distinct()->count('location_reference');
         if ($stockLocations > 1) $reasons[] = 'MULTIPLE_LOCATIONS_REQUIRE_SEPARATE_PLANS';
-        $stock = DB::table('f9_stock_snapshots')->where('workspace_id', $workspaceId)
+        $stock = $stockLocations > 1 ? null : DB::table('f9_stock_snapshots')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('planning_item_id', $itemId)
             ->orderByDesc('counted_at')->first();
         if (!$stock) {
