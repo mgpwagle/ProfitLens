@@ -446,7 +446,7 @@ Before starting more feature work, reconcile this register against the live repo
 
 - [x] **A01 — Fix the failing PHP migration syntax.** Correct malformed namespace imports in `services/api/database/migrations/2026_12_12_000041_add_f9_source_idempotency.php`. Verify PHP lint on the file and all API PHP files.  
   **Accept when:** full PHP syntax validation passes on the committed code.
-- [ ] **A02 — Resolve duplicate migration timestamps.** Give the two migrations currently sharing the `2026_12_12_000041_` prefix unique, ordered timestamps. Preserve migration dependencies and do not change F9 product scope.  
+- [~] **A02 — Resolve duplicate migration timestamps (SKIPPED BY OWNER; NOT COMPLETE).** Give the two migrations currently sharing the `2026_12_12_000041_` prefix unique, ordered timestamps. Preserve migration dependencies and do not change F9 product scope.  
   **Accept when:** fresh MySQL 8 migration, rollback where supported, and re-apply pass.
 - [ ] **A03 — Add and commit Composer dependency lock.** Generate `services/api/composer.lock` from the declared manifest; change CI from `composer update` fallback to deterministic `composer install`.  
   **Accept when:** clean install succeeds from the committed lock file.
@@ -595,7 +595,7 @@ For every feature below, verify its own API, database migrations, calculations, 
 
 ### Current starting point
 
-A01 is verified complete on commit `c19d5ba558306464da57f209e87cf006a58d50f1`: the G3 API Foundation workflow run `49092285849` completed PHP static analysis and the full configured PHP syntax-check step successfully. Proceed to A02 as the next task; do not jump ahead or mark tasks complete based on historical runs.
+A01 is verified complete on commit `c19d5ba558306464da57f209e87cf006a58d50f1`. A02 was explicitly skipped by the owner on 2026-12-13; its migration filename fix is committed, but its MySQL fresh/rollback/reapply acceptance remains unverified. Do not treat A02 as complete. Owner authorized proceeding to A03. Resume A02 later before declaring the database baseline complete.
 
 **Execution log template (append one entry per completed task):**
 
