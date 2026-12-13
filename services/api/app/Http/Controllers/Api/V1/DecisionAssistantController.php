@@ -183,6 +183,12 @@ class DecisionAssistantController extends Controller
             $used = (int) DB::table('f10_usage_events')->where('workspace_id', $workspaceId)
                 ->where('feature_key', 'ai_business_decision_assistant')->where('created_at', '>=', now()->startOfMonth())->sum('units');
             abort_if($used >= $quota, 429, 'The monthly F10 question quota has been reached.');
+            DB::table('f10_usage_events')->insert([
+                'id' => (string) \Illuminate\Support\Str::uuid(), 'workspace_id' => $workspaceId,
+                'business_id' => $businessId, 'user_id' => $userId,
+                'feature_key' => 'ai_business_decision_assistant', 'event_type' => 'QUESTION',
+                'units' => 1, 'created_at' => now(),
+            ]);
             return ['tier' => $tier, 'quota' => $quota, 'used' => $used + 1];
         });
 
@@ -219,7 +225,7 @@ class DecisionAssistantController extends Controller
             ]);
             foreach (($answer['suggested_actions'] ?? []) as $suggestion) {
                 DB::table('f10_action_proposals')->insert([
-                    'id' => (string) \\Illuminate\\Support\\Str::uuid(), 'workspace_id' => $workspaceId,
+                    'id' => (string) \Illuminate\\Support\\Str::uuid(), 'workspace_id' => $workspaceId,
                     'business_id' => $businessId, 'conversation_id' => $conversationId,
                     'message_id' => $assistantMessageId, 'user_id' => $userId,
                     'action_key' => $suggestion['action_key'], 'description' => $suggestion['description'],
@@ -248,7 +254,7 @@ class DecisionAssistantController extends Controller
             if ($rows->isEmpty()) return $this->abstain('There are no posted expense records in the selected period.', $from, $to);
             if ($rows->count() > 1) return $this->abstain('Expenses use multiple currencies. I will not combine different currencies into one total.', $from, $to);
             $row = $rows->first();
-            $amount = (string) \\Brick\\Math\\BigDecimal::of((string) $row->total_amount)->toScale(2, \\Brick\\Math\\RoundingMode::HALF_UP);
+            $amount = (string) \Brick\\Math\\BigDecimal::of((string) $row->total_amount)->toScale(2, \Brick\\Math\\RoundingMode::HALF_UP);
             $reference = 'f7_expenses:'.$businessId.':'.$from.':'.$to;
             return [
                 'status' => 'ANSWERED', 'confidence' => 0.99,
