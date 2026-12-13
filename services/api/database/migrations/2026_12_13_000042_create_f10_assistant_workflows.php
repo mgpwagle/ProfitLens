@@ -23,6 +23,7 @@ return new class extends Migration
             $table->dateTime('created_at', 6);
             $table->dateTime('updated_at', 6);
             $table->index(['workspace_id', 'business_id', 'user_id', 'updated_at'], 'ix_f10_conversation_owner');
+            $table->unique(['workspace_id', 'business_id', 'id'], 'uq_f10_conversation_scope_id');
             $table->foreign(['workspace_id', 'business_id'], 'fk_f10_conversation_business')
                 ->references(['workspace_id', 'id'])->on('businesses');
             $table->foreign('user_id', 'fk_f10_conversation_user')->references('id')->on('users');
@@ -41,6 +42,7 @@ return new class extends Migration
             $table->json('answer_payload')->nullable();
             $table->dateTime('created_at', 6);
             $table->index(['workspace_id', 'business_id', 'conversation_id', 'created_at'], 'ix_f10_messages_conversation');
+            $table->unique(['workspace_id', 'business_id', 'id'], 'uq_f10_message_scope_id');
             $table->foreign(['workspace_id', 'business_id', 'conversation_id'], 'fk_f10_message_conversation')
                 ->references(['workspace_id', 'business_id', 'id'])->on('f10_conversations');
             $table->foreign('user_id', 'fk_f10_message_user')->references('id')->on('users');
