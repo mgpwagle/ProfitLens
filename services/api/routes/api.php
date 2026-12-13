@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\ProductProfitabilityController;
 use App\Http\Controllers\Api\V1\ExpenseLeakDetectorController;
 use App\Http\Controllers\Api\V1\ComplaintAnalysisController;
 use App\Http\Controllers\Api\V1\SmartPurchasingController;
+use App\Http\Controllers\Api\V1\DecisionAssistantController;
 use App\Http\Controllers\Api\V1\WorkspaceScopeController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
@@ -79,6 +80,7 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::get('/workspace/businesses/{businessId}/documents', [DocumentIntakeController::class, 'index'])->middleware('workspace.permission:records.read');
         Route::get('/workspace/businesses/{businessId}/transactions', [DocumentIntakeController::class, 'transactions'])->middleware('workspace.permission:records.read');
         Route::get('/workspace/businesses/{businessId}/product-profitability', [ProductProfitabilityController::class, 'index'])->middleware(['workspace.permission:records.read', 'feature:product_profitability_analysis']);
+        Route::get('/workspace/businesses/{businessId}/decision-assistant/context', [DecisionAssistantController::class, 'context'])->middleware(['workspace.permission:records.read', 'feature:ai_business_decision_assistant']);
         Route::get('/workspace/businesses/{businessId}/purchasing/settings', [SmartPurchasingController::class, 'settings'])->middleware(['workspace.permission:records.read', 'feature:smart_purchasing_assistant']);
         Route::put('/workspace/businesses/{businessId}/purchasing/settings', [SmartPurchasingController::class, 'updateSettings'])->middleware(['workspace.permission:records.create', 'feature:smart_purchasing_assistant']);
         Route::get('/workspace/businesses/{businessId}/purchasing/items', [SmartPurchasingController::class, 'index'])->middleware(['workspace.permission:records.read', 'feature:smart_purchasing_assistant']);
