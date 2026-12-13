@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\ComplaintAnalysisController;
 use App\Http\Controllers\Api\V1\SmartPurchasingController;
 use App\Http\Controllers\Api\V1\DecisionAssistantController;
 use App\Http\Controllers\Api\V1\WorkspaceScopeController;
+use App\Http\Controllers\Api\V1\WorkspaceMembershipController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\ResolveWorkspace;
 use App\Services\FeatureEntitlementService;
@@ -54,7 +55,8 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
     Route::post('/auth/sessions/revoke-others', [AuthController::class, 'revokeOtherSessions']);
     Route::delete('/auth/sessions/{sessionId}', [AuthController::class, 'revokeSession']);
     Route::get('/me', [AuthController::class, 'me']);
-    Route::get('/workspaces', [AuthController::class, 'workspaces']);\n    Route::post('/auth/invitations/accept', [WorkspaceMembershipController::class, 'acceptInvitation']);
+    Route::get('/workspaces', [AuthController::class, 'workspaces']);
+    Route::post('/auth/invitations/accept', [WorkspaceMembershipController::class, 'acceptInvitation']);
     Route::post('/workspaces', [WorkspaceController::class, 'store']);
 
     Route::middleware(ResolveWorkspace::class)->group(function (): void {
@@ -147,7 +149,12 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::get('/workspace/files/{fileId}/preview', [WorkspaceFileController::class, 'preview'])->middleware('workspace.permission:records.read');
         Route::get('/workspace/files/{fileId}', [WorkspaceFileController::class, 'download'])->middleware('workspace.permission:records.read');
         Route::delete('/workspace/files/{fileId}', [WorkspaceFileController::class, 'destroy'])->middleware('workspace.permission:records.delete');
-        Route::get('/workspace/members', [WorkspaceMembershipController::class, 'members'])->middleware('workspace.permission:workspace.read');\n        Route::post('/workspace/invitations', [WorkspaceMembershipController::class, 'invite'])->middleware('workspace.permission:business.manage');\n        Route::delete('/workspace/invitations/{invitationId}', [WorkspaceMembershipController::class, 'revokeInvitation'])->middleware('workspace.permission:business.manage');\n        Route::put('/workspace/members/{userId}/role', [WorkspaceMembershipController::class, 'changeRole'])->middleware('workspace.permission:business.manage');\n        Route::delete('/workspace/members/{userId}', [WorkspaceMembershipController::class, 'revokeMember'])->middleware('workspace.permission:business.manage');\n        Route::post('/workspace/members/{userId}/business-access', [WorkspaceScopeController::class, 'grantBusinessAccess'])->middleware('workspace.permission:business.manage');
+        Route::get('/workspace/members', [WorkspaceMembershipController::class, 'members'])->middleware('workspace.permission:workspace.read');
+        Route::post('/workspace/invitations', [WorkspaceMembershipController::class, 'invite'])->middleware('workspace.permission:business.manage');
+        Route::delete('/workspace/invitations/{invitationId}', [WorkspaceMembershipController::class, 'revokeInvitation'])->middleware('workspace.permission:business.manage');
+        Route::put('/workspace/members/{userId}/role', [WorkspaceMembershipController::class, 'changeRole'])->middleware('workspace.permission:business.manage');
+        Route::delete('/workspace/members/{userId}', [WorkspaceMembershipController::class, 'revokeMember'])->middleware('workspace.permission:business.manage');
+        Route::post('/workspace/members/{userId}/business-access', [WorkspaceScopeController::class, 'grantBusinessAccess'])->middleware('workspace.permission:business.manage');
         Route::delete('/workspace/members/{userId}/business-access', [WorkspaceScopeController::class, 'revokeBusinessAccess'])->middleware('workspace.permission:business.manage');
         Route::post('/workspace/members/{userId}/branch-access', [WorkspaceScopeController::class, 'grantBranchAccess'])->middleware('workspace.permission:branch.manage');
         Route::delete('/workspace/members/{userId}/branch-access', [WorkspaceScopeController::class, 'revokeBranchAccess'])->middleware('workspace.permission:branch.manage');
