@@ -1,0 +1,40 @@
+name: Refresh Composer Lock
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/api/composer.json'
+      - '.github/workflows/refresh-composer-lock.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, sqlite3, pdo_sqlite, xml, ctype, curl, fileinfo, tokenizer, zip
+          coverage: none
+      - name: Refresh lock metadata without upgrading unrelated packages
+        working-directory: services/api
+        run: composer update --lock --no-interaction --prefer-dist --no-progress
+      - name: Commit refreshed lock
+        run: |
+          test -s services/api/composer.lock
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+          git add services/api/composer.lock
+          if git diff --cached --quiet; then
+            echo "Lock file already matches manifest."
+            exit 0
+          fi
+          git commit -m "build(api): refresh Composer lock for direct decimal dependency"
+          git push
