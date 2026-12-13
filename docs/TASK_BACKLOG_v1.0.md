@@ -450,11 +450,11 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
 | F10-T001 | Define supported business questions and explicit out-of-scope actions | P0 | ARCH-T061, ARCH-T064 | Supported question families, prohibited actions, answer contract and abstention rules documented in docs/F10_AI_BUSINESS_DECISION_ASSISTANT.md | DONE — scope and safety contract committed. |
-| F10-T002 | Implement permission-aware retrieval over approved business data | P0 | ARCH-T047, ARCH-T053, ARCH-T061 | Retrieval cannot cross workspace or role boundary | IN PROGRESS — added entitlement-gated business-scoped context endpoint for F6/F7/F8; F9 deliberately excluded. Integration CI pending. |
+| F10-T002 | Implement permission-aware retrieval over approved business data | P0 | ARCH-T047, ARCH-T053, ARCH-T061 | Retrieval cannot cross workspace or role boundary | IN PROGRESS — entitlement-gated, business-scoped F6/F7/F8 evidence availability endpoint; automated tenant/role acceptance and MySQL verification still pending. F9 excluded. |
 | F10-T003 | Implement grounded answer format with source citations/evidence | P0 | F10-T002, CORE-T003 | Material claims link to source metrics/records | BACKLOG |
 | F10-T004 | Implement missing-data detection and abstention responses | P0 | ARCH-T059, F10-T003 | No answer invented when evidence is insufficient | BACKLOG |
 | F10-T005 | Implement action suggestions with owner confirmation only | P0 | ARCH-T064 | No autonomous purchases, payments, price or staff changes | BACKLOG |
-| F10-T006 | Build assistant UI, conversation history and evidence panel | P1 | UX-T010, F10-T003 | Owner can inspect evidence and report a bad answer | BACKLOG |
+| F10-T006 | Build assistant UI, conversation history and evidence panel | P1 | UX-T010, F10-T003 | Owner can inspect evidence and report a bad answer | IN PROGRESS — evidence-readiness panel mounted in business workspace; conversation history and answer-feedback workflow remain open. |
 | F10-T007 | Enforce Growth limited vs Pro full entitlement and usage limits | P1 | PLAT-T010, BRD §19 | Feature access and quotas enforced server-side | BACKLOG |
 | F10-T008 | Test prompt injection, stale data, conflicting signals and data exfiltration | P0 | F10-T001–T007 | Unauthorized data is never exposed; unsafe questions are declined | BACKLOG |
 
