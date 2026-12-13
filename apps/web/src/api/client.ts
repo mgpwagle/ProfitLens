@@ -580,3 +580,15 @@ export async function updateComplaint(businessId:string,caseId:string,input:{iss
 export async function actOnComplaint(businessId:string,caseId:string,action:string,reason?:string,resolution_summary?:string):Promise<void>{
  await apiRequest(`/workspace/businesses/${encodeURIComponent(businessId)}/complaints/${encodeURIComponent(caseId)}/actions`,{method:'POST',body:{action,reason,resolution_summary},workspace:true});
 }
+
+
+export type PurchasingCsvResult={mode:string;rows_seen:number;valid_rows:number;imported_rows:number;errors:Array<{row:number;errors:string[]}>};
+export async function importPurchasingCsv(businessId:string,file:File,dryRun=true):Promise<PurchasingCsvResult>{
+ if(accessToken&&(accessTokenExpiresAt===null||!Number.isFinite(accessTokenExpiresAt)||Date.now()>=accessTokenExpiresAt)){clearClientSession();throw new ApiError('Your session has expired. Please sign in again.',401,'SESSION_EXPIRED');}
+ const form=new FormData();form.append('file',file);form.append('dry_run',dryRun?'1':'0');
+ const headers:Record<string,string>={Accept:'application/json'};if(accessToken)headers.Authorization=`Bearer ${accessToken}`;if(activeWorkspaceId)headers['X-Workspace-ID']=activeWorkspaceId;
+ const response=await fetch(`${API_BASE_URL}/workspace/businesses/${encodeURIComponent(businessId)}/purchasing/import`,{method:'POST',headers,body:form});
+ const body=await response.json().catch(()=>null) as ApiEnvelope<PurchasingCsvResult>|ApiErrorBody|null;
+ if(!response.ok){if(response.status===401)clearClientSession();const e=body as ApiErrorBody|null;throw new ApiError(e?.error?.message??'Purchasing CSV import failed.',response.status,e?.error?.code,e?.error?.details);}
+ return (body as ApiEnvelope<PurchasingCsvResult>).data;
+}
