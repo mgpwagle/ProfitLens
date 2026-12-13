@@ -463,8 +463,8 @@ Before starting more feature work, reconcile this register against the live repo
 
 ### Phase B — close platform, identity and security foundations (G3)
 
-- [ ] **B01 — Complete authentication lifecycle.** Verify registration, login, email verification, password recovery, token/session expiry, refresh, logout, revocation and replay protection across web and Flutter.  
-  **Accept when:** positive, negative, expiry and concurrent-session tests pass.
+- [~] **B01 — Complete authentication lifecycle (IN PROGRESS).** Existing API has registration/login, email verification and password recovery challenges, absolute/idle session expiry, logout and per-session revocation. Confirmed gaps: no refresh-token endpoint/rotation; login does not require verified email; current API tests do not yet prove refresh replay handling or concurrent refresh/session races; web/Flutter end-to-end lifecycle parity is not evidenced. Implement and test these gaps before acceptance.  
+  **Accept when:** registration, verified/unverified login policy, recovery, expiry, refresh rotation/reuse revocation, logout, revocation and concurrent-session positive/negative tests pass on API plus web/Flutter clients.
 - [ ] **B02 — Complete workspace and business membership lifecycle.** Verify create/select/switch, invitations, membership changes and branch scoping.  
   **Accept when:** users cannot access a workspace/business/branch without an active authorized membership.
 - [ ] **B03 — Complete route/resource authorization matrix.** Cover every API route and resource/action for owner, manager, staff and support roles, including branch scope, exports, files and background jobs.  
