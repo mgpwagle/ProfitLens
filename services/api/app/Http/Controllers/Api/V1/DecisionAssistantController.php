@@ -353,9 +353,11 @@ class DecisionAssistantController extends Controller
             ->where('business_id', $businessId)->where('id', $proposalId)->first();
         abort_if(! $proposal, 404);
         abort_unless($proposal->status === 'PENDING', 409, 'This suggestion has already been decided.');
-        DB::table('f10_action_proposals')->where('id', $proposalId)->update([
-            'status' => $data['decision'], 'owner_note' => $data['owner_note'] ?? null, 'decided_at' => now(),
-        ]);
+        $updated = DB::table('f10_action_proposals')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $proposalId)->where('status', 'PENDING')->update([
+                'status' => $data['decision'], 'owner_note' => $data['owner_note'] ?? null, 'decided_at' => now(),
+            ]);
+        abort_unless($updated === 1, 409, 'This suggestion has already been decided.');
         return response()->json(['data' => ['proposal_id' => $proposalId, 'status' => $data['decision'], 'executed' => false]]);
     }
 
