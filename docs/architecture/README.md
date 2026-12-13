@@ -99,3 +99,8 @@ The SQL files are versioned design history, not a sequence of scripts to run bli
 3. `G2_MYSQL_SCHEMA_CONTRACT_v1.sql`, `G2_MYSQL_SCHEMA_EXTENSION_v2.sql` and `G2_MYSQL_SCHEMA_EXTENSION_v3.sql` — historical intermediate design artefacts. Their table definitions overlap the consolidated canonical file. **Do not execute them after the canonical draft**; doing so will cause duplicate-table errors and may represent obsolete intermediate definitions.
 
 The G2 CI workflow at `.github/workflows/g2-validation.yml` is the executable source of truth for the currently validated SQL order. Any change to these SQL artefacts must update the workflow/fixtures if needed and pass the MySQL 8 validation job. This CI check is not production migration approval.
+
+
+## Provider abstraction contract
+
+- [Provider Abstraction Architecture Contract v1.0](PROVIDER_ABSTRACTION_CONTRACT_v1.md) — canonical requirements for the universal AI Gateway, model/provider registry and routing, universal Payment Gateway, provider-independent subscription ledger, secure configuration, fallback and test/release gates. This is a design contract; implementation status must be verified separately.
