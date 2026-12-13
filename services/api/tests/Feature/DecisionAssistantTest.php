@@ -119,7 +119,7 @@ class DecisionAssistantTest extends TestCase
     public function test_expense_question_returns_exact_total_source_and_owner_review_proposal(): void
     {
         [$token, $workspace, $business] = $this->ownerAndBusiness('f10-expense@example.com');
-        $userId = (string) DB::table('users')->where('email', 'f10-expense@example.com')->value('id');
+        $userId = (string) DB::table('auth_sessions')->where('token_hash', hash('sha256', $token))->value('user_id');
         foreach ([
             ['2026-12-02', '120.50'],
             ['2026-12-05', '79.50'],
@@ -170,11 +170,20 @@ class DecisionAssistantTest extends TestCase
         [$tokenB, $workspaceB, $businessB] = $this->ownerAndBusiness('f10-tenant-b@example.com');
 
         DB::table('workspace_feature_entitlements')->insert([
-            'id' => (string) Str::uuid(), 'workspace_id' => $workspaceA,
-            'feature_key' => 'ai_business_decision_assistant', 'enabled' => true,
-            'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
-            'plan_tier' => 'GROWTH', 'monthly_quota' => 10,
-            'created_at' => now(), 'updated_at' => now(),
+            [
+                'id' => (string) Str::uuid(), 'workspace_id' => $workspaceA,
+                'feature_key' => 'ai_business_decision_assistant', 'enabled' => true,
+                'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
+                'plan_tier' => 'GROWTH', 'monthly_quota' => 10,
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'id' => (string) Str::uuid(), 'workspace_id' => $workspaceB,
+                'feature_key' => 'ai_business_decision_assistant', 'enabled' => true,
+                'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
+                'plan_tier' => 'GROWTH', 'monthly_quota' => 10,
+                'created_at' => now(), 'updated_at' => now(),
+            ],
         ]);
 
         $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceA)
