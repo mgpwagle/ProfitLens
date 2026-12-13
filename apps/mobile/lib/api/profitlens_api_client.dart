@@ -577,5 +577,40 @@ class ProfitLensApiClient {
     return _request('/health/live');
   }
 
+
+  Future<Map<String, dynamic>> askDecisionAssistant(
+    String businessId, {required String question, required String from, required String to}
+  ) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/decision-assistant/ask',
+      method: 'POST', workspace: true,
+      body: {'question': question, 'from': from, 'to': to},
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> decisionAssistantFeedback(String businessId, String messageId, String rating) async {
+    await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/decision-assistant/messages/${Uri.encodeComponent(messageId)}/feedback',
+      method: 'POST', workspace: true, body: {'rating': rating},
+    );
+  }
+
+  Future<Map<String, dynamic>> decideAssistantProposal(String businessId, String proposalId, String decision) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/decision-assistant/proposals/${Uri.encodeComponent(proposalId)}/decision',
+      method: 'POST', workspace: true, body: {'decision': decision},
+    );
+    return response['data'] as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> decisionAssistantHistory(String businessId) async {
+    final response = await _request(
+      '/workspace/businesses/${Uri.encodeComponent(businessId)}/decision-assistant/conversations',
+      workspace: true,
+    );
+    return response['data'] as List<dynamic>;
+  }
+
   void close() => _http.close();
 }
