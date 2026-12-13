@@ -177,9 +177,8 @@ class DecisionAssistantController extends Controller
             abort_unless($entitlement, 403, 'The AI Business Decision Assistant feature is not enabled.');
             $tier = strtoupper((string) ($entitlement->plan_tier ?? ''));
             abort_unless(in_array($tier, ['GROWTH', 'PRO'], true), 403, 'An active Growth or Pro F10 plan assignment is required.');
-            $quota = $entitlement->monthly_quota !== null
-                ? (int) $entitlement->monthly_quota
-                : ($tier === 'PRO' ? 1000 : 100);
+            abort_unless($entitlement->monthly_quota !== null && (int) $entitlement->monthly_quota > 0, 403, 'The Growth/Pro monthly F10 quota has not been configured for this workspace.');
+            $quota = (int) $entitlement->monthly_quota;
             $used = (int) DB::table('f10_usage_events')->where('workspace_id', $workspaceId)
                 ->where('feature_key', 'ai_business_decision_assistant')->where('created_at', '>=', now()->startOfMonth())->sum('units');
             abort_if($used >= $quota, 429, 'The monthly F10 question quota has been reached.');
