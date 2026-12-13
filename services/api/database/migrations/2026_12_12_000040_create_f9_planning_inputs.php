@@ -24,7 +24,7 @@ return new class extends Migration
             $table->unique(['workspace_id', 'business_id', 'id'], 'uq_f9_item_scope_id');
             $table->unique(['workspace_id', 'business_id', 'sku'], 'uq_f9_item_sku');
             $table->index(['workspace_id', 'business_id', 'active'], 'ix_f9_item_active');
-            $table->foreign(['workspace_id', 'business_id'])->references(['workspace_id', 'id'])->on('businesses');
+            $table->foreign(['workspace_id', 'business_id'], 'fk_f9_item_business')->references(['workspace_id', 'id'])->on('businesses');
             $table->foreign('created_by_user_id')->references('id')->on('users');
         });
 
@@ -44,7 +44,7 @@ return new class extends Migration
             $table->unique(['workspace_id', 'business_id', 'id'], 'uq_f9_demand_scope_id');
             $table->unique(['workspace_id', 'business_id', 'source_type', 'source_reference'], 'uq_f9_demand_source');
             $table->index(['workspace_id', 'business_id', 'planning_item_id', 'period_start'], 'ix_f9_demand_period');
-            $table->foreign(['workspace_id', 'business_id', 'planning_item_id'])->references(['workspace_id', 'business_id', 'id'])->on('f9_planning_items');
+            $table->foreign(['workspace_id', 'business_id', 'planning_item_id'], 'fk_f9_demand_item')->references(['workspace_id', 'business_id', 'id'])->on('f9_planning_items');
             $table->foreign('created_by_user_id')->references('id')->on('users');
         });
 
@@ -63,7 +63,7 @@ return new class extends Migration
             $table->char('created_by_user_id', 36);
             $table->dateTime('created_at', 6);
             $table->index(['workspace_id', 'business_id', 'planning_item_id', 'location_reference', 'counted_at'], 'ix_f9_stock_latest');
-            $table->foreign(['workspace_id', 'business_id', 'planning_item_id'])->references(['workspace_id', 'business_id', 'id'])->on('f9_planning_items');
+            $table->foreign(['workspace_id', 'business_id', 'planning_item_id'], 'fk_f9_stock_item')->references(['workspace_id', 'business_id', 'id'])->on('f9_planning_items');
             $table->foreign('created_by_user_id')->references('id')->on('users');
         });
 
@@ -82,7 +82,7 @@ return new class extends Migration
             $table->char('created_by_user_id', 36);
             $table->dateTime('created_at', 6);
             $table->index(['workspace_id', 'business_id', 'planning_item_id', 'supply_status', 'expected_at'], 'ix_f9_inbound_status');
-            $table->foreign(['workspace_id', 'business_id', 'planning_item_id'])->references(['workspace_id', 'business_id', 'id'])->on('f9_planning_items');
+            $table->foreign(['workspace_id', 'business_id', 'planning_item_id'], 'fk_f9_inbound_item')->references(['workspace_id', 'business_id', 'id'])->on('f9_planning_items');
             $table->foreign('created_by_user_id')->references('id')->on('users');
         });
 
@@ -102,7 +102,7 @@ return new class extends Migration
             $table->char('created_by_user_id', 36);
             $table->dateTime('created_at', 6);
             $table->index(['workspace_id', 'business_id', 'planning_item_id', 'confirmed'], 'ix_f9_supplier_confirmed');
-            $table->foreign(['workspace_id', 'business_id', 'planning_item_id'])->references(['workspace_id', 'business_id', 'id'])->on('f9_planning_items');
+            $table->foreign(['workspace_id', 'business_id', 'planning_item_id'], 'fk_f9_supplier_item')->references(['workspace_id', 'business_id', 'id'])->on('f9_planning_items');
             $table->foreign('created_by_user_id')->references('id')->on('users');
         });
     }
