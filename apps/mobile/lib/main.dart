@@ -438,10 +438,12 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
         from: '${from.year.toString().padLeft(4, '0')}-${from.month.toString().padLeft(2, '0')}-${from.day.toString().padLeft(2, '0')}',
         to: '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}',
       );
-      if (mounted) setState(() {
-        _f10Result = result;
-        _notice = 'F10 question processed. Usage: ${(result['usage'] as Map<String, dynamic>)['used']}/${(result['usage'] as Map<String, dynamic>)['limit']}.';
-      });
+      if (mounted) {
+        setState(() {
+          _f10Result = result;
+          _notice = 'F10 question processed. Usage: ${(result['usage'] as Map<String, dynamic>)['used']}/${(result['usage'] as Map<String, dynamic>)['limit']}.';
+        });
+      }
     });
   }
 
