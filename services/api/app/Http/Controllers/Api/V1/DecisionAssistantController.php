@@ -214,7 +214,7 @@ class DecisionAssistantController extends Controller
                 'confidence' => $answer['confidence'], 'answer_payload' => json_encode($answer),
                 'created_at' => now(),
             ]);
-            DB::table('f10_usage_events')->insert([
+            foreach (($answer['suggested_actions'] ?? []) as $suggestion) {\n                DB::table('f10_action_proposals')->insert([\n                    'id' => (string) \\Illuminate\\Support\\Str::uuid(), 'workspace_id' => $workspaceId,\n                    'business_id' => $businessId, 'conversation_id' => $conversationId,\n                    'message_id' => $assistantMessageId, 'user_id' => $userId,\n                    'action_key' => $suggestion['action_key'], 'description' => $suggestion['description'],\n                    'status' => 'PENDING', 'created_at' => now(),\n                ]);\n            }\n            DB::table('f10_usage_events')->insert([
                 'id' => (string) \Illuminate\Support\Str::uuid(), 'workspace_id' => $workspaceId,
                 'business_id' => $businessId, 'user_id' => $userId,
                 'feature_key' => 'ai_business_decision_assistant', 'event_type' => 'QUESTION',
@@ -225,7 +225,7 @@ class DecisionAssistantController extends Controller
 
         return response()->json(['data' => [
             'conversation_id' => $conversationId, 'message_id' => $assistantMessageId,
-            'answer' => $answer, 'usage' => ['used' => $used + 1, 'limit' => $quota, 'tier' => $tier],
+            'answer' => $answer, 'proposals' => DB::table('f10_action_proposals')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('conversation_id', $conversationId)->where('message_id', $assistantMessageId)->get(), 'usage' => ['used' => $used + 1, 'limit' => $quota, 'tier' => $tier],
         ]], 201);
     }
 
