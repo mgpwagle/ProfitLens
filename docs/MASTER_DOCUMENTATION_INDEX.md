@@ -78,3 +78,8 @@
 6. Never describe design SQL or a clean-schema CI import as a production migration or upgrade/rollback proof.
 
 - [G3 P1 ten-lens architect review — 8 Dec 2026](reviews/G3_P1_TEN_LENS_ARCHITECT_REVIEW_2026-12-08.md) — conditional foundation pass, findings and remediation order; internal assisted review, not independent external sign-off.
+
+
+## Provider abstraction and integration contracts
+
+- [Provider Abstraction Architecture Contract v1.0](architecture/PROVIDER_ABSTRACTION_CONTRACT_v1.md) — owner-approved vendor-neutral AI/model gateway and payment gateway requirements, database-managed configuration, secure secrets, provider-independent subscriptions, routing/fallback, safety and acceptance tests.
