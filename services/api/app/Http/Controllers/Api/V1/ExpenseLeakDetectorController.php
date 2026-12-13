@@ -35,6 +35,7 @@ class ExpenseLeakDetectorController extends Controller
         if (! empty($data['category'])) $query->where('category', $data['category']);
         if (! empty($data['vendor'])) $query->where('vendor_normalized', mb_strtolower(trim($data['vendor'])));
         $expenses = $query->orderByDesc('expense_date')->orderByDesc('created_at')->limit(500)->get();
+        $expenses->each(fn ($expense) => $this->formatExpense($expense));
         $currencyGroups = $expenses->groupBy('currency');
         $totalsByCurrency = $currencyGroups->map(fn ($items) => $this->sumMoney($items->pluck('amount')->all()))->all();
         $singleCurrency = count($totalsByCurrency) === 1 ? array_key_first($totalsByCurrency) : null;
@@ -74,7 +75,7 @@ class ExpenseLeakDetectorController extends Controller
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        return response()->json(['data' => DB::table('f7_expenses')->where('id', $id)->first()], 201);
+        return response()->json(['data' => $this->formatExpense(DB::table('f7_expenses')->where('id', $id)->first())], 201);
     }
 
     public function importCsv(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
@@ -197,14 +198,14 @@ class ExpenseLeakDetectorController extends Controller
     public function alertAction(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access, AuditLogger $audit)
     {
         [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        $alert = $this->findAlert($workspaceId, $businessId, $alertKey);
+        abort_if($alert === null, 404, 'Expense alert not found.');
         $data = $request->validate([
             'action' => ['required', 'in:ACKNOWLEDGED,DISMISSED,CONFIRMED_DUPLICATE'],
             'owner_note' => ['nullable', 'string', 'max:500'],
         ]);
         abort_if($data['action'] === 'DISMISSED' && ! filled($data['owner_note'] ?? null), 422,
             'A reason is required when dismissing an expense alert.');
-        $alert = $this->findAlert($workspaceId, $businessId, $alertKey);
-        abort_if($alert === null, 404, 'Expense alert not found.');
         $now = now();
         DB::table('f7_expense_alert_actions')->updateOrInsert(
             ['workspace_id' => $workspaceId, 'business_id' => $businessId, 'alert_key' => $alertKey],
@@ -227,7 +228,7 @@ class ExpenseLeakDetectorController extends Controller
         $expense = DB::table('f7_expenses')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('id', $expenseId)->first();
         abort_if($expense === null, 404);
-        if ($expense->status === 'POSTED') return response()->json(['data' => $expense]);
+        if ($expense->status === 'POSTED') return response()->json(['data' => $this->formatExpense($expense)]);
         abort_unless($expense->status === 'DRAFT', 409, 'Only draft expenses can be posted.');
         DB::table('f7_expenses')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
             ->where('id', $expenseId)->where('status', 'DRAFT')
@@ -235,7 +236,7 @@ class ExpenseLeakDetectorController extends Controller
         $audit->record('f7.expense.posted', $workspaceId, $userId, [
             'business_id' => $businessId, 'expense_id' => $expenseId,
         ]);
-        return response()->json(['data' => DB::table('f7_expenses')->where('id', $expenseId)->first()]);
+        return response()->json(['data' => $this->formatExpense(DB::table('f7_expenses')->where('id', $expenseId)->first())]);
     }
 
     public function reverse(Request $request, string $businessId, string $expenseId, WorkspaceBusinessAccess $access, AuditLogger $audit)
@@ -245,7 +246,7 @@ class ExpenseLeakDetectorController extends Controller
         $expense = DB::table('f7_expenses')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('id', $expenseId)->first();
         abort_if($expense === null, 404);
-        if ($expense->status === 'REVERSED') return response()->json(['data' => $expense]);
+        if ($expense->status === 'REVERSED') return response()->json(['data' => $this->formatExpense($expense)]);
         abort_unless($expense->status === 'POSTED', 409, 'Only posted expenses can be reversed.');
         DB::table('f7_expenses')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
             ->where('id', $expenseId)->where('status', 'POSTED')->update([
@@ -288,6 +289,17 @@ class ExpenseLeakDetectorController extends Controller
         ]);
 
         return response()->json(['data' => DB::table('f7_expenses')->where('id', $expenseId)->first()]);
+    }
+
+
+    private function formatExpense(?object $expense): ?object
+    {
+        if ($expense !== null && isset($expense->amount)) {
+            $expense->amount = BigDecimal::of((string) $expense->amount)
+                ->toScale(2, RoundingMode::HALF_UP)->__toString();
+        }
+
+        return $expense;
     }
 
     private function buildAlerts(string $workspaceId, string $businessId, $expenses, string $start, string $end, string $previousStart, string $previousEnd): array
