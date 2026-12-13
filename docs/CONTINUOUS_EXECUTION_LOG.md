@@ -1,3 +1,11 @@
+### 2026-12-13 — F10 deterministic evidence retrieval foundation (IN PROGRESS)
+
+- Added `DecisionAssistantController` and `GET /api/v1/workspace/businesses/{businessId}/decision-assistant/context`, gated by the F10 entitlement and `records.read` permission. It verifies active business access and applies workspace + business filters to every source query.
+- Initial adapters expose only aggregate record counts for entitled F6 product fulfilments, F7 posted expenses and F8 complaint cases. Unentitled sources return LOCKED; absent tables return NEEDS_SETUP; empty periods return NOT_ENOUGH_DATA. The endpoint returns explicit period-scoped aggregate evidence references and does not expose customer/staff/document content.
+- F9 is explicitly returned as UNVERIFIED and never queried because it remains parked. Model/provider generation remains disabled; recommendations remain empty until grounded answer generation and numeric verification are implemented.
+- Added F10 feature tests for fail-closed entitlement, F9 exclusion, provider-disabled contract and reporting-period validation. The latest commit has no associated workflow run visible yet; tests are NOT claimed passed.
+- F10 remains IN PROGRESS. Next: run API CI, correct any failures, add evidence-backed deterministic answer/abstention contract and conversation/feedback persistence, then web/mobile experience and quota enforcement.
+
 ### 2026-12-13 — F10 AI Business Decision Assistant started (IN PROGRESS)
 
 - F9 is parked at the owner's direction; no F9 completion claim is made and F9 outputs are not treated as trusted F10 inputs until F9 independently passes its acceptance gate.
