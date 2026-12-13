@@ -168,20 +168,23 @@ class DecisionAssistantController extends Controller
         $to = $data['to'] ?? now()->toDateString();
         abort_if(now()->parse($from)->diffInDays(now()->parse($to)) > 365, 422, 'The reporting period cannot exceed 366 days.');
 
-        $entitlement = DB::table('workspace_feature_entitlements')->where('workspace_id', $workspaceId)
-            ->where('feature_key', 'ai_business_decision_assistant')->where('enabled', true)
-            ->where(fn ($q) => $q->whereNull('valid_from')->orWhere('valid_from', '<=', now()))
-            ->where(fn ($q) => $q->whereNull('valid_until')->orWhere('valid_until', '>', now()))
-            ->first();
-        abort_unless($entitlement, 403, 'The AI Business Decision Assistant feature is not enabled.');
-        $tier = strtoupper((string) ($entitlement->plan_tier ?? ''));
-        abort_unless(in_array($tier, ['GROWTH', 'PRO'], true), 403, 'An active Growth or Pro F10 plan assignment is required.');
-        $quota = $entitlement->monthly_quota !== null
-            ? (int) $entitlement->monthly_quota
-            : ($tier === 'PRO' ? 1000 : 100);
-        $used = (int) DB::table('f10_usage_events')->where('workspace_id', $workspaceId)
-            ->where('feature_key', 'ai_business_decision_assistant')->where('created_at', '>=', now()->startOfMonth())->sum('units');
-        abort_if($used >= $quota, 429, 'The monthly F10 question quota has been reached.');
+        $quotaState = DB::transaction(function () use ($workspaceId, $businessId, $userId): array {
+            $entitlement = DB::table('workspace_feature_entitlements')->where('workspace_id', $workspaceId)
+                ->where('feature_key', 'ai_business_decision_assistant')->where('enabled', true)
+                ->where(fn ($q) => $q->whereNull('valid_from')->orWhere('valid_from', '<=', now()))
+                ->where(fn ($q) => $q->whereNull('valid_until')->orWhere('valid_until', '>', now()))
+                ->lockForUpdate()->first();
+            abort_unless($entitlement, 403, 'The AI Business Decision Assistant feature is not enabled.');
+            $tier = strtoupper((string) ($entitlement->plan_tier ?? ''));
+            abort_unless(in_array($tier, ['GROWTH', 'PRO'], true), 403, 'An active Growth or Pro F10 plan assignment is required.');
+            $quota = $entitlement->monthly_quota !== null
+                ? (int) $entitlement->monthly_quota
+                : ($tier === 'PRO' ? 1000 : 100);
+            $used = (int) DB::table('f10_usage_events')->where('workspace_id', $workspaceId)
+                ->where('feature_key', 'ai_business_decision_assistant')->where('created_at', '>=', now()->startOfMonth())->sum('units');
+            abort_if($used >= $quota, 429, 'The monthly F10 question quota has been reached.');
+            return ['tier' => $tier, 'quota' => $quota, 'used' => $used + 1];
+        });
 
         $conversationId = $data['conversation_id'] ?? (string) \Illuminate\Support\Str::uuid();
         $question = trim($data['question']);
@@ -225,7 +228,7 @@ class DecisionAssistantController extends Controller
 
         return response()->json(['data' => [
             'conversation_id' => $conversationId, 'message_id' => $assistantMessageId,
-            'answer' => $answer, 'proposals' => DB::table('f10_action_proposals')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('conversation_id', $conversationId)->where('message_id', $assistantMessageId)->get(), 'usage' => ['used' => $used + 1, 'limit' => $quota, 'tier' => $tier],
+            'answer' => $answer, 'proposals' => DB::table('f10_action_proposals')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('conversation_id', $conversationId)->where('message_id', $assistantMessageId)->get(), 'usage' => ['used' => $quotaState['used'], 'limit' => $quotaState['quota'], 'tier' => $quotaState['tier']],
         ]], 201);
     }
 
@@ -338,7 +341,7 @@ class DecisionAssistantController extends Controller
         $membership = $request->attributes->get('workspace_membership');
         abort_unless(in_array(strtoupper((string) $membership->role_key), ['OWNER', 'ADMIN'], true), 403, 'Only a business owner or administrator can confirm a suggested action.');
         $proposal = DB::table('f10_action_proposals')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('id', $proposalId)->where('user_id', $userId)->first();
+            ->where('business_id', $businessId)->where('id', $proposalId)->first();
         abort_if(! $proposal, 404);
         abort_unless($proposal->status === 'PENDING', 409, 'This suggestion has already been decided.');
         DB::table('f10_action_proposals')->where('id', $proposalId)->update([
