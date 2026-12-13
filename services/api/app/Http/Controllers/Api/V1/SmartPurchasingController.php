@@ -249,11 +249,11 @@ class SmartPurchasingController extends Controller
                     ]);
                 });
                 $imported++;
-            } catch (\\Symfony\\Component\\HttpKernel\\Exception\\HttpException $e) {
+            } catch (\Symfony\\Component\\HttpKernel\\Exception\\HttpException $e) {
                 $errors[] = ['row' => $entry['row'], 'errors' => [$e->getMessage()]];
-            } catch (\\Illuminate\\Database\\QueryException $e) {
+            } catch (\Illuminate\\Database\\QueryException $e) {
                 $errors[] = ['row' => $entry['row'], 'errors' => [(string) $e->getCode() === '23000' ? 'Duplicate or conflicting source reference.' : 'The row could not be saved.']];
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 report($e);
                 $errors[] = ['row' => $entry['row'], 'errors' => ['Unexpected import error. The row was not saved.']];
             }
