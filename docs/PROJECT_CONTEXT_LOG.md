@@ -18,7 +18,7 @@
 
 ### 2026-12-13 — Owner-approved provider-neutral AI and payment requirements
 - Added `docs/architecture/PROVIDER_ABSTRACTION_CONTRACT_v1.md`: universal AI Gateway and Payment Gateway contracts, database-managed provider/model/gateway configuration, encrypted secret references, capability-aware routing/fallback, provider-independent subscription/entitlement records, safety, admin controls, tests and production activation gates.
-- Updated BRD v1.1, implementation plan v1.1, architecture README and master documentation index to make the contract canonical and mandatory for F1–F10 and subscription workflows.
+- Updated BRD v1.1, implementation plan v1.1, architecture README, master documentation index and task backlog (ARCH-T088–ARCH-T095) to make the contract canonical and track delivery.
 - Owner decision: no fixed AI vendor or payment gateway; support multiple interchangeable providers/models/gateways and change active configuration without editing feature modules. Synthetic/sample-data testing precedes owner acceptance testing.
 - **Status boundary:** requirements/design documentation only. No wrapper, adapter, admin UI, credentials, live AI provider or payment integration is claimed implemented by this documentation update.
 
