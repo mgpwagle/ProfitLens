@@ -16,6 +16,13 @@
 - Document ingestion progress (2026-12-10): tenant-scoped upload/intake/review/reject/approve backend, web manual review panel and Android manual review flow are committed on `main`. CI evidence: API #336 success; web #146 success; Android #148 success. OCR provider, document parsers, source preview/confidence, event-history UI and ledger integration remain incomplete.
 \n- G3 INGEST: secure workspace file storage exists. Commit `930c6ef06b7a1bb87602fc8e3e94289b43fcce58` adds business document intake/review/reject/approve endpoints and idempotent reviewed source-record snapshots. OCR is not configured; source-format detection is extension-based; spreadsheet/PDF/image parsing and ledger posting remain unfinished.\n# ProfitLens — Project Context & Change Log
 
+### 2026-12-13 — Owner-approved provider-neutral AI and payment requirements
+- Added `docs/architecture/PROVIDER_ABSTRACTION_CONTRACT_v1.md`: universal AI Gateway and Payment Gateway contracts, database-managed provider/model/gateway configuration, encrypted secret references, capability-aware routing/fallback, provider-independent subscription/entitlement records, safety, admin controls, tests and production activation gates.
+- Updated BRD v1.1, implementation plan v1.1, architecture README and master documentation index to make the contract canonical and mandatory for F1–F10 and subscription workflows.
+- Owner decision: no fixed AI vendor or payment gateway; support multiple interchangeable providers/models/gateways and change active configuration without editing feature modules. Synthetic/sample-data testing precedes owner acceptance testing.
+- **Status boundary:** requirements/design documentation only. No wrapper, adapter, admin UI, credentials, live AI provider or payment integration is claimed implemented by this documentation update.
+
+
 **Purpose:** Persistent, fast-scan operating memory for future work in this repository. Read this file first at the start of each ProfitLens session, then inspect only the files relevant to the next task. This file supplements — it does not replace — the BRD, architecture contracts, task backlog or source code.
 
 - Repository: `mgpwagle/ProfitLens`
