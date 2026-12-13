@@ -394,3 +394,12 @@ Owner decision: treat the payment feature set as implemented at the current high
 - GitHub Actions for this final code candidate had not completed at the time of handoff. Automated test, MySQL migration/integration, concurrency, and production operational verification must not be represented as passed.
 - Explicit known scope gap: supplier refunds are currently captured as refund payments but are not applied to a supplier credit-note/debit-adjustment record. Implement that linkage when the supplier return/credit-note domain workflow is added or after owner feedback.
 - Other refinements (bank statement import/matching, richer refund workflows, accounting journal integration, reconciliation reports and UI polish) are follow-up scope, not blockers to beginning the agreed owner test.
+
+
+### 2026-12-13 — F10 evidence panel implementation (IN PROGRESS)
+- Added typed web API client for the tenant-scoped decision-assistant context endpoint.
+- Added and mounted the F10 evidence-first panel in the business workspace. It supports reporting-period selection, source readiness/status, available record counts, evidence references and explicit limitations.
+- The panel does not invent recommendations: it clearly states that current API mode is deterministic evidence availability only and provider generation is disabled.
+- F10 remains incomplete: no grounded question/answer endpoint, calculation-backed source citations, confidence/abstention engine, owner-confirmed action workflow, conversation history, feedback capture, or complete Growth/Pro quota enforcement.
+- CI evidence: API workflow run #610 failed at PHP syntax validation in the existing F9 migration `2026_12_12_000041_add_f9_source_idempotency.php` (unexpected fully qualified name `\\Database` at line 3). F9 remains parked; this blocker is recorded rather than silently changing F9. New API run #613 and web/Android run #190 are still running; no pass is claimed.
+- Latest F10 web commits: `7692e3196f301cdb8f92cd3fab98b335f9b7b168`, `2de28965b29ec8cb05ae58cf90f32d02922e4dc2`, `3a92afb10f909b6680172e6ca853743a1d52d831`.
