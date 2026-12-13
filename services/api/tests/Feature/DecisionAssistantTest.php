@@ -115,6 +115,54 @@ class DecisionAssistantTest extends TestCase
             ])->assertForbidden();
     }
 
+
+    public function test_expense_question_returns_exact_total_source_and_owner_review_proposal(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f10-expense@example.com');
+        $userId = (string) DB::table('users')->where('email', 'f10-expense@example.com')->value('id');
+        foreach ([
+            ['2026-12-02', '120.50'],
+            ['2026-12-05', '79.50'],
+        ] as [$date, $amount]) {
+            DB::table('f7_expenses')->insert([
+                'id' => (string) Str::uuid(), 'workspace_id' => $workspace, 'business_id' => $business,
+                'vendor_name' => 'Test supplier', 'vendor_normalized' => 'test supplier',
+                'category' => 'UTILITIES', 'description' => 'Test expense',
+                'expense_date' => $date, 'amount' => $amount, 'currency' => 'INR',
+                'status' => 'POSTED', 'source_type' => 'MANUAL', 'created_by_user_id' => $userId,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        DB::table('workspace_feature_entitlements')->insert([
+            ['id' => (string) Str::uuid(), 'workspace_id' => $workspace,
+             'feature_key' => 'ai_business_decision_assistant', 'enabled' => true,
+             'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
+             'plan_tier' => 'PRO', 'monthly_quota' => 1000, 'created_at' => now(), 'updated_at' => now()],
+            ['id' => (string) Str::uuid(), 'workspace_id' => $workspace,
+             'feature_key' => 'expense_leak_detector', 'enabled' => true,
+             'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
+             'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $response = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/decision-assistant/ask", [
+                'question' => 'What were my total expenses?',
+                'from' => '2026-12-01', 'to' => '2026-12-13',
+            ])->assertCreated()
+            ->assertJsonPath('data.answer.status', 'ANSWERED')
+            ->assertJsonPath('data.answer.facts.0.value', '200.00')
+            ->assertJsonPath('data.answer.facts.0.currency', 'INR')
+            ->assertJsonPath('data.answer.citations.0.source', 'F7')
+            ->assertJsonPath('data.proposals.0.status', 'PENDING');
+
+        $proposalId = $response->json('data.proposals.0.id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/decision-assistant/proposals/{$proposalId}/decision", [
+                'decision' => 'CONFIRMED', 'owner_note' => 'Will review expense categories.',
+            ])->assertOk()->assertJsonPath('data.status', 'CONFIRMED')
+            ->assertJsonPath('data.executed', false);
+    }
+
     /** @return array{string, string, string} */
     private function ownerAndBusiness(string $email): array
     {
