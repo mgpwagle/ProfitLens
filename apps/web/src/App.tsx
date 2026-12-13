@@ -33,6 +33,7 @@ import ProductProfitabilityPanel from './components/ProductProfitabilityPanel';
 import ExpenseLeakDetectorPanel from './components/ExpenseLeakDetectorPanel';
 import ComplaintAnalysisPanel from './components/ComplaintAnalysisPanel';
 import SmartPurchasingPanel from './components/SmartPurchasingPanel';
+import DecisionAssistantPanel from './components/DecisionAssistantPanel';
 
 type HealthResponse = { status: string; service?: string };
 type Phase = 'account' | 'workspace' | 'business' | 'documents';
@@ -575,6 +576,7 @@ export default function App() {
               {business && <ExpenseLeakDetectorPanel businessId={business.id} currency={workspace?.base_currency ?? 'INR'} />}
               {business && <ComplaintAnalysisPanel businessId={business.id} />}
               {business && <SmartPurchasingPanel businessId={business.id} />}
+              {business && <DecisionAssistantPanel businessId={business.id} />}
               <div className="notice info">Human review, correction and approval are available. OCR and spreadsheet extraction are not configured yet. Approval saves a reviewed source-document record; it does not post inventory or accounting ledger movements.</div>
               <button className="button-quiet" type="button" onClick={() => setPhase('business')}>Add another business</button>
             </div>
