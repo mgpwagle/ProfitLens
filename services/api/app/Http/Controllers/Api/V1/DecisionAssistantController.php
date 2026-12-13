@@ -224,7 +224,7 @@ class DecisionAssistantController extends Controller
             ]);
             foreach (($answer['suggested_actions'] ?? []) as $suggestion) {
                 DB::table('f10_action_proposals')->insert([
-                    'id' => (string) \Illuminate\Support\\Str::uuid(), 'workspace_id' => $workspaceId,
+                    'id' => (string) \Illuminate\Support\Str::uuid(), 'workspace_id' => $workspaceId,
                     'business_id' => $businessId, 'conversation_id' => $conversationId,
                     'message_id' => $assistantMessageId, 'user_id' => $userId,
                     'action_key' => $suggestion['action_key'], 'description' => $suggestion['description'],
@@ -253,7 +253,7 @@ class DecisionAssistantController extends Controller
             if ($rows->isEmpty()) return $this->abstain('There are no posted expense records in the selected period.', $from, $to);
             if ($rows->count() > 1) return $this->abstain('Expenses use multiple currencies. I will not combine different currencies into one total.', $from, $to);
             $row = $rows->first();
-            $amount = (string) \Brick\Math\\BigDecimal::of((string) $row->total_amount)->toScale(2, \Brick\Math\\RoundingMode::HALF_UP);
+            $amount = (string) \Brick\Math\BigDecimal::of((string) $row->total_amount)->toScale(2, \Brick\Math\RoundingMode::HALF_UP);
             $reference = 'f7_expenses:'.$businessId.':'.$from.':'.$to;
             return [
                 'status' => 'ANSWERED', 'confidence' => 0.99,
