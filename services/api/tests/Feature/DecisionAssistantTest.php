@@ -55,6 +55,66 @@ class DecisionAssistantTest extends TestCase
             ->assertUnprocessable();
     }
 
+
+    public function test_growth_tier_question_is_abstained_persisted_and_feedback_is_saved_with_monthly_quota(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f10-ask@example.com');
+        DB::table('workspace_feature_entitlements')->insert([
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspace,
+            'feature_key' => 'ai_business_decision_assistant', 'enabled' => true,
+            'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
+            'plan_tier' => 'GROWTH', 'monthly_quota' => 2,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $url = "/api/v1/workspace/businesses/{$business}/decision-assistant/ask";
+        $response = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($url, [
+                'question' => 'What is my sales growth?',
+                'from' => '2026-12-01', 'to' => '2026-12-13',
+            ])->assertCreated()
+            ->assertJsonPath('data.answer.status', 'ABSTAINED')
+            ->assertJsonPath('data.answer.confidence', 0)
+            ->assertJsonPath('data.answer.citations', [])
+            ->assertJsonPath('data.usage.used', 1)
+            ->assertJsonPath('data.usage.limit', 2)
+            ->assertJsonPath('data.usage.tier', 'GROWTH');
+
+        $conversationId = $response->json('data.conversation_id');
+        $messageId = $response->json('data.message_id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$business}/decision-assistant/conversations/{$conversationId}")
+            ->assertOk()->assertJsonPath('data.messages.1.answer_status', 'ABSTAINED');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/decision-assistant/messages/{$messageId}/feedback", [
+                'rating' => 'REPORT_ISSUE', 'comment' => 'Unsupported question was correctly declined.',
+            ])->assertOk()->assertJsonPath('data.saved', true);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($url, ['question' => 'What is my profit?', 'from' => '2026-12-01', 'to' => '2026-12-13'])
+            ->assertCreated()->assertJsonPath('data.usage.used', 2);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($url, ['question' => 'How is cash flow?', 'from' => '2026-12-01', 'to' => '2026-12-13'])
+            ->assertStatus(429);
+    }
+
+    public function test_f10_requires_explicit_growth_or_pro_tier_assignment(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f10-no-tier@example.com');
+        DB::table('workspace_feature_entitlements')->insert([
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspace,
+            'feature_key' => 'ai_business_decision_assistant', 'enabled' => true,
+            'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/decision-assistant/ask", [
+                'question' => 'What is my sales growth?',
+            ])->assertForbidden();
+    }
+
     /** @return array{string, string, string} */
     private function ownerAndBusiness(string $email): array
     {
