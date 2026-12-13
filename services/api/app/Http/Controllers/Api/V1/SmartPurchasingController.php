@@ -13,6 +13,37 @@ use Illuminate\Support\Str;
 
 class SmartPurchasingController extends Controller
 {
+    public function settings(Request $request, string $businessId, WorkspaceBusinessAccess $access)
+    {
+        [$workspaceId] = $this->scope($request, $businessId, $access);
+        $settings = DB::table('f9_planning_settings')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->first();
+        return response()->json(['data' => $settings ?? [
+            'review_period_days' => 7, 'safety_stock_base' => '0.000000',
+            'demand_lookback_days' => 30, 'stale_demand_days' => 7, 'stale_stock_days' => 7,
+            'is_default' => true,
+        ]]);
+    }
+
+    public function updateSettings(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    {
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        $data = $request->validate([
+            'review_period_days' => ['required', 'integer', 'min:1', 'max:90'],
+            'safety_stock_base' => ['required', 'numeric', 'min:0', 'max:1000000000'],
+            'demand_lookback_days' => ['required', 'integer', 'min:14', 'max:180'],
+            'stale_demand_days' => ['required', 'integer', 'min:1', 'max:90'],
+            'stale_stock_days' => ['required', 'integer', 'min:1', 'max:90'],
+        ]);
+        $existing = DB::table('f9_planning_settings')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->first();
+        $values = $data + ['updated_by_user_id' => $userId, 'updated_at' => now()];
+        if ($existing) DB::table('f9_planning_settings')->where('id', $existing->id)->update($values);
+        else DB::table('f9_planning_settings')->insert($values + [
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId, 'business_id' => $businessId, 'created_at' => now(),
+        ]);
+        $audit->record('f9.planning_settings.updated', $workspaceId, $userId, ['business_id' => $businessId]);
+        return $this->settings($request, $businessId, $access);
+    }
+
     public function index(Request $request, string $businessId, WorkspaceBusinessAccess $access)
     {
         [$workspaceId] = $this->scope($request, $businessId, $access);
