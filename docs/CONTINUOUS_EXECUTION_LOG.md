@@ -1,3 +1,11 @@
+### 2026-12-13 — F10 AI Business Decision Assistant started (IN PROGRESS)
+
+- F9 is parked at the owner's direction; no F9 completion claim is made and F9 outputs are not treated as trusted F10 inputs until F9 independently passes its acceptance gate.
+- Started F10-T001 and created `docs/F10_AI_BUSINESS_DECISION_ASSISTANT.md` defining supported question families, prohibited actions, evidence-linked answer contract, permission-aware retrieval, freshness/readiness/abstention states, privacy controls and acceptance gates.
+- F10 is read-only and advisory. It has no authority to purchase, message suppliers, pay, change prices/staff, post ledgers or modify inventory.
+- No AI provider is assumed configured or approved. Deterministic evidence retrieval/ranking comes first; provider generation stays disabled until privacy/security and configuration approval.
+- Next implementation slice: inspect actual available feature output APIs and permission services, then build the scoped evidence packet/retrieval contract before adding model generation or chat UI.
+
 ### 2026-12-12 — F7 Expense Leak Detector started (IN PROGRESS)
 - Inspected the current schema and confirmed there is no distinct posted-expense ledger. Existing purchase/sales transactions and approved document snapshots are not safe substitutes for expense postings; F7 will not treat all purchases as expenses or analyze unposted documents.
 - Added `docs/F7_EXPENSE_LEAK_DETECTOR.md` with category taxonomy, audited correction workflow, conservative duplicate rules, comparable-period spike criteria, recurring-series evidence, entitlement boundaries and acceptance tests.
