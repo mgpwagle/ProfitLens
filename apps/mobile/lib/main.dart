@@ -1156,7 +1156,8 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
             const Text('Owner confirmation records a decision only. It does not execute a purchase, payment, refund or ledger action.'),
           ]))),
         ],
-\n        if (_files.isNotEmpty) ...[
+
+        if (_files.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text('Recent source files', style: Theme.of(context).textTheme.titleSmall),
           ..._files.take(10).map((item) => ListTile(
