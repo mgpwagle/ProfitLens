@@ -163,6 +163,34 @@ class DecisionAssistantTest extends TestCase
             ->assertJsonPath('data.executed', false);
     }
 
+
+    public function test_decision_assistant_cannot_read_another_workspaces_business_or_history(): void
+    {
+        [$tokenA, $workspaceA, $businessA] = $this->ownerAndBusiness('f10-tenant-a@example.com');
+        [$tokenB, $workspaceB, $businessB] = $this->ownerAndBusiness('f10-tenant-b@example.com');
+
+        DB::table('workspace_feature_entitlements')->insert([
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspaceA,
+            'feature_key' => 'ai_business_decision_assistant', 'enabled' => true,
+            'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
+            'plan_tier' => 'GROWTH', 'monthly_quota' => 10,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceA)
+            ->getJson("/api/v1/workspace/businesses/{$businessB}/decision-assistant/context")
+            ->assertNotFound();
+
+        $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceA)
+            ->postJson("/api/v1/workspace/businesses/{$businessB}/decision-assistant/ask", [
+                'question' => 'What were my expenses?',
+            ])->assertNotFound();
+
+        $this->withToken($tokenB)->withHeader('X-Workspace-ID', $workspaceB)
+            ->getJson("/api/v1/workspace/businesses/{$businessB}/decision-assistant/conversations")
+            ->assertOk()->assertJsonCount(0, 'data');
+    }
+
     /** @return array{string, string, string} */
     private function ownerAndBusiness(string $email): array
     {
