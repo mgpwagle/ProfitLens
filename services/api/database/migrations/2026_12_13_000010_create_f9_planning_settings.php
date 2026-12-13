@@ -21,7 +21,7 @@ return new class extends Migration
             $table->dateTime('created_at', 6);
             $table->dateTime('updated_at', 6);
             $table->unique(['workspace_id', 'business_id'], 'uq_f9_settings_business');
-            $table->foreign(['workspace_id', 'business_id'])->references(['workspace_id', 'id'])->on('businesses');
+            $table->foreign(['workspace_id', 'business_id'], 'fk_f9_settings_business')->references(['workspace_id', 'id'])->on('businesses');
             $table->foreign('updated_by_user_id')->references('id')->on('users');
         });
     }
