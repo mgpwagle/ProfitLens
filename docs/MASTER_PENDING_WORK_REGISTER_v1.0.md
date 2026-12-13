@@ -426,3 +426,179 @@ Before starting more feature work, reconcile this register against the live repo
 - A feature is complete only when its acceptance criteria, security boundaries and regression tests pass.
 - A project phase is complete only when its agreed exit criteria are evidenced.
 - F9 remains PARKED until the owner explicitly changes that instruction.
+
+
+---
+
+## 15. Single-pick execution checklist — work one task at a time
+
+**How to use this list**
+
+- Select the first unchecked task in the sequence below. Work on that task only; do not start the next task until its acceptance checks pass.
+- A task is **DONE** only after the code/documentation is committed and its stated verification evidence is recorded against the same commit. A commit alone is not proof.
+- If a task fails verification, keep it open, fix it, and rerun the failed checks. Record blockers without silently skipping them.
+- When a task is completed, record the commit SHA, test/workflow run and result in this file, then tick its checkbox.
+- Subtasks may be split further during implementation, but do not mark the parent task DONE until all acceptance checks pass.
+- F9 is excluded from this execution queue and remains **PARKED** unless the owner explicitly authorizes it.
+- Provider production activation, live payments and production deployment require separate owner approval and credentials.
+
+### Phase A — restore a reliable build and database baseline
+
+- [ ] **A01 — Fix the failing PHP migration syntax.** Correct malformed namespace imports in `services/api/database/migrations/2026_12_12_000041_add_f9_source_idempotency.php`. Verify PHP lint on the file and all API PHP files.  
+  **Accept when:** full PHP syntax validation passes on the committed code.
+- [ ] **A02 — Resolve duplicate migration timestamps.** Give the two migrations currently sharing the `2026_12_12_000041_` prefix unique, ordered timestamps. Preserve migration dependencies and do not change F9 product scope.  
+  **Accept when:** fresh MySQL 8 migration, rollback where supported, and re-apply pass.
+- [ ] **A03 — Add and commit Composer dependency lock.** Generate `services/api/composer.lock` from the declared manifest; change CI from `composer update` fallback to deterministic `composer install`.  
+  **Accept when:** clean install succeeds from the committed lock file.
+- [ ] **A04 — Declare direct decimal dependency.** Add `brick/math` to `services/api/composer.json`, lock it and verify exact decimal arithmetic paths.  
+  **Accept when:** clean dependency install and decimal unit/API tests pass.
+- [ ] **A05 — Run and fix the complete API CI pipeline.** Include syntax, static analysis, formatting, unit/feature tests, MySQL 8 migration/integration, container build and readiness checks.  
+  **Accept when:** latest workflow for the final commit is green; record run ID and commit SHA.
+- [ ] **A06 — Establish a repeatable clean-checkout baseline.** Document and execute the supported local/CI setup from a clean checkout without relying on untracked files or generated local state.  
+  **Accept when:** a clean environment can install dependencies and run the documented baseline checks.
+
+### Phase B — close platform, identity and security foundations (G3)
+
+- [ ] **B01 — Complete authentication lifecycle.** Verify registration, login, email verification, password recovery, token/session expiry, refresh, logout, revocation and replay protection across web and Flutter.  
+  **Accept when:** positive, negative, expiry and concurrent-session tests pass.
+- [ ] **B02 — Complete workspace and business membership lifecycle.** Verify create/select/switch, invitations, membership changes and branch scoping.  
+  **Accept when:** users cannot access a workspace/business/branch without an active authorized membership.
+- [ ] **B03 — Complete route/resource authorization matrix.** Cover every API route and resource/action for owner, manager, staff and support roles, including branch scope, exports, files and background jobs.  
+  **Accept when:** generated route-to-permission coverage and positive/negative authorization tests pass.
+- [ ] **B04 — Complete tenant isolation across execution paths.** Check database queries, API, jobs, queues, cache, files, search, reports and exports.  
+  **Accept when:** cross-tenant and cross-business access tests pass for every implemented path; absent paths are recorded as not yet exposed.
+- [ ] **B05 — Complete feature entitlement enforcement.** Verify each feature can be independently purchased/enabled and works without other paid features.  
+  **Accept when:** API and client tests prove allowed/denied access and independent feature operation.
+- [ ] **B06 — Harden file and storage security.** Validate MIME/content, size limits, malicious-file scanning/quarantine, private storage, signed access, encryption, retention and deletion.  
+  **Accept when:** hostile-file and unauthorized-download tests pass.
+- [ ] **B07 — Complete privacy and sensitive-data controls.** Define consent, employee visibility, data minimization, retention, export and deletion behavior.  
+  **Accept when:** role/privacy tests and documented policy decisions are approved.
+- [ ] **B08 — Complete audit and operational safety.** Ensure sensitive changes are attributable and immutable enough for audit; redact secrets and personal document content from logs.  
+  **Accept when:** audit, redaction and access tests pass.
+- [ ] **B09 — Finish backup and restore verification.** Execute an isolated MySQL restore drill; define retention, key handling and approved RPO/RTO.  
+  **Accept when:** restored data is verified and the runbook records measured recovery evidence.
+- [ ] **B10 — Finish observability and incident readiness.** Configure real log/metric destinations, actionable alerts, ownership, acknowledgement and incident/rollback drills.  
+  **Accept when:** production-like alert delivery and incident drill pass.
+- [ ] **B11 — Complete deployment and recovery controls.** Validate environment configuration, TLS/proxy/CORS, secrets, migrations, health checks, rollback and disaster recovery.  
+  **Accept when:** repeatable staging deployment and recovery rehearsal pass.
+
+### Phase C — complete ingestion and canonical business data (G4)
+
+- [ ] **C01 — Complete source-file lifecycle and upload recovery.** Validate multipart uploads, size/type limits, resumability, retries, content hashes, immutable revisions and quarantine.  
+  **Accept when:** interrupted, duplicate, malformed and hostile upload tests pass on web and Android.
+- [ ] **C02 — Complete spreadsheet parsing.** Support validated CSV/XLS/XLSX parsing with bounded resource use, safe archive/XML handling and column mapping.  
+  **Accept when:** representative and adversarial fixtures pass.
+- [ ] **C03 — Implement OCR/document extraction through the shared AI Gateway.** Remove direct configured-endpoint calls from `DocumentExtractionService`; preserve provider-neutral routing and provenance.  
+  **Accept when:** fake-adapter contract tests and extraction fixtures pass; no feature calls a vendor SDK/endpoint directly.
+- [ ] **C04 — Complete extraction review and correction.** Provide confidence, source-page/coordinate evidence, deterministic totals/tax checks, human correction, approve/reject and audit history.  
+  **Accept when:** low-quality, multi-page, conflicting and corrected-document fixtures pass.
+- [ ] **C05 — Complete product/unit catalogue integrity.** Validate aliases, confirmed unit conversions, pack sizes, SKU uniqueness and tenant/business constraints.  
+  **Accept when:** duplicate, conversion and cross-tenant tests pass.
+- [ ] **C06 — Complete supplier and customer master workflows.** Add scoped associations, identity review, reversible merge and privacy-safe contact handling.  
+  **Accept when:** identity, duplicate and authorization tests pass.
+- [ ] **C07 — Complete purchase and supplier-return lifecycle.** Cover purchase, partial receipt, over/under receipt, supplier return and reversal.  
+  **Accept when:** transactional MySQL tests prove quantities, idempotency and audit correctness.
+- [ ] **C08 — Complete sales, fulfilment and customer-return lifecycle.** Cover partial fulfilment, stock-out, returns and compensating reversals.  
+  **Accept when:** MySQL concurrency and stock-integrity tests pass.
+- [ ] **C09 — Complete inventory movement and costing.** Validate immutable movements, stock counts, reason-coded adjustments, warehouse/branch scope, weighted-average cost and COGS.  
+  **Accept when:** golden datasets and reconciliation tests match expected stock and cost.
+- [ ] **C10 — Complete expense, payment and cashbook records.** Cover receipts, bank lines, partial/multiple allocations and unmatched reconciliation.  
+  **Accept when:** exact-money, duplicate, reversal and reconciliation fixtures pass.
+- [ ] **C11 — Complete employee, shift, task and complaint source records.** Enforce role access, consent and retention from the source layer.  
+  **Accept when:** authorization and source-integrity tests pass.
+- [ ] **C12 — Complete ledger reconciliation and concurrency suite.** Exercise transaction boundaries, idempotency, reversals, concurrent writes and reconciliation on MySQL 8 using multiple connections.  
+  **Accept when:** no duplicate financial/stock effects or invariant violations occur.
+
+### Phase D — complete and accept F1–F8 independently
+
+For every feature below, verify its own API, database migrations, calculations, UI, entitlement, tenant/role security, empty/partial-data behavior and regression suite. A feature must remain usable when other paid features are disabled.
+
+- [ ] **D01 — F1 Profit Leakage Detector.** Complete supported leakage rules, eligibility/data coverage, ranking, evidence drill-down and acknowledge/assign/dismiss/resolve lifecycle.  
+  **Accept when:** golden scenarios and false-positive/missing-data tests pass.
+- [ ] **D02 — F2 Supplier Price Intelligence.** Complete comparable landed-price basis, supplier-product history, normalized comparison, outlier/trend analysis and review workflow.  
+  **Accept when:** unit/pack/tax/discount/freight and product-matching fixtures pass.
+- [ ] **D03 — F3 Customer Retention Analysis.** Complete identity rules, anonymous-sale handling, new/repeat/lapsed metrics, cohorts, trends and reversible identity review.  
+  **Accept when:** sparse history, duplicate identity, return and anonymous-sale fixtures pass.
+- [ ] **D04 — F4 Cash-Flow Analysis.** Complete posted inflow/outflow, account balances, receivable/payable ageing, assumptions-labelled outlook and reconciliation drill-down.  
+  **Accept when:** partial payment, invoice-only, unmatched and duplicate bank-line fixtures pass.
+- [ ] **D05 — F5 Employee Productivity Analysis.** Complete approved role/task metrics, hours normalization, attribution safeguards and privacy/visibility controls.  
+  **Accept when:** unequal hours, missing shifts, role differences and access tests pass.
+- [ ] **D06 — F6 Product Profitability Analysis.** Reconcile current implementation; validate COGS, weighted-average cost, returns, discounts, tax, wastage, opening balances and missing-cost behavior.  
+  **Accept when:** financial golden datasets, MySQL integration, entitlement and tenant tests pass.
+- [ ] **D07 — F7 Expense Leak Detector.** Validate duplicate expense, spend spike and recurring expense change detection, evidence drill-down, correction and dismissal workflows.  
+  **Accept when:** scenario, false-positive, entitlement, tenant and MySQL tests pass.
+- [ ] **D08 — F8 Customer Complaint Analysis.** Complete channel/category/severity classification, trend/theme, resolution metrics, case workflow and sensitive-text controls.  
+  **Accept when:** duplicate, ambiguous, low-confidence, missing-source and privacy tests pass.
+- [ ] **D09 — F1–F8 cross-feature independence verification.** Disable other paid features one at a time and verify each feature remains functional and data-safe.  
+  **Accept when:** automated entitlement matrix passes for all eight features.
+
+### Phase E — universal AI Gateway and F10
+
+- [ ] **E01 — Implement canonical AI Gateway contract (ARCH-T088).** Define internal interfaces, DTOs, capability declarations, normalized errors and fake-adapter contract tests.  
+  **Accept when:** feature code depends only on the internal interface.
+- [ ] **E02 — Implement provider/model registry and routing profiles (ARCH-T089).** Store provider, model, endpoint, capability, state and routing centrally with privileged administration.  
+  **Accept when:** configuration can be validated, activated and rolled back without feature-code edits.
+- [ ] **E03 — Implement credential and secret controls (ARCH-T090).** Add encrypted/secret-manager references, rotation and redacted audit.  
+  **Accept when:** secrets are write-only and never appear in API responses, logs or client bundles.
+- [ ] **E04 — Implement adapters, capability-aware routing and resilience (ARCH-T091).** Add sandbox adapters, approved fallback, timeouts, bounded retries, rate limits and circuit breakers.  
+  **Accept when:** fake and provider-sandbox contract tests pass.
+- [ ] **E05 — Implement usage, cost, quota and health telemetry (ARCH-T092).** Track usage, latency, failures and available cost without storing sensitive prompts unnecessarily.  
+  **Accept when:** quotas, telemetry redaction and provider-health tests pass.
+- [ ] **E06 — Route all AI-dependent services through the gateway.** Audit the full codebase for direct vendor SDK/endpoint calls, including document extraction and future feature adapters.  
+  **Accept when:** no feature/service bypasses the gateway and the search/audit evidence is recorded.
+- [ ] **E07 — Complete F10 grounded business-data coverage.** Add only verified source domains (sales/revenue, margins, cash flow, customer, supplier, inventory/product, expenses and complaints as available).  
+  **Accept when:** each supported question has deterministic expected answers, source evidence, freshness/coverage and abstention tests.
+- [ ] **E08 — Complete F10 security and interaction lifecycle.** Finish role-aware retrieval, prompt-injection/data-exfiltration defenses, web/Android history, feedback and owner-confirmed proposals.  
+  **Accept when:** cross-tenant, role, quota and end-to-end tests pass; no operational action is executed automatically.
+- [ ] **E09 — Complete F10 acceptance.** Run API/MySQL, web build, Flutter analysis/tests and end-to-end business scenarios on the same commit.  
+  **Accept when:** all checks pass and owner-facing evidence is recorded. F10 remains IN PROGRESS until then.
+
+### Phase F — universal Payment Gateway and billing
+
+- [ ] **F01 — Define canonical Payment Gateway contract (ARCH-T093).** Define provider-neutral operations, DTOs, capabilities and fake-adapter tests.  
+  **Accept when:** subscription/domain code has no vendor-specific dependency.
+- [ ] **F02 — Implement gateway registry and secure activation (ARCH-T094).** Add database-backed gateway configuration, encrypted credentials, test/live separation and audited activation/rollback.  
+  **Accept when:** secrets and environment separation tests pass.
+- [ ] **F03 — Implement provider-independent subscription/payment ledger (ARCH-T095).** Add signed webhook inbox, idempotency, replay/out-of-order handling and reconciliation.  
+  **Accept when:** duplicate/replayed/out-of-order events cannot duplicate or regress financial effects.
+- [ ] **F04 — Finalize plans and independent feature entitlements (BILL-T001–002).** Define versioned plan catalogue, feature entitlements, quotas and upgrade/downgrade rules.  
+  **Accept when:** server-side entitlement matrix tests pass.
+- [ ] **F05 — Implement subscription lifecycle and usage metering (BILL-T003–004).** Cover trial, active, past due, grace, cancelled, expired and quota enforcement.  
+  **Accept when:** lifecycle transition and usage tests pass.
+- [ ] **F06 — Complete Plan & Billing UI (BILL-T005).** Display plan, enabled features, usage, payment/subscription status and permitted actions.  
+  **Accept when:** web and Android states match server entitlements.
+- [ ] **F07 — Integrate gateway adapters and billing events (BILL-T006–007).** Add sandbox checkout/status/refund where supported and secure webhook processing.  
+  **Accept when:** sandbox end-to-end tests pass without storing raw card data.
+- [ ] **F08 — Complete downgrade, grace, cancellation and support controls (BILL-T008–009).** Preserve customer data and audit all privileged overrides.  
+  **Accept when:** lifecycle, access and audit tests pass.
+- [ ] **F09 — Complete billing acceptance (BILL-T010).** Test successful/failed payments, retries, cancellation, expiry, refund, gateway switch and export.  
+  **Accept when:** provider switch preserves internal subscriptions and entitlement history.
+
+### Phase G — web, Android, scale and release acceptance
+
+- [ ] **G01 — Complete web screen and workflow parity.** Finish onboarding, business setup, upload/review, masters, transactions, ledgers, feature workspaces, reports, settings, approvals and billing.  
+  **Accept when:** responsive browser workflow tests pass for all released capabilities.
+- [ ] **G02 — Complete Flutter/Android workflow parity.** Finish authentication, upload/recovery, review, masters, business workflows, feature screens, history, settings and billing.  
+  **Accept when:** Android build, analyzer, widget and device/network tests pass.
+- [ ] **G03 — Complete accessibility and failure-state coverage.** Test keyboard/focus, screen readers, contrast, touch targets, poor network, retries, interrupted sessions and restored state.  
+  **Accept when:** agreed accessibility and failure-state checks pass on web and Android.
+- [ ] **G04 — Run full end-to-end business journeys.** Exercise a new workspace from upload through reviewed posting, ledgers, each independently entitled feature, decision assistant and billing sandbox.  
+  **Accept when:** expected outcomes reconcile to the golden datasets and no tenant/role/entitlement regression occurs.
+- [ ] **G05 — Run performance and 100,000-user capacity validation.** Establish realistic workload assumptions; load-test API, database, queues, storage and reporting; tune bottlenecks.  
+  **Accept when:** measured results meet owner-approved throughput/latency/error and cost targets. Do not claim 100k capacity without evidence.
+- [ ] **G06 — Complete independent security and architecture review.** Review authentication, tenant isolation, authorization, uploads, secrets, AI data handling, payments, dependencies and deployment.  
+  **Accept when:** critical/high findings are fixed or explicitly risk-accepted by the owner and retested.
+- [ ] **G07 — Complete staging release rehearsal.** Deploy from a clean commit, run migrations, smoke tests, backup, restore, rollback and monitoring checks.  
+  **Accept when:** release/rollback evidence is recorded for the same release candidate.
+- [ ] **G08 — Obtain owner acceptance and production approval.** Present known limitations, operating cost, privacy/provider approvals, support/incident ownership and deployment plan.  
+  **Accept when:** explicit approval is recorded. Do not activate live providers or production billing before this gate.
+
+### Current starting point
+
+Start with **A01**. The latest architect review identified the malformed migration import as the immediate CI blocker. After A01 is verified, proceed to A02; do not jump ahead or mark earlier tasks complete based on historical runs.
+
+**Execution log template (append one entry per completed task):**
+
+| Task | Commit SHA | Verification run / command | Result | Date | Notes |
+|---|---|---|---|---|---|
+| — | — | — | — | — | No tasks in this execution checklist have been newly verified by this checklist yet. |
