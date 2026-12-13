@@ -173,3 +173,18 @@ A feature is not complete until:
 Track each backlog item with: ID, feature, user story, priority (P0/P1/P2), dependency, UI screen, API endpoint, database entities, acceptance criteria, test cases, status, owner and evidence/PR link.
 
 **Initial priority convention:** P0 = release blocker/data integrity/security; P1 = required for first usable release; P2 = later enhancement. Phase number (P0–P10) is delivery sequence, not backlog priority.
+
+
+## 9. Cross-cutting provider abstraction workstream
+The provider-neutral architecture is a required shared platform capability, not a feature-specific implementation. Follow `docs/architecture/PROVIDER_ABSTRACTION_CONTRACT_v1.md`.
+
+Delivery order:
+1. Define AI Gateway and Payment Gateway interfaces, normalized DTOs/errors, capability declarations and adapter contracts.
+2. Implement fake adapters and contract tests before connecting real vendors.
+3. Implement database-backed provider/model/gateway registries, routing profiles, encrypted secret references, privileged administration and audit/rollback.
+4. Implement AI usage/cost metering, capability-aware routing, approved fallback, timeouts, bounded retries, rate limits and circuit breakers.
+5. Implement payment webhook verification, idempotent inbox processing, provider-independent subscription/transaction state and reconciliation.
+6. Add vendor adapters incrementally. Provider selection and endpoint/model changes should be configuration-only when the required capability already exists.
+7. Keep production provider activation disabled until credentials, vendor data-processing/security review, monitoring and rollback are approved.
+
+**Acceptance:** F1–F10 and subscription modules contain no direct vendor SDK/API calls; adapter contract suites pass; active provider changes do not require feature/domain code changes; secrets are never returned/logged; payment webhook replay cannot duplicate effects; internal entitlements survive gateway changes; failure/fallback behavior is bounded and auditable. This workstream must be represented in the shared platform backlog and release gates.
