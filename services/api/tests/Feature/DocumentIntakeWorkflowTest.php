@@ -97,6 +97,34 @@ class DocumentIntakeWorkflowTest extends TestCase
         $this->assertDatabaseCount('business_document_records', 0);
     }
 
+    public function test_document_review_accepts_half_up_rounded_decimal_line_totals(): void
+    {
+        Storage::fake('private');
+        [$token, $workspace, $business] = $this->ownerAndBusiness('ingest-decimal-rounding@example.com');
+        $fileId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson('/api/v1/workspace/files', [
+                'file' => UploadedFile::fake()->createWithContent('rounding.csv', "item,qty,rate\\nA,3,0.335\\n"),
+                'business_id' => $business,
+            ])->assertCreated()->json('data.id');
+        $documentId = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/documents/{$fileId}/intake")
+            ->assertCreated()->json('data.id');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->putJson("/api/v1/workspace/businesses/{$business}/documents/{$documentId}/review", [
+                'document_type' => 'PURCHASE_INVOICE', 'supplier_name' => 'Precision Supplies',
+                'invoice_number' => 'ROUND-100', 'invoice_date' => '2026-12-10',
+                'currency' => 'INR', 'subtotal' => '1.01', 'discount_total' => '0.00',
+                'tax_total' => '0.00', 'grand_total' => '1.01',
+                'line_items' => [[
+                    'description' => 'Fractional item', 'quantity' => '3',
+                    'unit' => 'EA', 'rate' => '0.335', 'tax_amount' => '0.00',
+                    'line_total' => '1.01',
+                ]],
+            ])->assertOk()->assertJsonPath('data.approval_allowed', true)
+            ->assertJsonPath('data.validation_errors', []);
+    }
+
     public function test_configured_extraction_prefills_unverified_fields_without_posting(): void
     {
         Storage::fake('private');
