@@ -449,7 +449,7 @@ Architecture tasks cover the complete system: web, Android, API, data, security,
 
 | Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
 |---|---|---:|---|---|---|
-| F10-T001 | Define supported business questions and explicit out-of-scope actions | P0 | ARCH-T061, ARCH-T064 | Assistant scope and prohibited actions documented | BACKLOG |
+| F10-T001 | Define supported business questions and explicit out-of-scope actions | P0 | ARCH-T061, ARCH-T064 | Supported question families, prohibited actions, answer contract and abstention rules documented in docs/F10_AI_BUSINESS_DECISION_ASSISTANT.md | IN PROGRESS |
 | F10-T002 | Implement permission-aware retrieval over approved business data | P0 | ARCH-T047, ARCH-T053, ARCH-T061 | Retrieval cannot cross workspace or role boundary | BACKLOG |
 | F10-T003 | Implement grounded answer format with source citations/evidence | P0 | F10-T002, CORE-T003 | Material claims link to source metrics/records | BACKLOG |
 | F10-T004 | Implement missing-data detection and abstention responses | P0 | ARCH-T059, F10-T003 | No answer invented when evidence is insufficient | BACKLOG |
