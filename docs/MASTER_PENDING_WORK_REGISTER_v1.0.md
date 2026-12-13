@@ -377,6 +377,47 @@ Before starting more feature work, reconcile this register against the live repo
 5. Record commit SHA, test command/workflow run and evidence for every completed task.
 6. Identify dependencies and execute the highest-priority unblocked work.
 
+
+## 14. Full-codebase architect review — 13 December 2026 (first-pass findings)
+
+**Review method:** structured review across five architecture lenses: platform/architecture, application security and tenancy, data/ledger integrity, web/Android integration, and CI/release engineering. The repository tree contained 264 tracked files. The review inspected the current main-branch tree, the API and client CI workflows, key Laravel controllers/middleware/services, representative migrations and feature tests, web/mobile manifests, API routes, architecture/security documents, and the latest available workflow jobs/logs. This is a first-pass review of the codebase, not a claim that every line in all 264 files has been independently audited. Findings below are evidence-led and remain open until fixed and revalidated.
+
+### Critical — fix before further feature work
+
+| ID | Finding | Evidence | Required action | Status |
+|---|---|---|---|---|
+| ARCH-REV-001 | API CI is failing at PHP syntax validation. | Workflow run `49073737709`, job `150953208951`: PHPStan passed, then syntax check failed at `services/api/database/migrations/2026_12_12_000041_add_f9_source_idempotency.php:3`; the `Illuminate\\Database...` imports contain doubled namespace separators. Formatting, PHPUnit, MySQL migrations/integration tests, container build, compose readiness and backup/restore steps were skipped. | Correct the migration imports; run PHP lint over every PHP file; rerun the complete G3 API workflow and inspect the MySQL stages. | BLOCKED |
+| ARCH-REV-002 | Migration sequence contains two migrations with the same `000041` timestamp prefix. | `2026_12_12_000041_add_f9_source_idempotency.php` and `2026_12_12_000041_create_f9_recommendation_history.php`. | Give every migration a unique, strictly ordered timestamp; verify fresh install and rollback/reapply on MySQL 8. Do not change F9 feature scope while correcting migration ordering. | BACKLOG |
+
+### High — architecture and dependency closure
+
+| ID | Finding | Evidence | Required action | Status |
+|---|---|---|---|---|
+| ARCH-REV-003 | Composer dependency installation is not reproducible. | The inspected API tree has no `services/api/composer.lock`; CI explicitly falls back to `composer update` when the lock file is absent. | Generate and commit a reviewed lock file; make CI use `composer install` only; add dependency audit/update policy. | BACKLOG |
+| ARCH-REV-004 | Exact decimal library is used by API controllers but is not declared as a direct API dependency. | `DocumentIntakeController.php` imports `Brick\\Math\\BigDecimal` and `RoundingMode`; inspected `services/api/composer.json` does not declare `brick/math`. | Declare the package directly, lock it, and test clean Composer installation plus exact-decimal financial cases. | BACKLOG |
+| ARCH-REV-005 | The universal AI Gateway is requirements-only; document extraction currently calls a configured HTTP endpoint directly. | `DocumentExtractionService.php` reads endpoint/token config and issues an HTTP multipart request itself. The provider abstraction contract requires feature modules to use a central gateway. | Route extraction through the shared provider-neutral gateway/capability adapter; retain schema validation, secret protection, privacy approval and fake-adapter contract tests. No vendor production activation without owner approval. | BACKLOG |
+| ARCH-REV-006 | F10 is still a limited evidence-availability / deterministic workflow, not the complete cross-business decision assistant. | `DecisionAssistantController.php` currently registers F6 product profitability, F7 expenses and F8 complaints as sources; provider generation is disabled. | Expand only to verified source domains (sales, cash flow, customer and supplier) after ledger/permission contracts are ready; provide deterministic answers, source-level evidence and abstention. | IN PROGRESS |
+| ARCH-REV-007 | Role/permission policy is currently a small static role-to-grant map; full resource and action matrix is not yet evidenced. | `config/authorization.php` defines broad OWNER/ADMIN/MANAGER/ACCOUNTANT/INVENTORY_OPERATOR/VIEWER grants; middleware checks role grants. | Reconcile the full permission matrix with route policy coverage, business/branch scoping, sensitive data, approval limits and background jobs; add positive and negative tests for every role/action family. | IN PROGRESS |
+
+### Release and test evidence
+
+- Latest inspected G3 API workflow run: **FAILURE** (run `49073737709`); failure is confirmed above. Later API test, MySQL and container steps did not execute.
+- Latest inspected G3 client run: **SUCCESS** (run `49073523049`, commit `677be8c...`), but it is not evidence for the current main HEAD. Re-run web and Android checks on the current HEAD after the next code change.
+- Latest inspected G2 architecture validation run: **SUCCESS** (run `49086697032`), validating the documentation/index change only; it is not a full application acceptance run.
+- Do not mark G3, G4, F6, F7, F8 or F10 fully accepted based on these results. MySQL integration, full regression, security and end-to-end evidence remain outstanding.
+
+### Review scope follow-up still required
+
+1. Complete file-by-file audit of all API controllers/services/models/middleware and every migration, including FK/index/tenant-scope invariants.
+2. Complete route-to-permission-to-entitlement coverage audit, including branch scope and all asynchronous/queue/file/export paths.
+3. Complete feature-by-feature review of F1–F8 code against its specification and golden datasets (F9 remains PARKED and is not to be advanced).
+4. Complete web and Flutter screen/API parity, session expiry, upload/retry, history and accessibility review.
+5. Complete infrastructure review of Docker, storage, queue, backups, observability, secrets, deployment and recovery runbooks.
+6. Run clean-install Composer, MySQL 8 migration/rollback, API, web, Flutter, Android emulator, tenant/role/entitlement and end-to-end tests on the same current commit.
+7. Record each confirmed finding with severity, exact file/line, fix commit and retest evidence; close only after evidence passes.
+
+**Review conclusion:** the repository has meaningful platform, ledger, feature and client foundations, but the current evidence does not support calling the application production-ready or the pending register reconciled. The immediate blocker is the PHP migration syntax failure. F9 remains PARKED.
+
 ## 13. Completion policy
 
 - A commit is not proof of completion.
