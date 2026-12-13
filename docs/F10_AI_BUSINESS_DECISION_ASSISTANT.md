@@ -3,7 +3,7 @@
 **Feature key:** `ai_business_decision_assistant`  
 **Entitlement key:** `ai_business_decision_assistant`  
 **Commercial access:** Growth limited; Pro full, subject to the versioned plan/entitlement configuration.  
-**Status:** IN PROGRESS — scope and safety contract started.  
+**Status:** IN PROGRESS — scope contract and initial deterministic evidence-context API implemented; not feature-complete.  
 **Implementation principle:** evidence retrieval and deterministic ranking first; language-model generation is a presentation layer, never the source of business facts.
 
 ## 1. Purpose
@@ -94,3 +94,11 @@ Material claims must link to evidence the requesting user is allowed to open. If
 - F9 is parked and must not be treated as a trusted source until its own acceptance gate passes.
 - Growth limited vs Pro full must be enforced using the entitlement system, not client-side hiding.
 - No model/provider is assumed configured or approved.
+
+## Implemented API foundation (2026-12-13)
+
+- `GET /api/v1/workspace/businesses/{businessId}/decision-assistant/context` is protected by `feature:ai_business_decision_assistant` and `workspace.permission:records.read`.
+- Business authorization is checked before source retrieval. Initial read-only adapters inspect only entitled F6/F7/F8 aggregate records, scoped by workspace, business and requested date range.
+- Locked, missing, empty and available source states are explicit. The context response contains aggregate evidence references only; it does not expose raw customer, employee, complaint text or document contents.
+- F9 is explicitly UNVERIFIED and excluded while parked. AI provider generation is disabled and no recommendations are generated yet.
+- Tests were added for entitlement denial, F9 exclusion and date bounds; execution is pending CI.
