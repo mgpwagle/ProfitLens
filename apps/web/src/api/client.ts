@@ -621,3 +621,41 @@ export async function getDecisionAssistantContext(businessId: string, from: stri
   );
   return result.data;
 }
+
+export type F10Answer = {
+  status: 'ANSWERED' | 'ABSTAINED';
+  confidence: number;
+  answer: string;
+  facts: Array<Record<string, unknown>>;
+  calculations: Array<{ name: string; formula: string; version: string }>;
+  citations: Array<{ source: string; table: string; reference: string; business_id: string; period: { from: string; to: string }; freshness: string }>;
+  confidence_reason: string;
+  limitations: string[];
+  suggested_actions: Array<{ action_key: string; description: string }>;
+};
+export type F10AskResult = {
+  conversation_id: string;
+  message_id: string;
+  answer: F10Answer;
+  proposals: Array<{ id: string; action_key: string; description: string; status: string }>;
+  usage: { used: number; limit: number; tier: string };
+};
+export async function askDecisionAssistant(businessId: string, input: { question: string; from: string; to: string; conversation_id?: string }): Promise<F10AskResult> {
+  const r = await apiRequest<ApiEnvelope<F10AskResult>>(`/workspace/businesses/${encodeURIComponent(businessId)}/decision-assistant/ask`, { method: 'POST', workspace: true, body: input });
+  return r.data;
+}
+export async function getDecisionConversations(businessId: string): Promise<Array<{ id: string; title: string; updated_at: string }>> {
+  const r = await apiRequest<ApiEnvelope<Array<{ id: string; title: string; updated_at: string }>>>(`/workspace/businesses/${encodeURIComponent(businessId)}/decision-assistant/conversations`, { workspace: true });
+  return r.data;
+}
+export async function getDecisionConversation(businessId: string, conversationId: string): Promise<{ conversation: Record<string, unknown>; messages: Array<Record<string, unknown>> }> {
+  const r = await apiRequest<ApiEnvelope<{ conversation: Record<string, unknown>; messages: Array<Record<string, unknown>> }>>(`/workspace/businesses/${encodeURIComponent(businessId)}/decision-assistant/conversations/${encodeURIComponent(conversationId)}`, { workspace: true });
+  return r.data;
+}
+export async function sendDecisionFeedback(businessId: string, messageId: string, input: { rating: 'HELPFUL' | 'NOT_HELPFUL' | 'REPORT_ISSUE'; reason_code?: string; comment?: string }): Promise<void> {
+  await apiRequest(`/workspace/businesses/${encodeURIComponent(businessId)}/decision-assistant/messages/${encodeURIComponent(messageId)}/feedback`, { method: 'POST', workspace: true, body: input });
+}
+export async function decideDecisionProposal(businessId: string, proposalId: string, decision: 'CONFIRMED' | 'DISMISSED', owner_note?: string): Promise<{ proposal_id: string; status: string; executed: false }> {
+  const r = await apiRequest<ApiEnvelope<{ proposal_id: string; status: string; executed: false }>>(`/workspace/businesses/${encodeURIComponent(businessId)}/decision-assistant/proposals/${encodeURIComponent(proposalId)}/decision`, { method: 'POST', workspace: true, body: { decision, owner_note } });
+  return r.data;
+}
