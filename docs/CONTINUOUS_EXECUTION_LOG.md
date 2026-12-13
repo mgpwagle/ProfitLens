@@ -403,3 +403,14 @@ Owner decision: treat the payment feature set as implemented at the current high
 - F10 remains incomplete: no grounded question/answer endpoint, calculation-backed source citations, confidence/abstention engine, owner-confirmed action workflow, conversation history, feedback capture, or complete Growth/Pro quota enforcement.
 - CI evidence: API workflow run #610 failed at PHP syntax validation in the existing F9 migration `2026_12_12_000041_add_f9_source_idempotency.php` (unexpected fully qualified name `\\Database` at line 3). F9 remains parked; this blocker is recorded rather than silently changing F9. New API run #613 and web/Android run #190 are still running; no pass is claimed.
 - Latest F10 web commits: `7692e3196f301cdb8f92cd3fab98b335f9b7b168`, `2de28965b29ec8cb05ae58cf90f32d02922e4dc2`, `3a92afb10f909b6680172e6ca853743a1d52d831`.
+
+
+### 2026-12-13 — F10 grounded workflows and plan controls (IN PROGRESS)
+- Added F10 schema for tenant/business-scoped conversations, messages, feedback, owner decision proposals and usage events; extended F10 feature entitlements with plan tier and monthly quota.
+- Added deterministic F7 posted-expense total and F8 complaint count/status answers. Expense sums use exact decimal arithmetic and reject mixed-currency aggregation. Unsupported questions and missing data abstain with zero confidence and no fabricated citations.
+- Added formula/version, source table/reference, business ID, period, freshness and confidence metadata to supported answers.
+- Added server-side Growth/Pro policy: explicit tier assignment required; Growth is limited to posted-expense questions, Pro also permits complaint analytics. Default monthly question limits are 100 for Growth and 1,000 for Pro, overridable on the entitlement record. Usage reservation is serialized with an entitlement-row lock.
+- Added conversation persistence/history, feedback, owner/admin proposal confirmation/dismissal (decision record only; no business action), secured routes and rate limits.
+- Added web and Flutter F10 question/answer screens; web surfaces history and evidence, Flutter surfaces answers, citations, feedback and proposal review.
+- Added feature tests for F7 calculation/citation, abstention, history, feedback, quota, missing tier and cross-workspace access. CI exposed and fixed escaped route newlines, PHP namespace escaping, and Flutter analyzer lint; latest API and mobile workflows are still running as of this log entry.
+- Remaining gates: inspect actual latest CI results; resolve any PHPStan/API/MySQL failures; add role-restricted and concurrency tests; surface mobile conversation history; complete additional approved source adapters for sales/revenue, margins, cash flow, retention, supplier, inventory and employee analytics; complete owner end-to-end testing. Do not mark F10 done.
