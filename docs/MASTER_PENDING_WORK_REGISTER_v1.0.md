@@ -450,8 +450,8 @@ Before starting more feature work, reconcile this register against the live repo
   **Accept when:** fresh MySQL 8 migration, rollback where supported, and re-apply pass.
 - [ ] **A03 — Add and commit Composer dependency lock.** Generate `services/api/composer.lock` from the declared manifest; change CI from `composer update` fallback to deterministic `composer install`.  
   **Accept when:** clean install succeeds from the committed lock file.
-- [ ] **A04 — Declare direct decimal dependency.** Add `brick/math` to `services/api/composer.json`, lock it and verify exact decimal arithmetic paths.  
-  **Accept when:** clean dependency install and decimal unit/API tests pass.
+- [~] **A04 — Declare direct decimal dependency (IN PROGRESS).** Added `brick/math:^0.14` as a direct API dependency; the committed lock already contains `brick/math` 0.14.8 transitively, and a lock metadata refresh is queued. Added exact-decimal unit coverage for addition, multiplication, half-up rounding, division and large values, plus a document-review API rounding case.  
+  **Accept when:** refreshed lock is committed, clean dependency install and decimal unit/API tests pass.
 - [ ] **A05 — Run and fix the complete API CI pipeline.** Include syntax, static analysis, formatting, unit/feature tests, MySQL 8 migration/integration, container build and readiness checks.  
   **Accept when:** latest workflow for the final commit is green; record run ID and commit SHA.
 - [ ] **A06 — Establish a repeatable clean-checkout baseline.** Document and execute the supported local/CI setup from a clean checkout without relying on untracked files or generated local state.  
