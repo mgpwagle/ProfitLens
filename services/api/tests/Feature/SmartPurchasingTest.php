@@ -274,6 +274,29 @@ class SmartPurchasingTest extends TestCase
         $this->assertSame(1, DB::table('f9_planning_items')->where('business_id', $otherBusiness)->count());
     }
 
+
+    public function test_f9_planning_settings_are_business_scoped_and_validate_formula_inputs(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f9-settings@example.com');
+        $this->enableF9($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/purchasing/settings";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base)->assertOk()->assertJsonPath('data.review_period_days', 7)
+            ->assertJsonPath('data.demand_lookback_days', 30);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->putJson($base, [
+                'review_period_days' => 14, 'safety_stock_base' => '3.250000',
+                'demand_lookback_days' => 60, 'stale_demand_days' => 10, 'stale_stock_days' => 5,
+            ])->assertOk()->assertJsonPath('data.review_period_days', 14)
+            ->assertJsonPath('data.safety_stock_base', '3.250000')
+            ->assertJsonPath('data.demand_lookback_days', 60);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->putJson($base, [
+                'review_period_days' => 0, 'safety_stock_base' => '-1',
+                'demand_lookback_days' => 5, 'stale_demand_days' => 0, 'stale_stock_days' => 0,
+            ])->assertStatus(422);
+    }
+
     private function ownerAndBusiness(string $email): array
     {
         $user = $this->postJson('/api/v1/auth/register', [
