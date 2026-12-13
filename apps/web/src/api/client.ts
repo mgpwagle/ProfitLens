@@ -592,3 +592,32 @@ export async function importPurchasingCsv(businessId:string,file:File,dryRun=tru
  if(!response.ok){if(response.status===401)clearClientSession();const e=body as ApiErrorBody|null;throw new ApiError(e?.error?.message??'Purchasing CSV import failed.',response.status,e?.error?.code,e?.error?.details);}
  return (body as ApiEnvelope<PurchasingCsvResult>).data;
 }
+
+export type DecisionEvidenceSource = {
+  source: string;
+  key: string;
+  label: string;
+  status: 'LOCKED' | 'NEEDS_SETUP' | 'AVAILABLE' | 'NOT_ENOUGH_DATA' | 'UNVERIFIED' | 'STALE' | string;
+  record_count: number | null;
+  period: { from: string; to: string };
+  evidence: Array<{ type: string; source: string; record_count: number; date_range: { from: string; to: string }; reference: string }>;
+};
+export type DecisionAssistantContext = {
+  assistant: string;
+  mode: string;
+  provider_generation: string;
+  readiness: string;
+  period: { from: string; to: string };
+  available_source_count: number;
+  sources: DecisionEvidenceSource[];
+  recommendations: Array<Record<string, unknown>>;
+  limitations: string[];
+};
+export async function getDecisionAssistantContext(businessId: string, from: string, to: string): Promise<DecisionAssistantContext> {
+  const query = new URLSearchParams({ from, to });
+  const result = await apiRequest<ApiEnvelope<DecisionAssistantContext>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/decision-assistant/context?${query.toString()}`,
+    { workspace: true },
+  );
+  return result.data;
+}
