@@ -207,7 +207,7 @@ class DecisionAssistantController extends Controller
         }
 
         $normalized = mb_strtolower($question);
-        $answer = $this->answerDeterministically($normalized, $workspaceId, $businessId, $from, $to);
+        $answer = $this->answerDeterministically($normalized, $workspaceId, $businessId, $from, $to, $quotaState['tier']);
         $userMessageId = (string) \Illuminate\Support\Str::uuid();
         $assistantMessageId = (string) \Illuminate\Support\Str::uuid();
         DB::transaction(function () use ($workspaceId, $businessId, $userId, $conversationId, $question, $answer, $userMessageId, $assistantMessageId): void {
@@ -241,7 +241,7 @@ class DecisionAssistantController extends Controller
         ]], 201);
     }
 
-    private function answerDeterministically(string $question, string $workspaceId, string $businessId, string $from, string $to): array
+    private function answerDeterministically(string $question, string $workspaceId, string $businessId, string $from, string $to, string $tier): array
     {
         if (preg_match('/\\b(expense|expenses|spend|spending|costs)\\b/', $question)) {
             if (! app(FeatureEntitlementService::class)->allows($workspaceId, 'expense_leak_detector') || ! Schema::hasTable('f7_expenses')) {
@@ -269,6 +269,7 @@ class DecisionAssistantController extends Controller
         }
 
         if (preg_match('/\\b(complaint|complaints|customer issue|customer issues)\\b/', $question)) {
+            if ($tier !== 'PRO') return $this->abstain('Complaint analytics is part of the Pro F10 allowance. Growth currently includes posted-expense questions.', $from, $to);
             if (! app(FeatureEntitlementService::class)->allows($workspaceId, 'customer_complaint_analysis') || ! Schema::hasTable('f8_complaint_cases')) {
                 return $this->abstain('Complaint records are unavailable or the Customer Complaint Analysis feature is not enabled.', $from, $to);
             }
