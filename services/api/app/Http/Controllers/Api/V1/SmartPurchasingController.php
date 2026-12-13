@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use App\Services\AuditLogger;
 use App\Services\F9\PurchasingRecommendationService;
 use App\Services\WorkspaceBusinessAccess;
@@ -17,6 +19,7 @@ class SmartPurchasingController extends Controller
     {
         [$workspaceId] = $this->scope($request, $businessId, $access);
         $settings = DB::table('f9_planning_settings')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->first();
+        if ($settings !== null) $settings->safety_stock_base = $this->formatQuantity((string) $settings->safety_stock_base);
         return response()->json(['data' => $settings ?? [
             'review_period_days' => 7, 'safety_stock_base' => '0.000000',
             'demand_lookback_days' => 30, 'stale_demand_days' => 7, 'stale_stock_days' => 7,
@@ -106,7 +109,9 @@ class SmartPurchasingController extends Controller
             throw $e;
         }
         $audit->record('f9.demand_observation.created', $workspaceId, $userId, ['business_id' => $businessId, 'planning_item_id' => $itemId, 'observation_id' => $id]);
-        return response()->json(['data' => DB::table('f9_demand_observations')->where('id', $id)->first()], 201);
+        $observation = DB::table('f9_demand_observations')->where('id', $id)->first();
+        $observation->quantity_base = $this->formatQuantity((string) $observation->quantity_base);
+        return response()->json(['data' => $observation], 201);
     }
 
     public function storeStock(Request $request, string $businessId, string $itemId, WorkspaceBusinessAccess $access, AuditLogger $audit)
@@ -368,6 +373,12 @@ class SmartPurchasingController extends Controller
     private function itemExists(string $workspaceId, string $businessId, string $itemId): void
     {
         abort_unless(DB::table('f9_planning_items')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('id', $itemId)->where('active', true)->exists(), 404);
+    }
+
+
+    private function formatQuantity(string $value): string
+    {
+        return BigDecimal::of($value)->toScale(6, RoundingMode::HALF_UP)->__toString();
     }
 
     private function scope(Request $request, string $businessId, WorkspaceBusinessAccess $access): array
