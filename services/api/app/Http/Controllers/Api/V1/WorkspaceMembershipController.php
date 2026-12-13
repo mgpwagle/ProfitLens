@@ -93,15 +93,17 @@ class WorkspaceMembershipController extends Controller
     {
         $data = $request->validate(['invitation_token' => ['required', 'string', 'size:64']]);
         $user = $request->user();
-        $invite = DB::table('workspace_invitations')->where('token_hash', hash('sha256', $data['invitation_token']))
-            ->where('status', 'PENDING')->whereNull('revoked_at')->where('expires_at', '>', now())
-            ->lockForUpdate()->first();
 
-        if (! $invite || ! hash_equals($invite->invited_email_lookup_hash, $this->emailHash($user->emailAddress()))) {
-            throw ValidationException::withMessages(['invitation_token' => 'This invitation is invalid, expired or belongs to another account.']);
-        }
+        $accepted = DB::transaction(function () use ($data, $user, $audit) {
+            $invite = DB::table('workspace_invitations')
+                ->where('token_hash', hash('sha256', $data['invitation_token']))
+                ->where('status', 'PENDING')->whereNull('revoked_at')
+                ->where('expires_at', '>', now())->lockForUpdate()->first();
 
-        DB::transaction(function () use ($invite, $user, $audit): void {
+            if (! $invite || ! hash_equals($invite->invited_email_lookup_hash, $this->emailHash($user->emailAddress()))) {
+                throw ValidationException::withMessages(['invitation_token' => 'This invitation is invalid, expired or belongs to another account.']);
+            }
+
             $membership = DB::table('workspace_memberships')->where('workspace_id', $invite->workspace_id)
                 ->where('user_id', $user->id)->lockForUpdate()->first();
             if ($membership) {
@@ -115,15 +117,21 @@ class WorkspaceMembershipController extends Controller
                     'created_at' => now(),
                 ]);
             }
-            DB::table('workspace_invitations')->where('id', $invite->id)->where('status', 'PENDING')->update([
-                'status' => 'ACCEPTED', 'accepted_by_user_id' => $user->id, 'accepted_at' => now(),
-            ]);
+            $changed = DB::table('workspace_invitations')->where('id', $invite->id)
+                ->where('status', 'PENDING')->update([
+                    'status' => 'ACCEPTED', 'accepted_by_user_id' => $user->id, 'accepted_at' => now(),
+                ]);
+            if ($changed !== 1) {
+                throw ValidationException::withMessages(['invitation_token' => 'This invitation has already been used.']);
+            }
             $audit->record('WORKSPACE_INVITATION_ACCEPTED', $invite->workspace_id, $user->id, [
                 'invitation_id' => $invite->id,
             ]);
+
+            return ['workspace_id' => $invite->workspace_id, 'role_key' => $invite->role_key];
         });
 
-        return response()->json(['data' => ['accepted' => true, 'workspace_id' => $invite->workspace_id, 'role_key' => $invite->role_key]]);
+        return response()->json(['data' => ['accepted' => true] + $accepted]);
     }
 
     public function changeRole(Request $request, string $userId, AuditLogger $audit)
