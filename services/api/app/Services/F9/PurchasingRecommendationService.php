@@ -18,7 +18,12 @@ class PurchasingRecommendationService
         $business = DB::table('businesses')->where('workspace_id', $workspaceId)->where('id', $businessId)->first();
         $timezone = $business->timezone_name ?: config('app.timezone');
         $today = Carbon::now($timezone)->startOfDay();
-        $lookbackDays = 30;
+        $settings = DB::table('f9_planning_settings')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->first();
+        $lookbackDays = (int) ($settings->demand_lookback_days ?? 30);
+        $staleDemandDays = (int) ($settings->stale_demand_days ?? 7);
+        $staleStockDays = (int) ($settings->stale_stock_days ?? 7);
+        $reviewDays = (int) ($settings->review_period_days ?? 7);
+        $safetyMicros = $this->toMicros((string) ($settings->safety_stock_base ?? '0'));
         $cutoff = $today->copy()->subDays($lookbackDays - 1);
         $observations = DB::table('f9_demand_observations')
             ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
@@ -48,7 +53,7 @@ class PurchasingRecommendationService
         if ($lastDemandAt) {
             $demandObservedAt = Carbon::parse($lastDemandAt, $timezone);
             if ($demandObservedAt->gt($today->copy()->endOfDay())) $reasons[] = 'FUTURE_DEMAND_OBSERVATION';
-            elseif ($demandObservedAt->lt($today->copy()->subDays(7))) $reasons[] = 'STALE_DEMAND_OBSERVATION';
+            elseif ($demandObservedAt->lt($today->copy()->subDays($staleDemandDays))) $reasons[] = 'STALE_DEMAND_OBSERVATION';
         }
         if ($coveredDays < 14) $reasons[] = 'INSUFFICIENT_DEMAND_COVERAGE';
 
@@ -66,7 +71,7 @@ class PurchasingRecommendationService
             $countedAt = Carbon::parse($stock->counted_at, $timezone);
             $stockAge = $countedAt->diffInDays($today, false);
             if ($stockAge < 0) $reasons[] = 'FUTURE_STOCK_COUNT';
-            elseif ($stockAge > 7) $reasons[] = 'STALE_STOCK_COUNT';
+            elseif ($stockAge > $staleStockDays) $reasons[] = 'STALE_STOCK_COUNT';
             $netStock = $this->toMicros((string) $stock->on_hand_base)
                 - $this->toMicros((string) $stock->reserved_base)
                 - $this->toMicros((string) $stock->blocked_base);
@@ -95,8 +100,6 @@ class PurchasingRecommendationService
         $suggested = null;
         $reorderPoint = null;
         if ($ready && $dailyDemand !== null && $netStock !== null && $leadTime !== null) {
-            $reviewDays = 7;
-            $safetyMicros = 0; // Explicit, visible default until business settings are configured.
             $reorderPoint = $dailyDemand * $leadTime + $safetyMicros;
             $target = $dailyDemand * ($leadTime + $reviewDays) + $safetyMicros;
             $available = $netStock + $inboundMicros;
@@ -111,7 +114,7 @@ class PurchasingRecommendationService
             'item' => ['id' => $item->id, 'name' => $item->name, 'sku' => $item->sku, 'base_unit' => $item->base_unit],
             'status' => $ready ? 'READY' : 'NEEDS_SETUP',
             'reason_codes' => array_values(array_unique($reasons)),
-            'formula_version' => 'f9-reorder-v1',
+            'formula_version' => 'f9-reorder-v2',
             'inputs' => [
                 'lookback_days' => $lookbackDays, 'covered_demand_days' => $coveredDays,
                 'observation_count' => $observations->count(), 'last_demand_observed_at' => $lastDemandAt,
@@ -119,7 +122,8 @@ class PurchasingRecommendationService
                 'stock_counted_at' => $stock->counted_at ?? null,
                 'net_stock_before_inbound' => $netStock === null ? null : $this->fromMicros($netStock),
                 'eligible_confirmed_inbound' => $this->fromMicros($inboundMicros),
-                'lead_time_days' => $leadTime, 'review_period_days' => 7, 'safety_stock' => '0.000000',
+                'lead_time_days' => $leadTime, 'review_period_days' => $reviewDays, 'safety_stock' => $this->fromMicros($safetyMicros),
+                'stale_demand_days' => $staleDemandDays, 'stale_stock_days' => $staleStockDays,
             ],
             'reorder_point' => $reorderPoint === null ? null : $this->fromMicros($reorderPoint),
             'target_stock' => $target === null ? null : $this->fromMicros($target),
