@@ -1208,3 +1208,21 @@ This addendum is the current OPS-02 status; older historical backlog snapshots r
 - Sales fulfilment posts stock-out movements only against SALE transactions, supports partial fulfilment and idempotent retries, validates remaining ordered quantity and available stock under product locks, and supports audited compensating reversal.
 - Added regression test for partial fulfilment, duplicate retry, over-fulfilment and reversal stock restoration.
 - **Status: IMPLEMENTED / NOT EXECUTED.** PHP/PHPUnit/MySQL and CI evidence is pending. Returns, warehouse locations, cost layers/COGS, and concurrency verification remain outstanding.
+
+
+## Provider-neutral AI and payment gateway workstream — owner-approved 13 December 2026
+
+Canonical requirements: `docs/architecture/PROVIDER_ABSTRACTION_CONTRACT_v1.md`. These tasks are **BACKLOG** until implementation begins; this section records planned work, not completion evidence. No fixed AI or payment vendor is selected.
+
+| Task ID | Task | Priority | Dependencies | Acceptance / deliverable | Status |
+|---|---|---:|---|---|---|
+| ARCH-T088 | Define canonical AI Gateway interface, request/response DTOs, capability declarations and normalized errors | P0 | Provider abstraction contract | Feature modules depend only on internal interface; fake-adapter contract tests pass | BACKLOG |
+| ARCH-T089 | Implement provider/model registry and database-managed routing profiles | P1 | ARCH-T088 | Authorized operator can configure, validate, activate/deactivate and roll back providers/models without feature-code edits | BACKLOG |
+| ARCH-T090 | Implement secure provider credential references, encryption/secret-manager integration, rotation and redacted audit | P0 | ARCH-T089; key-management controls | Secrets are write-only, never returned/logged/client-exposed; rotation and access tests pass | BACKLOG |
+| ARCH-T091 | Implement AI adapter contract suite, first vendor adapter(s), capability-aware routing, approved fallback and resilience controls | P1 | ARCH-T088–090 | Fake and vendor sandbox contract tests pass; no unapproved fallback; bounded timeout/retry/rate/circuit-breaker behavior verified | BACKLOG |
+| ARCH-T092 | Implement AI usage/cost telemetry, per-workspace quotas and provider health/operations controls | P1 | ARCH-T089–091 | Usage, latency, failures and available cost data are tracked without sensitive payloads; quota enforcement tested | BACKLOG |
+| ARCH-T093 | Define canonical Payment Gateway interface and provider adapter contract suite | P0 | Provider abstraction contract; subscription domain model | Gateway-neutral checkout/status/refund/webhook DTOs and fake-adapter tests pass | BACKLOG |
+| ARCH-T094 | Implement database-managed payment gateway registry, secure credentials and privileged activation controls | P1 | ARCH-T090; ARCH-T093 | Test/live config separated; secrets protected; activation and rollback audited | BACKLOG |
+| ARCH-T095 | Implement provider-independent subscription/payment ledger integration, signed idempotent webhook inbox and reconciliation | P0 | ARCH-T093–094; plan/entitlement catalogue | Duplicate/replayed/out-of-order webhooks cannot duplicate/regress financial effects; gateway switch preserves subscriptions and entitlements | BACKLOG |
+
+**Architecture rule:** F1–F10 and subscription modules must not call vendor SDKs/endpoints directly. They use the shared AI Gateway or Payment Gateway. Adding a provider should normally require a new adapter plus configuration, not edits to feature/domain code. Provider activation remains blocked until security, privacy/data-processing, operational monitoring and rollback gates pass.
