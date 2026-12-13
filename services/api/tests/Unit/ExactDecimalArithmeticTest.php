@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\\Unit;
+namespace Tests\Unit;
 
-use Brick\\Math\\BigDecimal;
-use Brick\\Math\\RoundingMode;
-use PHPUnit\\Framework\\TestCase;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use PHPUnit\Framework\TestCase;
 
 class ExactDecimalArithmeticTest extends TestCase
 {
