@@ -444,7 +444,7 @@ Before starting more feature work, reconcile this register against the live repo
 
 ### Phase A — restore a reliable build and database baseline
 
-- [ ] **A01 — Fix the failing PHP migration syntax.** Correct malformed namespace imports in `services/api/database/migrations/2026_12_12_000041_add_f9_source_idempotency.php`. Verify PHP lint on the file and all API PHP files.  
+- [x] **A01 — Fix the failing PHP migration syntax.** Correct malformed namespace imports in `services/api/database/migrations/2026_12_12_000041_add_f9_source_idempotency.php`. Verify PHP lint on the file and all API PHP files.  
   **Accept when:** full PHP syntax validation passes on the committed code.
 - [ ] **A02 — Resolve duplicate migration timestamps.** Give the two migrations currently sharing the `2026_12_12_000041_` prefix unique, ordered timestamps. Preserve migration dependencies and do not change F9 product scope.  
   **Accept when:** fresh MySQL 8 migration, rollback where supported, and re-apply pass.
@@ -595,10 +595,10 @@ For every feature below, verify its own API, database migrations, calculations, 
 
 ### Current starting point
 
-Start with **A01**. The latest architect review identified the malformed migration import as the immediate CI blocker. After A01 is verified, proceed to A02; do not jump ahead or mark earlier tasks complete based on historical runs.
+A01 is verified complete on commit `c19d5ba558306464da57f209e87cf006a58d50f1`: the G3 API Foundation workflow run `49092285849` completed PHP static analysis and the full configured PHP syntax-check step successfully. Proceed to A02 as the next task; do not jump ahead or mark tasks complete based on historical runs.
 
 **Execution log template (append one entry per completed task):**
 
 | Task | Commit SHA | Verification run / command | Result | Date | Notes |
 |---|---|---|---|---|---|
-| — | — | — | — | — | No tasks in this execution checklist have been newly verified by this checklist yet. |
+| A01 | `c19d5ba558306464da57f209e87cf006a58d50f1` | G3 API Foundation run `49092285849`, job `151011305723`, PHP static analysis + PHP syntax check | PASS — PHP syntax step succeeded on the tested commit; later feature tests were still running at the time of status check | 2026-12-13 | Corrected malformed migration imports; A01 acceptance met. Full API workflow completion is tracked separately under A05. |
