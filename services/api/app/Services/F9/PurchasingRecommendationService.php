@@ -27,8 +27,8 @@ class PurchasingRecommendationService
         $cutoff = $today->copy()->subDays($lookbackDays - 1);
         $observations = DB::table('f9_demand_observations')
             ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
-            ->where('planning_item_id', $itemId)->where('observation_status', 'ACTIVE')->whereDate('period_start', '>=', $cutoff)
-            ->whereDate('period_end', '<=', $today)->orderBy('period_start')->get();
+            ->where('planning_item_id', $itemId)->where('observation_status', 'ACTIVE')->whereDate('period_start', '<=', $today)
+            ->whereDate('period_end', '>=', $cutoff)->orderBy('period_start')->get();
 
         $reasons = [];
         $coveredDays = 0;
@@ -36,16 +36,19 @@ class PurchasingRecommendationService
         $lastDemandAt = null;
         $previousEnd = null;
         foreach ($observations as $observation) {
-            $start = Carbon::parse($observation->period_start);
-            $end = Carbon::parse($observation->period_end);
+            $start = Carbon::parse($observation->period_start)->max($cutoff);
+            $end = Carbon::parse($observation->period_end)->min($today);
+            if ($end->lt($start)) continue;
             if ($previousEnd && $start->lte($previousEnd)) {
                 $reasons[] = 'OVERLAPPING_DEMAND_PERIODS';
                 break;
             }
             if ($previousEnd && $start->gt($previousEnd->copy()->addDay())) $reasons[] = 'GAPS_IN_DEMAND_COVERAGE';
             $days = $start->diffInDays($end) + 1;
+            $fullPeriodDays = Carbon::parse($observation->period_start)->diffInDays(Carbon::parse($observation->period_end)) + 1;
+            $quantity = $this->toMicros((string) $observation->quantity_base);
+            $demandMicros += intdiv($quantity * $days, max(1, $fullPeriodDays));
             $coveredDays += $days;
-            $demandMicros += $this->toMicros((string) $observation->quantity_base);
             $previousEnd = $end;
             $lastDemandAt = $observation->observed_at;
         }
