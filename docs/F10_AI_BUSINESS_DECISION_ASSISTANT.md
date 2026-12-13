@@ -3,7 +3,7 @@
 **Feature key:** `ai_business_decision_assistant`  
 **Entitlement key:** `ai_business_decision_assistant`  
 **Commercial access:** Growth limited; Pro full, subject to the versioned plan/entitlement configuration.  
-**Status:** IN PROGRESS — scope contract and initial deterministic evidence-context API implemented; not feature-complete.  
+**Status:** IN PROGRESS — deterministic F7 expense and F8 complaint Q&A, citations, abstention, history, feedback, owner-reviewed proposals, Growth/Pro quotas and web/Flutter entry points implemented; full domain coverage and CI acceptance remain open.  
 **Implementation principle:** evidence retrieval and deterministic ranking first; language-model generation is a presentation layer, never the source of business facts.
 
 ## 1. Purpose
@@ -102,3 +102,15 @@ Material claims must link to evidence the requesting user is allowed to open. If
 - Locked, missing, empty and available source states are explicit. The context response contains aggregate evidence references only; it does not expose raw customer, employee, complaint text or document contents.
 - F9 is explicitly UNVERIFIED and excluded while parked. AI provider generation is disabled and no recommendations are generated yet.
 - Tests were added for entitlement denial, F9 exclusion and date bounds; execution is pending CI.
+
+
+## 2026-12-13 implementation update
+
+- Added deterministic question endpoint for posted F7 expense totals and F8 complaint counts/status breakdowns. Exact decimal aggregation is used for expense totals; mixed currencies cause abstention rather than conversion or addition.
+- Every answered numeric fact includes its formula/version, business-scoped aggregate reference, period, freshness label, confidence and reason. Unsupported question families and empty source periods explicitly abstain with zero confidence and no citations.
+- Added tenant-scoped conversations/messages, history retrieval, per-user answer feedback, owner/admin decision records for suggested actions, and usage event metering. Confirming a proposal records the owner's decision only; it never executes an operational write.
+- Added plan_tier and monthly_quota to the F10 workspace feature entitlement. Server requires an explicit GROWTH or PRO tier. Defaults are 100 questions/month for Growth and 1,000/month for Pro; a non-null entitlement quota overrides the default. Usage reservation is serialized on the entitlement row to prevent concurrent overrun.
+- Added web and Flutter question/answer UI. Web includes conversation history and evidence display; Flutter includes the question, evidence, feedback and owner-decision workflow.
+- Added tests for exact expense calculation/citation, abstention, conversation persistence, feedback, Growth quota, missing tier and cross-workspace isolation.
+- Known limitations: no provider/LLM generation is enabled; only F7 expense totals and F8 complaint counts are currently answerable. Sales/revenue, margin, cash flow, retention, supplier, inventory and employee questions abstain until their source adapters and calculation acceptance tests are implemented. Flutter history browsing is not yet surfaced as a full conversation list. Plan tier assignment still depends on the platform's entitlement provisioning; live billing is not integrated.
+- Do not mark F10 complete until API feature tests, static analysis, MySQL migration/integration, web build, Flutter analyze/test, tenant/role tests and end-to-end acceptance all pass.
