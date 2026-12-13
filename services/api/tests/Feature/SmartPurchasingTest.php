@@ -219,6 +219,61 @@ class SmartPurchasingTest extends TestCase
         ]);
     }
 
+
+    public function test_f9_csv_preview_is_read_only_import_is_idempotent_and_entitlement_is_enforced(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f9-csv@example.com');
+        $base = "/api/v1/workspace/businesses/{$business}/purchasing/import";
+        $csv = "sku,name,base_unit,quantity_base,period_start,period_end,source_reference\nBEANS,Coffee beans,kg,12.5,2026-11-01,2026-11-30,beans-nov-2026\n";
+        $file = fn () => UploadedFile::fake()->createWithContent('demand.csv', $csv);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->post($base, ['file' => $file(), 'dry_run' => '1'])
+            ->assertForbidden();
+        $this->enableF9($workspace);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->post($base, ['file' => $file(), 'dry_run' => '1'])
+            ->assertOk()->assertJsonPath('data.mode', 'PREVIEW')
+            ->assertJsonPath('data.valid_rows', 1)->assertJsonPath('data.imported_rows', 0);
+        $this->assertSame(0, DB::table('f9_planning_items')->where('business_id', $business)->count());
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->post($base, ['file' => $file(), 'dry_run' => '0'])
+            ->assertOk()->assertJsonPath('data.imported_rows', 1);
+        $this->assertSame(1, DB::table('f9_planning_items')->where('business_id', $business)->count());
+        $this->assertSame(1, DB::table('f9_demand_observations')->where('business_id', $business)->count());
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->post($base, ['file' => $file(), 'dry_run' => '0'])
+            ->assertOk()->assertJsonPath('data.imported_rows', 0)
+            ->assertJsonPath('data.errors.0.errors.0', 'CSV source reference has already been imported.');
+        $this->assertSame(1, DB::table('f9_demand_observations')->where('business_id', $business)->count());
+    }
+
+    public function test_f9_csv_import_rejects_malformed_headers_and_does_not_leak_across_businesses(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f9-csv-scope@example.com');
+        $this->enableF9($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/purchasing/import";
+        $bad = UploadedFile::fake()->createWithContent('bad.csv', "sku,name\nA,Item\n");
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->post($base, ['file' => $bad, 'dry_run' => '1'])
+            ->assertStatus(422);
+        $otherBusiness = (string) Str::uuid();
+        DB::table('businesses')->insert([
+            'id' => $otherBusiness, 'workspace_id' => $workspace, 'business_code' => 'OTHER',
+            'legal_name' => 'Other Business', 'timezone_name' => 'Asia/Kolkata',
+            'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+        $csv = UploadedFile::fake()->createWithContent('other.csv',
+            "sku,name,base_unit,quantity_base,period_start,period_end\nOTHER-1,Other item,each,2,2026-11-01,2026-11-30\n");
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->post("/api/v1/workspace/businesses/{$otherBusiness}/purchasing/import", ['file' => $csv, 'dry_run' => '0'])
+            ->assertOk()->assertJsonPath('data.imported_rows', 1);
+        $this->assertSame(0, DB::table('f9_planning_items')->where('business_id', $business)->count());
+        $this->assertSame(1, DB::table('f9_planning_items')->where('business_id', $otherBusiness)->count());
+    }
+
     private function ownerAndBusiness(string $email): array
     {
         $user = $this->postJson('/api/v1/auth/register', [
