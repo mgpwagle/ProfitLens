@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { ApiError, askDecisionAssistant, decideDecisionProposal, getDecisionAssistantContext, getDecisionConversations, getDecisionConversation, sendDecisionFeedback } from '../api/client';
 import type { DecisionAssistantContext, DecisionEvidenceSource, F10AskResult } from '../api/client';
 
@@ -26,7 +27,7 @@ export default function DecisionAssistantPanel({ businessId }: Props) {
     finally { setBusy(false); }
   }
   useEffect(() => { void load(); }, [businessId]);
-  async function ask(e: React.FormEvent) {
+  async function ask(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError(''); setNotice('');
     try { const r = await askDecisionAssistant(businessId, { question, from, to, ...(result?.conversation_id ? {conversation_id:result.conversation_id} : {}) }); setResult(r); setHistoryMessages([]); setNotice(`Question processed · ${r.usage.used}/${r.usage.limit} ${r.usage.tier} questions used this month.`); setConversations(await getDecisionConversations(businessId)); }
     catch (reason) { setError(reason instanceof ApiError ? reason.message : 'The question could not be processed.'); }
