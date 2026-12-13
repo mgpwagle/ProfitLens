@@ -62,12 +62,7 @@ jobs:
           extensions: mbstring, pdo_mysql, sqlite3, pdo_sqlite, xml, ctype, curl, fileinfo, tokenizer, zip
           coverage: none
       - name: Install reproducible Composer dependencies
-        run: |
-          if [ -f composer.lock ]; then
-            composer install --no-interaction --prefer-dist --no-progress
-          else
-            composer update --no-interaction --prefer-dist --no-progress
-          fi
+        run: composer install --no-interaction --prefer-dist --no-progress
       - name: Install PHPStan static analyzer
         run: composer global require phpstan/phpstan:^2.1 --no-interaction --no-progress
       - name: PHP static analysis
