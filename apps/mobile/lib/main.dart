@@ -67,6 +67,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   final _priceSourceRow = TextEditingController();
   final _priceQuantity = TextEditingController(text: '1');
   final _discountPerUnit = TextEditingController(text: '0');
+  final _f10Question = TextEditingController(text: 'What were my total expenses?');
 
   _OnboardingStage _stage = _OnboardingStage.account;
   bool _registerMode = false;
@@ -98,6 +99,7 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
   List<Map<String, dynamic>> _units = [];
   List<Map<String, dynamic>> _products = [];
   Map<String, dynamic>? _priceHistory;
+  Map<String, dynamic>? _f10Result;
   late Future<String> _apiStatus;
 
   @override
@@ -420,6 +422,44 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
       });
       await _loadParties(created['id'] as String);
       await _loadCatalogue(created['id'] as String);
+    });
+  }
+
+
+  Future<void> _askDecisionAssistant() async {
+    final businessId = _businessId;
+    if (businessId == null || _f10Question.text.trim().length < 3) return;
+    await _run(() async {
+      final today = DateTime.now();
+      final from = today.subtract(const Duration(days: 29));
+      final result = await _api.askDecisionAssistant(
+        businessId,
+        question: _f10Question.text.trim(),
+        from: '${from.year.toString().padLeft(4, '0')}-${from.month.toString().padLeft(2, '0')}-${from.day.toString().padLeft(2, '0')}',
+        to: '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}',
+      );
+      if (mounted) setState(() {
+        _f10Result = result;
+        _notice = 'F10 question processed. Usage: ${(result['usage'] as Map<String, dynamic>)['used']}/${(result['usage'] as Map<String, dynamic>)['limit']}.';
+      });
+    });
+  }
+
+  Future<void> _f10Feedback(String messageId, String rating) async {
+    final businessId = _businessId;
+    if (businessId == null) return;
+    await _run(() async {
+      await _api.decisionAssistantFeedback(businessId, messageId, rating);
+      if (mounted) setState(() => _notice = 'F10 feedback saved.');
+    });
+  }
+
+  Future<void> _f10ProposalDecision(String proposalId, String decision) async {
+    final businessId = _businessId;
+    if (businessId == null) return;
+    await _run(() async {
+      final result = await _api.decideAssistantProposal(businessId, proposalId, decision);
+      if (mounted) setState(() => _notice = 'Owner decision ${result['status']} recorded. No business action was executed.');
     });
   }
 
@@ -1080,7 +1120,43 @@ class _ProfitLensOnboardingPageState extends State<ProfitLensOnboardingPage> {
           style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF91A8BD)),
         ),
 
-        if (_files.isNotEmpty) ...[
+
+        const Divider(height: 32),
+        Text('AI Business Decision Assistant', style: Theme.of(context).textTheme.titleLarge),
+        const Text('Grounded answers from posted expenses and complaint records. Unsupported questions are declined.'),
+        const SizedBox(height: 8),
+        TextField(controller: _f10Question, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Ask a business question')),
+        FilledButton.icon(onPressed: _busy ? null : _askDecisionAssistant, icon: const Icon(Icons.auto_awesome), label: const Text('Ask F10')),
+        if (_f10Result != null) ...[
+          Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${(_f10Result!['answer'] as Map<String, dynamic>)['status']} · ${((( _f10Result!['answer'] as Map<String, dynamic>)['confidence'] as num) * 100).toStringAsFixed(0)}% confidence', style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Text(((_f10Result!['answer'] as Map<String, dynamic>)['answer'] as String?) ?? ''),
+            const SizedBox(height: 8),
+            ...(((_f10Result!['answer'] as Map<String, dynamic>)['citations'] as List<dynamic>? ?? []).map((item) {
+              final citation = item as Map<String, dynamic>;
+              return ListTile(dense: true, leading: const Icon(Icons.verified_outlined), title: Text('Source ${citation['source']} · ${citation['table']}'), subtitle: Text(citation['reference'] as String? ?? ''));
+            })),
+            Wrap(spacing: 8, children: [
+              TextButton(onPressed: _busy ? null : () => _f10Feedback(_f10Result!['message_id'] as String, 'HELPFUL'), child: const Text('Helpful')),
+              TextButton(onPressed: _busy ? null : () => _f10Feedback(_f10Result!['message_id'] as String, 'NOT_HELPFUL'), child: const Text('Not helpful')),
+              TextButton(onPressed: _busy ? null : () => _f10Feedback(_f10Result!['message_id'] as String, 'REPORT_ISSUE'), child: const Text('Report issue')),
+            ]),
+            ...(((_f10Result!['proposals'] as List<dynamic>? ?? []).map((item) {
+              final proposal = item as Map<String, dynamic>;
+              return ListTile(
+                title: Text(proposal['description'] as String? ?? 'Suggested action'),
+                subtitle: Text('Owner review · ${proposal['status']}'),
+                trailing: proposal['status'] == 'PENDING' ? Wrap(children: [
+                  IconButton(tooltip: 'Confirm suggestion', onPressed: _busy ? null : () => _f10ProposalDecision(proposal['id'] as String, 'CONFIRMED'), icon: const Icon(Icons.check_circle_outline)),
+                  IconButton(tooltip: 'Dismiss suggestion', onPressed: _busy ? null : () => _f10ProposalDecision(proposal['id'] as String, 'DISMISSED'), icon: const Icon(Icons.close)),
+                ]) : null,
+              );
+            }))),
+            const Text('Owner confirmation records a decision only. It does not execute a purchase, payment, refund or ledger action.'),
+          ]))),
+        ],
+\n        if (_files.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text('Recent source files', style: Theme.of(context).textTheme.titleSmall),
           ..._files.take(10).map((item) => ListTile(
