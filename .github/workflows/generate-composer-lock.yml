@@ -30,6 +30,7 @@ jobs:
           test -s services/api/composer.lock
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
           git add services/api/composer.lock
           git commit -m "build(api): add reproducible Composer lock file"
           git push
