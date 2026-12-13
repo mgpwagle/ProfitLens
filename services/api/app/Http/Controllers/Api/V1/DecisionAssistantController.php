@@ -245,7 +245,7 @@ class DecisionAssistantController extends Controller
             if ($rows->isEmpty()) return $this->abstain('There are no posted expense records in the selected period.', $from, $to);
             if ($rows->count() > 1) return $this->abstain('Expenses use multiple currencies. I will not combine different currencies into one total.', $from, $to);
             $row = $rows->first();
-            $amount = number_format((float) $row->total_amount, 2, '.', '');
+            $amount = (string) \\Brick\\Math\\BigDecimal::of((string) $row->total_amount)->toScale(2, \\Brick\\Math\\RoundingMode::HALF_UP);
             $reference = 'f7_expenses:'.$businessId.':'.$from.':'.$to;
             return [
                 'status' => 'ANSWERED', 'confidence' => 0.99,
@@ -264,7 +264,7 @@ class DecisionAssistantController extends Controller
                 return $this->abstain('Complaint records are unavailable or the Customer Complaint Analysis feature is not enabled.', $from, $to);
             }
             $rows = DB::table('f8_complaint_cases')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
-                ->whereBetween('occurred_at', [$from.' 00:00:00', $to.' 23:59:59'])
+                ->whereDate('occurred_at', '>=', $from)->whereDate('occurred_at', '<=', $to)
                 ->selectRaw('status, COUNT(*) as record_count')->groupBy('status')->get();
             $count = (int) $rows->sum('record_count');
             if ($count === 0) return $this->abstain('There are no complaint records in the selected period.', $from, $to);
