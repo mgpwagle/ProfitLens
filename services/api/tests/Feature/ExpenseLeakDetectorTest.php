@@ -70,7 +70,7 @@ class ExpenseLeakDetectorTest extends TestCase
             ->postJson($base."/{$draft}/reverse", ['reason' => 'Entered against the wrong account'])
             ->assertOk()->assertJsonPath('data.status', 'REVERSED');
         $reversed = DB::table('f7_expenses')->where('id', $draft)->first();
-        $this->assertSame('750.00', $reversed->amount);
+        $this->assertSame('750.00', number_format((float) $reversed->amount, 2, '.', ''));
         $this->assertSame('Entered against the wrong account', $reversed->reversal_reason);
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson("/api/v1/workspace/businesses/{$business}/expenses")
