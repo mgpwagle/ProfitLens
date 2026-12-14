@@ -661,6 +661,12 @@ export async function decideDecisionProposal(businessId: string, proposalId: str
 }
 
 
+export type F1WorkspaceMember = { user_id: string; display_name: string; role_key: string; status: string };
+export async function getF1WorkspaceMembers(): Promise<F1WorkspaceMember[]> {
+  const result = await apiRequest<ApiEnvelope<F1WorkspaceMember[]>>('/workspace/members', { workspace: true });
+  return result.data;
+}
+
 export type F1Observation = {
   id: string; event_type: 'PURCHASE' | 'SALE' | 'RETURN' | 'WASTAGE' | 'STOCK_ADJUSTMENT' | 'DISCOUNT';
   occurred_on: string; product_name: string | null; category_name?: string | null; supplier_name: string | null;
