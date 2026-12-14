@@ -141,6 +141,7 @@ class DecisionAssistantTest extends TestCase
             ['id' => (string) Str::uuid(), 'workspace_id' => $workspace,
              'feature_key' => 'expense_leak_detector', 'enabled' => true,
              'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
+             'plan_tier' => 'PRO', 'monthly_quota' => 1000,
              'created_at' => now(), 'updated_at' => now()],
         ]);
 
