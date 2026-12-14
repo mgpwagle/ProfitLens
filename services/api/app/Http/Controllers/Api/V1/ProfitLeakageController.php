@@ -245,7 +245,10 @@ class ProfitLeakageController extends Controller
 
     private function recommendThresholds($observations, int $minimum, array $custom): array
     {
-        $costs = $observations->where('event_type', 'PURCHASE')->pluck('unit_cost')->filter(fn ($v) => $v !== null)->map(fn ($v) => (float) $v)->all();
+        $cutoff = now()->subDays(30)->toDateString();
+        $costs = $observations->where('event_type', 'PURCHASE')
+            ->filter(fn ($o) => $o->occurred_on < $cutoff && $o->unit_cost !== null)
+            ->pluck('unit_cost')->map(fn ($v) => (float) $v)->all();
         $baseline = count($costs) >= $minimum ? $this->median($costs) : null;
         $recommended = ['cost_increase_percent' => 15, 'cost_increase_absolute' => $baseline === null ? null : round($baseline * 0.15, 2),
             'margin_drop_percentage_points' => 5, 'anomaly_amount' => null,
