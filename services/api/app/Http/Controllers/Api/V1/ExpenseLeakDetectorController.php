@@ -290,7 +290,10 @@ class ExpenseLeakDetectorController extends Controller
             'changed_fields' => array_keys($data), 'before' => $before, 'after' => ['category' => $data['category']],
         ]);
 
-        return response()->json(['data' => DB::table('f7_expenses')->where('id', $expenseId)->first()]);
+        return response()->json(['data' => $this->formatExpense(
+            DB::table('f7_expenses')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $expenseId)->first()
+        )]);
     }
 
 
