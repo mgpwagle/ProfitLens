@@ -45,7 +45,9 @@ class WorkspaceRoutePolicyCoverageTest extends TestCase
     {
         $publicRoutes = [
             'GET api/v1/health/live',
+            'HEAD api/v1/health/live',
             'GET api/v1/health/ready',
+            'HEAD api/v1/health/ready',
             'POST api/v1/auth/register',
             'POST api/v1/auth/login',
             'POST api/v1/auth/password/forgot',
