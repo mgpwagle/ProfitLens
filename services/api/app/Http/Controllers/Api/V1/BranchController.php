@@ -55,8 +55,9 @@ class BranchController extends Controller
         $branchId = (string) Str::uuid();
         $code = strtoupper(trim($data['branch_code']));
         DB::transaction(function () use ($workspaceId, $branchId, $code, $data, $request, $audit): void {
-            DB::table('businesses')->where('workspace_id', $workspaceId)
-                ->where('id', $data['business_id'])->lockForUpdate()->firstOrFail();
+            $business = DB::table('businesses')->where('workspace_id', $workspaceId)
+                ->where('id', $data['business_id'])->lockForUpdate()->first();
+            abort_unless($business !== null, 404, 'Business not found.');
 
             if (DB::table('branches')->where('business_id', $data['business_id'])
                 ->where('branch_code', $code)->exists()) {
