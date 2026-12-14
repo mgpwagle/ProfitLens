@@ -2,7 +2,7 @@ name: G3 Web and Android Client Foundation
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/f1-profit-leakage-detector]
     paths:
       - 'apps/web/**'
       - 'apps/mobile/**'
