@@ -67,6 +67,7 @@ class ProfitLeakageController extends Controller
                 'event_type' => ['required', 'in:'.implode(',', self::TYPES)],
                 'occurred_on' => ['required', 'date_format:Y-m-d'],
                 'product_name' => ['nullable', 'string', 'max:200'],
+                'category_name' => ['nullable', 'string', 'max:160'],
                 'supplier_name' => ['nullable', 'string', 'max:200'],
                 'quantity' => ['nullable', 'numeric', 'gt:0'],
                 'unit_cost' => ['nullable', 'numeric', 'gte:0'],
@@ -303,6 +304,48 @@ class ProfitLeakageController extends Controller
                 }
             }
         }
+        foreach ($groups as $items) {
+            $sales = $items->where('event_type', 'SALE')->filter(fn ($o) => $o->unit_price !== null && $o->unit_cost !== null);
+            $belowCost = $sales->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end && (float) $o->unit_price < (float) $o->unit_cost);
+            if ($belowCost->count() >= $minimum) {
+                $first = $belowCost->first();
+                $loss = $belowCost->sum(fn ($o) => ((float) $o->unit_cost - (float) $o->unit_price) * (float) ($o->quantity ?? 1));
+                $alerts[] = $this->alert('SELLING_PRICE_BELOW_COST', (string) $first->product_name,
+                    'Selling price is below recorded unit cost', 'HIGH', max(0, $loss), 3,
+                    ['product' => $first->product_name, 'currency' => strtoupper((string) $first->currency),
+                        'below_cost_sale_count' => $belowCost->count(), 'estimated_shortfall' => round(max(0, $loss), 2),
+                        'evidence_ids' => $belowCost->pluck('id')->values()->all(),
+                        'classification' => 'RECORDED_PRICE_COST_MISMATCH_REQUIRES_REVIEW']);
+            }
+        }
+
+        $categoryGroups = $observations->filter(fn ($o) => filled($o->category_name))
+            ->groupBy(fn ($o) => mb_strtolower(trim($o->category_name)).'|'.strtoupper((string) $o->currency));
+        foreach ($categoryGroups as $categoryKey => $items) {
+            $parts = explode('|', $categoryKey, 2);
+            $category = (string) ($items->first()->category_name ?? $parts[0]);
+            $currency = strtoupper((string) ($items->first()->currency ?? 'INR'));
+            $sales = $items->where('event_type', 'SALE')->filter(fn ($o) => $o->unit_price !== null && $o->unit_cost !== null);
+            $currentSales = $sales->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end);
+            $priorSales = $sales->filter(fn ($o) => $o->occurred_on >= $priorStart && $o->occurred_on <= $priorEnd);
+            if ($currentSales->count() >= $minimum && $priorSales->count() >= $minimum) {
+                $margin = fn ($o) => (float) $o->unit_price > 0 ? (((float) $o->unit_price - (float) $o->unit_cost) / (float) $o->unit_price) * 100 : 0;
+                $oldMargin = $this->median($priorSales->map($margin)->all());
+                $newMargin = $this->median($currentSales->map($margin)->all());
+                $drop = $oldMargin - $newMargin;
+                $limit = (float) ($custom['margin_drop_percentage_points'] ?? 5);
+                if ($drop >= $limit) {
+                    $impact = $currentSales->sum(fn ($o) => max(0, ((float) $o->unit_cost - ((float) $o->unit_price * (1 - $oldMargin / 100))) * (float) ($o->quantity ?? 1)));
+                    $alerts[] = $this->alert('CATEGORY_MARGIN_DETERIORATION', $category, 'Category margin deteriorated', $drop >= 10 ? 'HIGH' : 'MEDIUM',
+                        $impact, $drop >= 10 ? 3 : 2, ['category' => $category, 'currency' => $currency,
+                            'previous_margin_percent' => round($oldMargin, 2), 'current_margin_percent' => round($newMargin, 2),
+                            'drop_percentage_points' => round($drop, 2), 'threshold_percentage_points' => $limit,
+                            'evidence_ids' => $currentSales->pluck('id')->values()->all(),
+                            'comparison_ids' => $priorSales->pluck('id')->values()->all()]);
+                }
+            }
+        }
+
         foreach (['RETURN', 'WASTAGE', 'STOCK_ADJUSTMENT', 'DISCOUNT'] as $type) {
             foreach ($observations->where('event_type', $type)->groupBy('currency') as $currency => $currencyEvents) {
                 $events = $currencyEvents->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end && $o->amount !== null);
@@ -351,7 +394,8 @@ class ProfitLeakageController extends Controller
         $absolute = count($absoluteByCurrency) === 1 ? reset($absoluteByCurrency) : null;
         $recommended = ['cost_increase_percent' => 15, 'cost_increase_absolute' => $absolute, 'cost_increase_absolute_by_currency' => $absoluteByCurrency,
             'margin_drop_percentage_points' => 5, 'anomaly_amount' => null,
-            'method' => 'Data-driven historical median where eligible; conservative default until sufficient business history exists.'];
+            'historical_median_unit_cost_by_currency' => array_map(fn ($amount) => round($amount / 0.15, 2), $absoluteByCurrency),
+            'method' => 'Historical median per currency; default percentage is applied to observed unit cost only when minimum history exists.'];
         return ['recommended' => $recommended, 'configured' => $custom, 'effective' => array_merge($recommended, $custom)];
     }
 
@@ -359,6 +403,7 @@ class ProfitLeakageController extends Controller
     {
         return [
             'missing_product' => $observations->whereNull('product_name')->count(),
+            'missing_category' => $observations->whereNull('category_name')->count(),
             'missing_unit_cost' => $observations->whereIn('event_type', ['PURCHASE', 'SALE'])->whereNull('unit_cost')->count(),
             'missing_unit_price' => $observations->where('event_type', 'SALE')->whereNull('unit_price')->count(),
             'missing_quantity' => $observations->whereNull('quantity')->count(),
@@ -389,6 +434,7 @@ class ProfitLeakageController extends Controller
             'event_type' => ['required', 'in:'.implode(',', self::TYPES)],
             'occurred_on' => ['required', 'date_format:Y-m-d'],
             'product_name' => ['nullable', 'string', 'max:200'],
+            'category_name' => ['nullable', 'string', 'max:160'],
             'supplier_name' => ['nullable', 'string', 'max:200'],
             'quantity' => ['nullable', 'numeric', 'gt:0'],
             'unit_cost' => ['nullable', 'numeric', 'gte:0'],
@@ -404,7 +450,7 @@ class ProfitLeakageController extends Controller
     {
         return ['id' => $id, 'workspace_id' => $workspace, 'business_id' => $business,
             'event_type' => $data['event_type'], 'occurred_on' => $data['occurred_on'],
-            'product_name' => $data['product_name'] ?? null, 'supplier_name' => $data['supplier_name'] ?? null,
+            'product_name' => $data['product_name'] ?? null, 'category_name' => $data['category_name'] ?? null, 'supplier_name' => $data['supplier_name'] ?? null,
             'quantity' => $data['quantity'] ?? null, 'unit_cost' => $data['unit_cost'] ?? null,
             'unit_price' => $data['unit_price'] ?? null, 'amount' => $data['amount'] ?? null,
             'currency' => strtoupper($data['currency'] ?? 'INR'), 'reference' => $data['reference'] ?? null,
