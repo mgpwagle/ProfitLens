@@ -100,8 +100,8 @@ class ProfitLeakageController extends Controller
         [$workspace, $user] = $this->scope($request, $businessId, $access);
         $file = $request->validate(['file' => ['required', 'file', 'mimes:xlsx', 'max:5120']])['file'];
         try {
-            $extracted = app(\\App\\Services\\XlsxInvoiceParser::class)->extract($file->get());
-        } catch (\\Throwable $exception) {
+            $extracted = app(\App\Services\XlsxInvoiceParser::class)->extract($file->get());
+        } catch (\Throwable $exception) {
             abort(422, 'The XLSX file could not be safely parsed: '.$exception->getMessage());
         }
         $documentType = $extracted['document_type'] ?? 'OTHER';
