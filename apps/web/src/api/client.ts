@@ -662,7 +662,7 @@ export async function decideDecisionProposal(businessId: string, proposalId: str
 
 
 export type F1Observation = {
-  id: string; event_type: 'PURCHASE' | 'SALE' | 'RETURN' | 'WASTAGE' | 'STOCK_ADJUSTMENT';
+  id: string; event_type: 'PURCHASE' | 'SALE' | 'RETURN' | 'WASTAGE' | 'STOCK_ADJUSTMENT' | 'DISCOUNT';
   occurred_on: string; product_name: string | null; supplier_name: string | null;
   quantity: string | null; unit_cost: string | null; unit_price: string | null; amount: string | null;
   currency: string; reference: string | null; notes: string | null; source_type: string;
@@ -703,5 +703,16 @@ export async function importF1Csv(businessId: string, file: File): Promise<{ imp
   });
   const body = await response.json().catch(() => null) as ApiEnvelope<{ imported_count: number }> | ApiErrorBody | null;
   if (!response.ok) throw new ApiError((body as ApiErrorBody | null)?.error?.message ?? 'CSV import failed.', response.status);
+  return (body as ApiEnvelope<{ imported_count: number }>).data;
+}
+
+export async function importF1Xlsx(businessId: string, file: File): Promise<{ imported_count: number }> {
+  if (!activeWorkspaceId || !accessToken) throw new ApiError('Sign in and select a workspace first.', 401, 'SESSION_REQUIRED');
+  const form = new FormData(); form.append('file', file);
+  const response = await fetch(`${API_BASE_URL}${f1Base(businessId)}/import-xlsx`, {
+    method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${accessToken}`, 'X-Workspace-ID': activeWorkspaceId }, body: form,
+  });
+  const body = await response.json().catch(() => null) as ApiEnvelope<{ imported_count: number }> | ApiErrorBody | null;
+  if (!response.ok) throw new ApiError((body as ApiErrorBody | null)?.error?.message ?? 'XLSX import failed.', response.status);
   return (body as ApiEnvelope<{ imported_count: number }>).data;
 }
