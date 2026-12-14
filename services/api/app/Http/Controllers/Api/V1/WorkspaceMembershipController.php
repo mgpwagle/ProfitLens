@@ -79,8 +79,23 @@ class WorkspaceMembershipController extends Controller
             ]);
         });
 
-        // The raw one-time token is returned only once to the authorized inviter.
-        // It is never persisted; delivery to email is a separate notification integration.
+        // Deliver the one-time invitation link to the invited address. The
+        // mailable is encrypted in the queue; the database stores only token hash.
+        $url = rtrim((string) config('app.url'), '/').'/invitations/accept?token='.$token;
+        try {
+            Mail::to($email)->queue(new AccountSecurityMail(
+                'You are invited to join a ProfitLens workspace',
+                "You have been invited to join a ProfitLens workspace as {$data['role_key']}.\\n\\nAccept this invitation within 7 days:\\n{$url}\\n\\nIf you were not expecting this invitation, you can ignore this email."
+            ));
+        } catch (\\Throwable $exception) {
+            Log::warning('Workspace invitation email delivery failed.', [
+                'invitation_id' => $inviteId,
+                'exception' => class_basename($exception),
+            ]);
+        }
+
+        // Preserve the one-time token response for existing authorized inviter
+        // workflows while email delivery is being validated.
         return response()->json(['data' => [
             'invitation_id' => $inviteId,
             'role_key' => $data['role_key'],
