@@ -89,7 +89,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
     <div className="party-columns">
       <form className="party-form" onSubmit={submitObservation}>
         <h3>Record business data</h3>
-        <label>Record type<select value={eventType} onChange={(e) => setEventType(e.target.value)}>
+        <label>Record type<select value={eventType} onChange={(e) => setEventType(e.target.value as F1Observation['event_type'])}>
           <option value="PURCHASE">Purchase / supplier cost</option><option value="SALE">Sale</option>
           <option value="RETURN">Customer return</option><option value="WASTAGE">Wastage / damage</option>
           <option value="STOCK_ADJUSTMENT">Stock adjustment</option><option value="DISCOUNT">Discount</option>
