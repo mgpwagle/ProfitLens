@@ -50,7 +50,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ->deleteJson('/api/v1/workspace/members/'.$memberId)->assertNoContent();
 
         $this->withToken($memberToken)->withHeader('X-Workspace-ID', $workspaceId)
-            ->getJson('/api/v1/workspace/context')->assertForbidden();
+            ->getJson('/api/v1/workspace/context')->assertUnauthorized();
         $this->assertDatabaseHas('auth_sessions', ['user_id' => $memberId]);
         $this->assertNotNull(DB::table('auth_sessions')->where('user_id', $memberId)->value('revoked_at'));
     }
