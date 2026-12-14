@@ -260,7 +260,7 @@ class ExpenseLeakDetectorController extends Controller
             'business_id' => $businessId, 'expense_id' => $expenseId, 'reason' => $data['reason'],
             'amount' => $expense->amount, 'currency' => $expense->currency,
         ]);
-        return response()->json(['data' => DB::table('f7_expenses')->where('id', $expenseId)->first()]);
+        return response()->json(['data' => $this->formatExpense(DB::table('f7_expenses')->where('id', $expenseId)->first())]);
     }
 
     public function correct(Request $request, string $businessId, string $expenseId, WorkspaceBusinessAccess $access, AuditLogger $audit)
