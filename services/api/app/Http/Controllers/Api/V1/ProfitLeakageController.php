@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 class ProfitLeakageController extends Controller
 {
-    private const TYPES = ['PURCHASE', 'SALE', 'RETURN', 'WASTAGE', 'STOCK_ADJUSTMENT'];
+    private const TYPES = ['PURCHASE', 'SALE', 'RETURN', 'WASTAGE', 'STOCK_ADJUSTMENT', 'DISCOUNT'];
 
     public function index(Request $request, string $businessId, WorkspaceBusinessAccess $access)
     {
@@ -50,6 +50,8 @@ class ProfitLeakageController extends Controller
         $headers = fgetcsv($handle);
         if (! is_array($headers)) { fclose($handle); abort(422, 'The CSV file is empty.'); }
         $headers = array_map(fn ($v) => strtolower(trim((string) $v)), $headers);
+        if (isset($headers[0])) $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]) ?? $headers[0];
+        abort_if(count($headers) !== count(array_unique($headers)), 422, 'CSV headers must be unique.');
         $required = ['event_type', 'occurred_on'];
         if (array_diff($required, $headers) !== []) {
             fclose($handle);
@@ -90,6 +92,51 @@ class ProfitLeakageController extends Controller
         });
         $audit->record('f1.observations.csv_imported', $workspace, $user, ['business_id' => $businessId, 'count' => count($ids)]);
         return response()->json(['data' => ['imported_count' => count($ids), 'observation_ids' => $ids]], 201);
+    }
+
+    public function importXlsx(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    {
+        [$workspace, $user] = $this->scope($request, $businessId, $access);
+        $file = $request->validate(['file' => ['required', 'file', 'mimes:xlsx', 'max:5120']])['file'];
+        try {
+            $extracted = app(\\App\\Services\\XlsxInvoiceParser::class)->extract($file->get());
+        } catch (\\Throwable $exception) {
+            abort(422, 'The XLSX file could not be safely parsed: '.$exception->getMessage());
+        }
+        $documentType = $extracted['document_type'] ?? 'OTHER';
+        abort_unless(in_array($documentType, ['PURCHASE_INVOICE', 'SALES_INVOICE'], true), 422,
+            'The first worksheet must identify a purchase or sales invoice.');
+        $eventType = $documentType === 'PURCHASE_INVOICE' ? 'PURCHASE' : 'SALE';
+        $date = $extracted['invoice_date'] ?? null;
+        abort_if(! is_string($date), 422, 'The XLSX invoice date is required.');
+        $items = $extracted['line_items'] ?? [];
+        abort_if(! is_array($items) || $items === [] || count($items) > 500, 422, 'The XLSX file must contain 1 to 500 valid line items.');
+        $rows = [];
+        foreach ($items as $index => $item) {
+            $rows[] = $this->validateObservation([
+                'event_type' => $eventType, 'occurred_on' => $date,
+                'product_name' => $item['description'] ?? null,
+                'supplier_name' => $extracted['supplier_name'] ?? null,
+                'quantity' => $item['quantity'] ?? null,
+                'unit_cost' => $eventType === 'PURCHASE' ? ($item['rate'] ?? null) : null,
+                'unit_price' => $eventType === 'SALE' ? ($item['rate'] ?? null) : null,
+                'amount' => $item['line_total'] ?? null,
+                'currency' => $extracted['currency'] ?? 'INR',
+                'reference' => $extracted['invoice_number'] ?? ('XLSX-ROW-'.($index + 2)),
+                'notes' => 'Imported from XLSX worksheet row '.($index + 2).'; owner review required.',
+            ]);
+        }
+        $ids = DB::transaction(function () use ($rows, $workspace, $businessId, $user): array {
+            $ids = [];
+            foreach ($rows as $row) {
+                $id = (string) Str::uuid();
+                DB::table('f1_observations')->insert($this->observationRow($id, $workspace, $businessId, $user, $row, 'XLSX'));
+                $ids[] = $id;
+            }
+            return $ids;
+        });
+        $audit->record('f1.observations.xlsx_imported', $workspace, $user, ['business_id' => $businessId, 'count' => count($ids)]);
+        return response()->json(['data' => ['imported_count' => count($ids), 'observation_ids' => $ids, 'source_type' => 'XLSX']], 201);
     }
 
     public function settings(Request $request, string $businessId, WorkspaceBusinessAccess $access)
@@ -172,11 +219,13 @@ class ProfitLeakageController extends Controller
             abort_unless(DB::table('workspace_memberships')->where('workspace_id', $workspace)
                 ->where('user_id', $data['assigned_to_user_id'])->exists(), 422, 'The assignee is not a member of this workspace.');
         }
-        $valid = $this->detect(
-            DB::table('f1_observations')->where('workspace_id', $workspace)->where('business_id', $businessId)->where('occurred_on', '>=', now()->subDays(365)->toDateString())->orderBy('occurred_on')->get(),
-            30, 3, []
-        );
-        abort_unless(collect($valid)->contains(fn ($a) => $a['id'] === $alertKey), 404, 'Profit leakage alert not found.');
+        $settings = DB::table('f1_settings')->where('workspace_id', $workspace)->where('business_id', $businessId)->first();
+        $minimum = (int) ($settings->minimum_samples ?? 3);
+        $custom = $settings?->custom_thresholds ? json_decode($settings->custom_thresholds, true) : [];
+        $observations = DB::table('f1_observations')->where('workspace_id', $workspace)->where('business_id', $businessId)
+            ->where('occurred_on', '>=', now()->subDays(365)->toDateString())->orderBy('occurred_on')->get();
+        $valid = collect([30, 60, 90])->flatMap(fn ($days) => $this->detect($observations, $days, $minimum, $custom));
+        abort_unless($valid->contains(fn ($alert) => $alert['id'] === $alertKey), 404, 'Profit leakage alert not found.');
         $now = now();
         DB::table('f1_alert_actions')->updateOrInsert(
             ['workspace_id' => $workspace, 'business_id' => $businessId, 'alert_key' => $alertKey],
@@ -185,6 +234,13 @@ class ProfitLeakageController extends Controller
                 'reason' => $data['reason'] ?? null, 'note' => $data['note'] ?? null,
                 'acted_by_user_id' => $user, 'created_at' => $now, 'updated_at' => $now]
         );
+        DB::table('f1_alert_action_events')->insert([
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspace, 'business_id' => $businessId,
+            'alert_key' => $alertKey, 'action' => $data['action'],
+            'assigned_to_user_id' => $data['assigned_to_user_id'] ?? null,
+            'reason' => $data['reason'] ?? null, 'note' => $data['note'] ?? null,
+            'acted_by_user_id' => $user, 'created_at' => $now,
+        ]);
         $audit->record('f1.alert.'.$data['action'], $workspace, $user, ['business_id' => $businessId, 'alert_key' => $alertKey]);
         return response()->json(['data' => ['alert_key' => $alertKey, 'workflow_status' => $data['action']]]);
     }
@@ -196,8 +252,10 @@ class ProfitLeakageController extends Controller
         $priorStart = now()->subDays($days * 2)->toDateString();
         $priorEnd = now()->subDays($days + 1)->toDateString();
         $alerts = [];
-        $groups = $observations->filter(fn ($o) => filled($o->product_name))->groupBy(fn ($o) => mb_strtolower(trim($o->product_name)));
+        $groups = $observations->filter(fn ($o) => filled($o->product_name))->groupBy(fn ($o) => mb_strtolower(trim($o->product_name)).'|'.strtoupper((string) $o->currency));
         foreach ($groups as $productKey => $items) {
+            $productName = (string) ($items->first()->product_name ?? $productKey);
+            $currency = strtoupper((string) ($items->first()->currency ?? 'INR'));
             $purchase = $items->where('event_type', 'PURCHASE');
             $current = $purchase->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end && $o->unit_cost !== null);
             $prior = $purchase->filter(fn ($o) => $o->occurred_on >= $priorStart && $o->occurred_on <= $priorEnd && $o->unit_cost !== null);
@@ -208,8 +266,8 @@ class ProfitLeakageController extends Controller
                 $limit = (float) ($custom['cost_increase_percent'] ?? 15);
                 if ($change >= $limit) {
                     $impact = max(0, ($latest - $baseline) * (float) ($current->sortByDesc('occurred_on')->first()->quantity ?? 1));
-                    $alerts[] = $this->alert('PURCHASE_COST_INCREASE', $productKey, 'Purchase cost increased', $change >= 30 ? 'HIGH' : 'MEDIUM',
-                        $impact, $change >= 30 ? 3 : 2, ['product' => $productKey, 'historical_average_unit_cost' => round($baseline, 2),
+                    $alerts[] = $this->alert('PURCHASE_COST_INCREASE', $productName, 'Purchase cost increased', $change >= 30 ? 'HIGH' : 'MEDIUM',
+                        $impact, $change >= 30 ? 3 : 2, ['product' => $productName, 'currency' => $currency, 'historical_average_unit_cost' => round($baseline, 2),
                             'latest_unit_cost' => round($latest, 2), 'change_percent' => round($change, 2), 'threshold_percent' => $limit,
                             'evidence_ids' => $current->pluck('id')->values()->all(), 'comparison_ids' => $prior->pluck('id')->values()->all()]);
                 }
@@ -226,23 +284,44 @@ class ProfitLeakageController extends Controller
                 $limit = (float) ($custom['margin_drop_percentage_points'] ?? 5);
                 if ($drop >= $limit) {
                     $impact = $nowSales->sum(fn ($o) => max(0, ((float) $o->unit_cost - ((float) $o->unit_price * (1 - $oldMargin / 100))) * (float) ($o->quantity ?? 1)));
-                    $alerts[] = $this->alert('MARGIN_DETERIORATION', $productKey, 'Product margin deteriorated', $drop >= 10 ? 'HIGH' : 'MEDIUM',
-                        $impact, $drop >= 10 ? 3 : 2, ['product' => $productKey, 'previous_margin_percent' => round($oldMargin, 2),
+                    $alerts[] = $this->alert('MARGIN_DETERIORATION', $productName, 'Product margin deteriorated', $drop >= 10 ? 'HIGH' : 'MEDIUM',
+                        $impact, $drop >= 10 ? 3 : 2, ['product' => $productName, 'currency' => $currency, 'previous_margin_percent' => round($oldMargin, 2),
                             'current_margin_percent' => round($newMargin, 2), 'drop_percentage_points' => round($drop, 2),
                             'threshold_percentage_points' => $limit, 'evidence_ids' => $nowSales->pluck('id')->values()->all(),
                             'comparison_ids' => $oldSales->pluck('id')->values()->all()]);
                 }
             }
         }
-        foreach (['RETURN', 'WASTAGE', 'STOCK_ADJUSTMENT'] as $type) {
-            $events = $observations->where('event_type', $type)->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end);
-            $amounts = $events->pluck('amount')->filter(fn ($v) => $v !== null)->map(fn ($v) => (float) $v);
-            $limit = (float) ($custom['anomaly_amount'] ?? 0);
-            if ($amounts->count() >= $minimum && $limit > 0 && $amounts->sum() >= $limit) {
-                $alerts[] = $this->alert($type.'_RECORDED_VALUE', $type, 'Recorded '.$type.' value exceeded configured threshold', 'MEDIUM',
-                    $amounts->sum(), 2, ['event_type' => $type, 'recorded_value' => round($amounts->sum(), 2),
-                        'configured_threshold' => $limit, 'evidence_ids' => $events->pluck('id')->values()->all(),
-                        'classification' => 'RECORDED_VALUE_NOT_PROOF_OF_LEAKAGE']);
+        foreach (['RETURN', 'WASTAGE', 'STOCK_ADJUSTMENT', 'DISCOUNT'] as $type) {
+            foreach ($observations->where('event_type', $type)->groupBy('currency') as $currency => $currencyEvents) {
+                $events = $currencyEvents->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end && $o->amount !== null);
+                $amounts = $events->pluck('amount')->map(fn ($v) => (float) $v);
+                if ($type === 'DISCOUNT') {
+                    $prior = $currencyEvents->filter(fn ($o) => $o->occurred_on >= $priorStart && $o->occurred_on <= $priorEnd && $o->amount !== null)
+                        ->pluck('amount')->map(fn ($v) => (float) $v)->all();
+                    if (count($prior) >= $minimum && $amounts->count() >= $minimum) {
+                        $baseline = $this->median($prior);
+                        $expected = $baseline * $amounts->count();
+                        if ($expected > 0 && $amounts->sum() >= $expected * 1.25) {
+                            $impact = max(0, $amounts->sum() - $expected);
+                            $alerts[] = $this->alert('DISCOUNT_SPIKE', (string) $currency, 'Recorded discounts increased against historical baseline',
+                                'MEDIUM', $impact, 2, ['event_type' => $type, 'currency' => (string) $currency,
+                                    'historical_median_discount' => round($baseline, 2), 'current_discount_total' => round($amounts->sum(), 2),
+                                    'expected_total' => round($expected, 2), 'increase_percent' => round(($amounts->sum() - $expected) / $expected * 100, 2),
+                                    'evidence_ids' => $events->pluck('id')->values()->all(),
+                                    'classification' => 'RECORDED_DISCOUNT_VARIANCE_REQUIRES_REVIEW']);
+                        }
+                    }
+                    continue;
+                }
+                $limit = (float) ($custom['anomaly_amount'] ?? 0);
+                if ($amounts->count() >= $minimum && $limit > 0 && $amounts->sum() >= $limit) {
+                    $alerts[] = $this->alert($type.'_RECORDED_VALUE', (string) $currency, 'Recorded '.$type.' value exceeded configured threshold', 'MEDIUM',
+                        $amounts->sum(), 2, ['event_type' => $type, 'currency' => (string) $currency,
+                            'recorded_value' => round($amounts->sum(), 2), 'configured_threshold' => $limit,
+                            'evidence_ids' => $events->pluck('id')->values()->all(),
+                            'classification' => 'RECORDED_VALUE_NOT_PROOF_OF_LEAKAGE']);
+                }
             }
         }
         return $alerts;
@@ -251,11 +330,15 @@ class ProfitLeakageController extends Controller
     private function recommendThresholds($observations, int $minimum, array $custom): array
     {
         $cutoff = now()->subDays(30)->toDateString();
-        $costs = $observations->where('event_type', 'PURCHASE')
-            ->filter(fn ($o) => $o->occurred_on < $cutoff && $o->unit_cost !== null)
-            ->pluck('unit_cost')->map(fn ($v) => (float) $v)->all();
-        $baseline = count($costs) >= $minimum ? $this->median($costs) : null;
-        $recommended = ['cost_increase_percent' => 15, 'cost_increase_absolute' => $baseline === null ? null : round($baseline * 0.15, 2),
+        $costsByCurrency = $observations->where('event_type', 'PURCHASE')
+            ->filter(fn ($o) => $o->occurred_on < $cutoff && $o->unit_cost !== null)->groupBy('currency');
+        $absoluteByCurrency = [];
+        foreach ($costsByCurrency as $currency => $items) {
+            $values = $items->pluck('unit_cost')->map(fn ($v) => (float) $v)->all();
+            if (count($values) >= $minimum) $absoluteByCurrency[strtoupper((string) $currency)] = round($this->median($values) * 0.15, 2);
+        }
+        $absolute = count($absoluteByCurrency) === 1 ? reset($absoluteByCurrency) : null;
+        $recommended = ['cost_increase_percent' => 15, 'cost_increase_absolute' => $absolute, 'cost_increase_absolute_by_currency' => $absoluteByCurrency,
             'margin_drop_percentage_points' => 5, 'anomaly_amount' => null,
             'method' => 'Data-driven historical median where eligible; conservative default until sufficient business history exists.'];
         return ['recommended' => $recommended, 'configured' => $custom, 'effective' => array_merge($recommended, $custom)];
@@ -276,7 +359,7 @@ class ProfitLeakageController extends Controller
     {
         $key = strtoupper(substr(hash('sha256', $type.'|'.$subject.'|'.json_encode($evidence)), 0, 40));
         return ['id' => $key, 'type' => $type, 'subject' => $subject, 'title' => $title, 'severity' => $severity,
-            'severity_rank' => $rank, 'estimated_impact' => round($impact, 2), 'currency' => 'INR',
+            'severity_rank' => $rank, 'estimated_impact' => round($impact, 2), 'currency' => strtoupper((string) ($evidence['currency'] ?? 'INR')),
             'confidence' => count($evidence['evidence_ids'] ?? []) >= 3 ? 'HIGH' : 'MEDIUM',
             'classification' => 'POTENTIAL_LEAKAGE_OR_ANOMALY', 'evidence' => $evidence];
     }
