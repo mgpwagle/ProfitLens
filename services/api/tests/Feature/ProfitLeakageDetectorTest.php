@@ -88,6 +88,38 @@ class ProfitLeakageDetectorTest extends TestCase
             ->assertOk()->assertJsonCount(0, 'data.observations');
     }
 
+    public function test_discount_spikes_and_alert_action_history_are_supported(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f1-discount@example.com');
+        $this->enableF1($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/profit-leakage";
+        foreach ([55, 48, 40] as $days) {
+            $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                'event_type' => 'DISCOUNT', 'occurred_on' => now()->subDays($days)->toDateString(),
+                'product_name' => 'Coffee Beans', 'amount' => '10.00', 'currency' => 'INR',
+            ])->assertCreated();
+        }
+        foreach ([20, 14, 8] as $days) {
+            $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                'event_type' => 'DISCOUNT', 'occurred_on' => now()->subDays($days)->toDateString(),
+                'product_name' => 'Coffee Beans', 'amount' => '20.00', 'currency' => 'INR',
+            ])->assertCreated();
+        }
+        $dashboard = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/dashboard?days=30')->assertOk();
+        $alert = collect($dashboard->json('data.alerts'))->firstWhere('type', 'DISCOUNT_SPIKE');
+        $this->assertNotNull($alert);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base.'/alerts/'.$alert['id'].'/actions', ['action' => 'ACKNOWLEDGED'])
+            ->assertOk()->assertJsonPath('data.workflow_status', 'ACKNOWLEDGED');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base.'/alerts/'.$alert['id'].'/actions', ['action' => 'RESOLVED'])
+            ->assertOk()->assertJsonPath('data.workflow_status', 'RESOLVED');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/alerts/'.$alert['id'].'/history')
+            ->assertOk()->assertJsonCount(2, 'data.events');
+    }
+
     private function enableF1(string $workspace): void
     {
         DB::table('workspace_feature_entitlements')->insert([
