@@ -186,7 +186,6 @@ class WorkspaceMembershipController extends Controller
                 ->update(['status' => 'REVOKED', 'revoked_at' => now()]);
             DB::table('workspace_business_access')->where('workspace_id', $workspaceId)->where('user_id', $userId)->delete();
             DB::table('workspace_branch_access')->where('workspace_id', $workspaceId)->where('user_id', $userId)->delete();
-            DB::table('auth_sessions')->where('user_id', $userId)->whereNull('revoked_at')->update(['revoked_at' => now()]);
             $audit->record('WORKSPACE_MEMBER_REVOKED', $workspaceId, $request->user()->id, ['member_user_id' => $userId]);
         });
 
