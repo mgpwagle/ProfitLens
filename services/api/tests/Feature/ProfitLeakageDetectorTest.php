@@ -66,7 +66,7 @@ class ProfitLeakageDetectorTest extends TestCase
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson($base.'/observations')->assertOk()->assertJsonCount(0, 'data.observations');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
-            ->postJson($base.'/alerts/not-a-real-alert/actions', ['action' => 'DISMISSED'])
+            ->postJson($base.'/alerts/not-a-real-alert/actions', ['action' => 'DISMISSED', 'reason' => 'Invalid alert key regression test'])
             ->assertNotFound();
     }
 
