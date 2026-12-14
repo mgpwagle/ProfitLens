@@ -167,6 +167,11 @@ class ProfitLeakageController extends Controller
             'note' => ['nullable', 'string', 'max:1000'],
         ]);
         abort_if($data['action'] === 'DISMISSED' && ! filled($data['reason'] ?? null), 422, 'A reason is required when dismissing an alert.');
+        if ($data['action'] === 'ASSIGNED') {
+            abort_if(empty($data['assigned_to_user_id']), 422, 'Choose a workspace member to assign this alert.');
+            abort_unless(DB::table('workspace_memberships')->where('workspace_id', $workspace)
+                ->where('user_id', $data['assigned_to_user_id'])->exists(), 422, 'The assignee is not a member of this workspace.');
+        }
         $valid = $this->detect(
             DB::table('f1_observations')->where('workspace_id', $workspace)->where('business_id', $businessId)->where('occurred_on', '>=', now()->subDays(365)->toDateString())->orderBy('occurred_on')->get(),
             30, 3, []
