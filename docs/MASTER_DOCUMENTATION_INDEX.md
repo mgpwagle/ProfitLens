@@ -83,3 +83,7 @@
 ## Provider abstraction and integration contracts
 
 - [Provider Abstraction Architecture Contract v1.0](architecture/PROVIDER_ABSTRACTION_CONTRACT_v1.md) — owner-approved vendor-neutral AI/model gateway and payment gateway requirements, database-managed configuration, secure secrets, provider-independent subscriptions, routing/fallback, safety and acceptance tests.
+
+## Current code review and restart
+
+- [ProfitLens codebase review and restart plan — 14 Dec 2026](reviews/PROFITLENS_CODEBASE_REVIEW_AND_RESTART_PLAN_2026-12-14.md) — initial repository inventory, current CI failures, conservative Markdown cleanup decision, feature-by-feature review sequence and evidence-based pending task list. This is a plan/baseline, not a completed code audit.
