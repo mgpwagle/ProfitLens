@@ -16,17 +16,16 @@ class BranchController extends Controller
     public function index(Request $request)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
-        $membership = $request->attributes->get('workspace_membership');
         $query = DB::table('branches')->where('workspace_id', $workspaceId)->where('status', 'ACTIVE');
 
-        if (! in_array(strtoupper((string) $membership->role_key), ['OWNER', 'ADMIN'], true)) {
-            $query->whereExists(function ($subquery) use ($workspaceId, $request): void {
-                $subquery->selectRaw('1')->from('workspace_branch_access')
-                    ->whereColumn('workspace_branch_access.branch_id', 'branches.id')
-                    ->where('workspace_branch_access.workspace_id', $workspaceId)
-                    ->where('workspace_branch_access.user_id', $request->user()->id);
-            });
-        }
+        // Branch access is an explicit allow-list for every role, including
+        // owner/admin. Workspace-wide privileges do not imply branch assignment.
+        $query->whereExists(function ($subquery) use ($workspaceId, $request): void {
+            $subquery->selectRaw('1')->from('workspace_branch_access')
+                ->whereColumn('workspace_branch_access.branch_id', 'branches.id')
+                ->where('workspace_branch_access.workspace_id', $workspaceId)
+                ->where('workspace_branch_access.user_id', $request->user()->id);
+        });
 
         if ($request->filled('business_id')) {
             $query->where('business_id', $request->string('business_id')->toString());
