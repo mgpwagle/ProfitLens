@@ -659,3 +659,49 @@ export async function decideDecisionProposal(businessId: string, proposalId: str
   const r = await apiRequest<ApiEnvelope<{ proposal_id: string; status: string; executed: false }>>(`/workspace/businesses/${encodeURIComponent(businessId)}/decision-assistant/proposals/${encodeURIComponent(proposalId)}/decision`, { method: 'POST', workspace: true, body: { decision, owner_note } });
   return r.data;
 }
+
+
+export type F1Observation = {
+  id: string; event_type: 'PURCHASE' | 'SALE' | 'RETURN' | 'WASTAGE' | 'STOCK_ADJUSTMENT';
+  occurred_on: string; product_name: string | null; supplier_name: string | null;
+  quantity: string | null; unit_cost: string | null; unit_price: string | null; amount: string | null;
+  currency: string; reference: string | null; notes: string | null; source_type: string;
+};
+export type F1Alert = {
+  id: string; type: string; subject: string; title: string; severity: string;
+  estimated_impact: number; currency: string; confidence: string; workflow_status: string;
+  evidence: Record<string, unknown>;
+};
+export type F1Dashboard = {
+  period_days: number; alerts: F1Alert[]; alert_count: number; open_count: number;
+  observation_count: number; readiness: string;
+  thresholds: { recommended: Record<string, unknown>; configured: Record<string, number>; effective: Record<string, unknown> };
+  data_gaps: Record<string, unknown>;
+};
+
+const f1Base = (businessId: string) => `/workspace/businesses/${encodeURIComponent(businessId)}/profit-leakage`;
+export async function getF1Dashboard(businessId: string, days: 30): Promise<F1Dashboard> {
+  const result = await apiRequest<ApiEnvelope<F1Dashboard>>(`${f1Base(businessId)}/dashboard?days=${days}`, { workspace: true });
+  return result.data;
+}
+export async function createF1Observation(businessId: string, input: Partial<F1Observation> & { event_type: string; occurred_on: string }): Promise<F1Observation> {
+  const result = await apiRequest<ApiEnvelope<F1Observation>>(`${f1Base(businessId)}/observations`, { method: 'POST', body: input, workspace: true });
+  return result.data;
+}
+export async function updateF1Settings(businessId: string, input: { minimum_samples?: number; custom_thresholds?: Record<string, number> }): Promise<unknown> {
+  const result = await apiRequest<ApiEnvelope<unknown>>(`${f1Base(businessId)}/settings`, { method: 'PUT', body: input, workspace: true });
+  return result.data;
+}
+export async function applyF1AlertAction(businessId: string, alertKey: string, input: { action: string; reason?: string; note?: string; assigned_to_user_id?: string }): Promise<void> {
+  await apiRequest(`${f1Base(businessId)}/alerts/${encodeURIComponent(alertKey)}/actions`, { method: 'POST', body: input, workspace: true });
+}
+export async function importF1Csv(businessId: string, file: File): Promise<{ imported_count: number }> {
+  if (!activeWorkspaceId || !accessToken) throw new ApiError('Sign in and select a workspace first.', 401, 'SESSION_REQUIRED');
+  const form = new FormData(); form.append('file', file);
+  const response = await fetch(`${API_BASE_URL}${f1Base(businessId)}/import`, {
+    method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${accessToken}`, 'X-Workspace-ID': activeWorkspaceId }, body: form,
+  });
+  const body = await response.json().catch(() => null) as ApiEnvelope<{ imported_count: number }> | ApiErrorBody | null;
+  if (!response.ok) throw new ApiError((body as ApiErrorBody | null)?.error?.message ?? 'CSV import failed.', response.status);
+  return (body as ApiEnvelope<{ imported_count: number }>).data;
+}
