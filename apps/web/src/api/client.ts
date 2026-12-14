@@ -692,6 +692,10 @@ export async function updateF1Settings(businessId: string, input: { minimum_samp
   const result = await apiRequest<ApiEnvelope<unknown>>(`${f1Base(businessId)}/settings`, { method: 'PUT', body: input, workspace: true });
   return result.data;
 }
+export async function getF1AlertHistory(businessId: string, alertKey: string): Promise<Array<{ id: string; action: string; assigned_to_user_id: string | null; reason: string | null; note: string | null; acted_by_user_id: string; created_at: string }>> {
+  const result = await apiRequest<ApiEnvelope<{ events: Array<{ id: string; action: string; assigned_to_user_id: string | null; reason: string | null; note: string | null; acted_by_user_id: string; created_at: string }> }>>(`${f1Base(businessId)}/alerts/${encodeURIComponent(alertKey)}/history`, { workspace: true });
+  return result.data.events;
+}
 export async function applyF1AlertAction(businessId: string, alertKey: string, input: { action: string; reason?: string; note?: string; assigned_to_user_id?: string }): Promise<void> {
   await apiRequest(`${f1Base(businessId)}/alerts/${encodeURIComponent(alertKey)}/actions`, { method: 'POST', body: input, workspace: true });
 }
