@@ -1,6 +1,17 @@
 name: G3 API Foundation
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'services/api/**'
+      - 'apps/web/**'
+      - 'apps/mobile/**'
+      - 'infra/docker/**'
+      - 'SETUP.md'
+      - 'scripts/**'
+      - '.github/workflows/g3-api-ci.yml'
+      - '.github/workflows/g3-client-ci.yml'
   push:
     branches: [main]
     paths:
