@@ -34,6 +34,7 @@ import ExpenseLeakDetectorPanel from './components/ExpenseLeakDetectorPanel';
 import ComplaintAnalysisPanel from './components/ComplaintAnalysisPanel';
 import SmartPurchasingPanel from './components/SmartPurchasingPanel';
 import DecisionAssistantPanel from './components/DecisionAssistantPanel';
+import ProfitLeakagePanel from './components/ProfitLeakagePanel';
 
 type HealthResponse = { status: string; service?: string };
 type Phase = 'account' | 'workspace' | 'business' | 'documents';
@@ -573,6 +574,7 @@ export default function App() {
               </section>}
               {business && <DocumentReviewPanel businessId={business.id} files={files} />}
               {business && <ProductProfitabilityPanel businessId={business.id} />}
+              {business && <ProfitLeakagePanel businessId={business.id} currency={workspace?.base_currency ?? 'INR'} />}
               {business && <ExpenseLeakDetectorPanel businessId={business.id} currency={workspace?.base_currency ?? 'INR'} />}
               {business && <ComplaintAnalysisPanel businessId={business.id} />}
               {business && <SmartPurchasingPanel businessId={business.id} />}

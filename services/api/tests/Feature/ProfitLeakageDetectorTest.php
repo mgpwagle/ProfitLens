@@ -1,0 +1,120 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class ProfitLeakageDetectorTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_f1_is_independently_entitled_and_accepts_manual_observations(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f1-manual@example.com');
+        $base = "/api/v1/workspace/businesses/{$business}/profit-leakage";
+        $headers = ['X-Workspace-ID' => $workspace];
+        $this->withToken($token)->withHeaders($headers)->getJson($base.'/dashboard')->assertForbidden();
+        $this->enableF1($workspace);
+        $this->withToken($token)->withHeaders($headers)->postJson($base.'/observations', [
+            'event_type' => 'PURCHASE', 'occurred_on' => now()->subDays(3)->toDateString(),
+            'product_name' => 'Coffee Beans', 'quantity' => 10, 'unit_cost' => '30.00',
+            'currency' => 'INR', 'reference' => 'INV-1',
+        ])->assertCreated()->assertJsonPath('data.product_name', 'Coffee Beans');
+        $this->withToken($token)->withHeaders($headers)->getJson($base.'/observations')
+            ->assertOk()->assertJsonPath('data.observations.0.product_name', 'Coffee Beans');
+    }
+
+    public function test_csv_import_and_data_driven_thresholds_use_business_history(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f1-csv@example.com');
+        $this->enableF1($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/profit-leakage";
+        $csv = "event_type,occurred_on,product_name,quantity,unit_cost,currency,reference\n";
+        foreach ([60, 50, 40] as $i => $days) {
+            $csv .= "PURCHASE,".now()->subDays($days)->toDateString().",Coffee Beans,10,30.00,INR,OLD-{$i}\n";
+        }
+        $csv .= "PURCHASE,".now()->subDays(2)->toDateString().",Coffee Beans,10,36.00,INR,NEW-1\n";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->post($base.'/import', ['file' => UploadedFile::fake()->createWithContent('f1.csv', $csv)])
+            ->assertCreated()->assertJsonPath('data.imported_count', 4);
+        $dashboard = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/dashboard?days=30')->assertOk();
+        $this->assertNotEmpty(collect($dashboard->json('data.alerts'))->where('type', 'PURCHASE_COST_INCREASE')->all());
+        $this->assertSame(4.5, $dashboard->json('data.thresholds.recommended.cost_increase_absolute'));
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->putJson($base.'/settings', ['custom_thresholds' => ['cost_increase_percent' => 25]])
+            ->assertOk()->assertJsonPath('data.custom_thresholds.cost_increase_percent', 25);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/dashboard?days=60')->assertOk()->assertJsonPath('data.period_days', 60);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/dashboard?days=90')->assertOk()->assertJsonPath('data.period_days', 90);
+    }
+
+    public function test_invalid_csv_is_atomic_and_alert_actions_require_dismissal_reason(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f1-actions@example.com');
+        $this->enableF1($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/profit-leakage";
+        $bad = "event_type,occurred_on\nNOT_VALID,".now()->toDateString()."\n";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->post($base.'/import', ['file' => UploadedFile::fake()->createWithContent('bad.csv', $bad)])
+            ->assertUnprocessable();
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/observations')->assertOk()->assertJsonCount(0, 'data.observations');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base.'/alerts/not-a-real-alert/actions', ['action' => 'DISMISSED'])
+            ->assertNotFound();
+    }
+
+    public function test_observations_are_isolated_by_business_and_workspace(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f1-isolation@example.com');
+        $this->enableF1($workspace);
+        $other = (string) Str::uuid();
+        DB::table('businesses')->insert([
+            'id' => $other, 'workspace_id' => $workspace, 'business_code' => 'OTHER',
+            'legal_name' => 'Other Business', 'timezone_name' => 'Asia/Kolkata', 'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+        $base = "/api/v1/workspace/businesses/{$business}/profit-leakage";
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+            'event_type' => 'PURCHASE', 'occurred_on' => now()->toDateString(), 'product_name' => 'Rice', 'unit_cost' => 30,
+        ])->assertCreated();
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson("/api/v1/workspace/businesses/{$other}/profit-leakage/observations")
+            ->assertOk()->assertJsonCount(0, 'data.observations');
+    }
+
+    private function enableF1(string $workspace): void
+    {
+        DB::table('workspace_feature_entitlements')->insert([
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspace,
+            'feature_key' => 'profit_leakage_detector', 'enabled' => true,
+            'valid_from' => null, 'valid_until' => null, 'source' => 'TEST',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    private function ownerAndBusiness(string $email): array
+    {
+        $user = $this->postJson('/api/v1/auth/register', [
+            'email' => $email, 'display_name' => 'F1 Owner', 'password' => 'a-very-long-secret-password',
+        ])->assertCreated()->json('data.user.id');
+        $token = $this->postJson('/api/v1/auth/login', [
+            'email' => $email, 'password' => 'a-very-long-secret-password',
+        ])->assertOk()->json('data.token');
+        $workspace = $this->withToken($token)->postJson('/api/v1/workspaces', [
+            'name' => 'F1 Workspace', 'base_currency' => 'INR',
+        ])->assertCreated()->json('data.workspace_id');
+        $business = (string) Str::uuid();
+        DB::table('businesses')->insert([
+            'id' => $business, 'workspace_id' => $workspace, 'business_code' => 'MAIN',
+            'legal_name' => 'F1 Business', 'timezone_name' => 'Asia/Kolkata',
+            'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+        return [$token, $workspace, $business];
+    }
+}

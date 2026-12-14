@@ -13,7 +13,7 @@ on:
       - '.github/workflows/g3-api-ci.yml'
       - '.github/workflows/g3-client-ci.yml'
   push:
-    branches: [main]
+    branches: [main, feature/f1-profit-leakage-detector]
     paths:
       - 'services/api/**'
       - 'apps/web/**'
