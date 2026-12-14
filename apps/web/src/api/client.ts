@@ -663,7 +663,7 @@ export async function decideDecisionProposal(businessId: string, proposalId: str
 
 export type F1Observation = {
   id: string; event_type: 'PURCHASE' | 'SALE' | 'RETURN' | 'WASTAGE' | 'STOCK_ADJUSTMENT' | 'DISCOUNT';
-  occurred_on: string; product_name: string | null; supplier_name: string | null;
+  occurred_on: string; product_name: string | null; category_name?: string | null; supplier_name: string | null;
   quantity: string | null; unit_cost: string | null; unit_price: string | null; amount: string | null;
   currency: string; reference: string | null; notes: string | null; source_type: string;
 };
