@@ -3,14 +3,14 @@ import type { FormEvent } from 'react';
 import {
   applyF1AlertAction, createF1Observation, getF1AlertHistory, getF1Dashboard, importF1Csv, importF1Xlsx, updateF1Settings,
 } from '../api/client';
-import type { F1Dashboard } from '../api/client';
+import type { F1Dashboard, F1Observation } from '../api/client';
 
 type Props = { businessId: string; currency: string };
 
 export default function ProfitLeakagePanel({ businessId, currency }: Props) {
   const [dashboard, setDashboard] = useState<F1Dashboard | null>(null);
   const [days, setDays] = useState<30 | 60 | 90>(30);
-  const [eventType, setEventType] = useState('PURCHASE');
+  const [eventType, setEventType] = useState<F1Observation['event_type']>('PURCHASE');
   const [occurredOn, setOccurredOn] = useState(new Date().toISOString().slice(0, 10));
   const [product, setProduct] = useState('');
   const [category, setCategory] = useState('');
@@ -113,7 +113,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
         <p className="form-footnote">AI-recommended baseline uses your recorded history. Set a custom percentage to override it. For example, a historical unit cost of ₹30 gives a data-based 15% guide of ₹4.50, not a generic ₹10 amount.</p>
         <label>Purchase-cost increase threshold (%)<input type="number" min="0.01" max="500" step="0.01" placeholder={String(dashboard?.thresholds.recommended.cost_increase_percent ?? 15)} value={threshold} onChange={(e) => setThreshold(e.target.value)} /></label>
         <button className="button-quiet" type="button" disabled={busy} onClick={saveThreshold}>Save my threshold</button>
-        <p className="form-footnote">Recommended absolute unit-cost change: {dashboard?.thresholds.recommended.cost_increase_absolute ?? 'Needs more history'} {currency}. Statistical recommendation; not an LLM-generated conclusion.</p>
+        <p className="form-footnote">Recommended absolute unit-cost change: {String(dashboard?.thresholds.recommended.cost_increase_absolute ?? 'Needs more history')} {currency}. Statistical recommendation; not an LLM-generated conclusion.</p>
       </div>
     </div>
     <div className="file-list">
