@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import {
   applyF1AlertAction, createF1Observation, getF1Dashboard, importF1Csv, updateF1Settings,
 } from '../api/client';
@@ -38,7 +39,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
     finally { setBusy(false); }
   };
 
-  const submitObservation = (event: React.FormEvent<HTMLFormElement>) => {
+  const submitObservation = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     void run(async () => {
       await createF1Observation(businessId, {
