@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  applyF1AlertAction, createF1Observation, getF1Dashboard, importF1Csv, importF1Xlsx, updateF1Settings,
+  applyF1AlertAction, createF1Observation, getF1AlertHistory, getF1Dashboard, importF1Csv, importF1Xlsx, updateF1Settings,
 } from '../api/client';
 import type { F1Dashboard } from '../api/client';
 
@@ -23,6 +23,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [history, setHistory] = useState<Record<string, Array<{ id: string; action: string; reason: string | null; note: string | null; created_at: string }>>>({});
 
   const refresh = useCallback(async () => {
     const data = await getF1Dashboard(businessId, days);
@@ -104,7 +105,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
       <div className="party-form">
         <h3>Import CSV / XLSX</h3>
         <p className="form-footnote">CSV: event_type, occurred_on plus optional product/supplier/quantity/cost/price/amount/currency/reference/notes. XLSX: first worksheet must be a purchase or sales invoice table with document_type, invoice_date, description, quantity, rate and line_total columns.</p>
-        <label>CSV file<input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+        <label>CSV or XLSX file<input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
         <button className="button-quiet" type="button" disabled={busy || !file} onClick={importFile}>Import CSV / XLSX data</button>
         <h3>Threshold control</h3>
         <p className="form-footnote">AI-recommended baseline uses your recorded history. Set a custom percentage to override it. For example, a historical unit cost of ₹30 gives a data-based 15% guide of ₹4.50, not a generic ₹10 amount.</p>
@@ -123,7 +124,9 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
           <button className="preview-button" type="button" disabled={busy} onClick={() => void run(async () => { await applyF1AlertAction(businessId, alert.id, { action: 'ACKNOWLEDGED' }); await refresh(); })}>Acknowledge</button>
           <button className="preview-button" type="button" disabled={busy} onClick={() => { const reason = window.prompt('Reason for dismissing this alert?'); if (reason?.trim()) void run(async () => { await applyF1AlertAction(businessId, alert.id, { action: 'DISMISSED', reason }); await refresh(); }); }}>Dismiss</button>
           <button className="preview-button" type="button" disabled={busy} onClick={() => void run(async () => { await applyF1AlertAction(businessId, alert.id, { action: 'RESOLVED' }); await refresh(); })}>Resolve</button>
+          <button className="preview-button" type="button" disabled={busy} onClick={() => void run(async () => { const events = await getF1AlertHistory(businessId, alert.id); setHistory((current) => ({ ...current, [alert.id]: events })); })}>History</button>
         </div>
+        {history[alert.id] && <div className="f1-history">{history[alert.id].map((event) => <small key={event.id}>{event.action} · {new Date(event.created_at).toLocaleString()} {event.reason ? `· ${event.reason}` : ''} {event.note ? `· ${event.note}` : ''}</small>)}</div>}
       </article>)}
     </div>
     <p className="form-footnote">Alerts are advisory. A detected anomaly is not proof of theft or fraud. Evidence and source record IDs are included for owner review.</p>
