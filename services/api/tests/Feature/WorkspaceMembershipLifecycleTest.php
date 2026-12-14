@@ -2,13 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AccountSecurityMail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class WorkspaceMembershipLifecycleTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+    }
 
     public function test_invitation_can_be_accepted_once_only_by_the_invited_identity(): void
     {
