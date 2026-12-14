@@ -680,7 +680,7 @@ export type F1Dashboard = {
 };
 
 const f1Base = (businessId: string) => `/workspace/businesses/${encodeURIComponent(businessId)}/profit-leakage`;
-export async function getF1Dashboard(businessId: string, days: 30): Promise<F1Dashboard> {
+export async function getF1Dashboard(businessId: string, days: 30 | 60 | 90 = 30): Promise<F1Dashboard> {
   const result = await apiRequest<ApiEnvelope<F1Dashboard>>(`${f1Base(businessId)}/dashboard?days=${days}`, { workspace: true });
   return result.data;
 }
