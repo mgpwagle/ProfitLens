@@ -13,6 +13,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
   const [eventType, setEventType] = useState('PURCHASE');
   const [occurredOn, setOccurredOn] = useState(new Date().toISOString().slice(0, 10));
   const [product, setProduct] = useState('');
+  const [category, setCategory] = useState('');
   const [supplier, setSupplier] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [unitCost, setUnitCost] = useState('');
@@ -44,13 +45,13 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
     event.preventDefault();
     void run(async () => {
       await createF1Observation(businessId, {
-        event_type: eventType, occurred_on: occurredOn, product_name: product || undefined,
+        event_type: eventType, occurred_on: occurredOn, product_name: product || undefined, category_name: category || undefined,
         supplier_name: supplier || undefined, quantity: quantity || undefined,
         unit_cost: unitCost || undefined, unit_price: unitPrice || undefined,
         amount: amount || undefined, currency,
       });
       setMessage('Business observation saved.');
-      setProduct(''); setSupplier(''); setUnitCost(''); setUnitPrice(''); setAmount('');
+      setProduct(''); setCategory(''); setSupplier(''); setUnitCost(''); setUnitPrice(''); setAmount('');
       await refresh();
     });
   };
@@ -95,6 +96,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
         </select></label>
         <label>Date<input required type="date" value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} /></label>
         <label>Product / item<input value={product} onChange={(e) => setProduct(e.target.value)} maxLength={200} /></label>
+        <label>Category (for category margin analysis)<input value={category} onChange={(e) => setCategory(e.target.value)} maxLength={160} /></label>
         <label>Supplier (optional)<input value={supplier} onChange={(e) => setSupplier(e.target.value)} maxLength={200} /></label>
         <label>Quantity<input type="number" min="0.0001" step="0.0001" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
         <label>Unit cost ({currency})<input type="number" min="0" step="0.0001" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} /></label>
