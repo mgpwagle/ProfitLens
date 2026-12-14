@@ -112,12 +112,61 @@ class ProfitLeakageDetectorTest extends TestCase
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($base.'/alerts/'.$alert['id'].'/actions', ['action' => 'ACKNOWLEDGED'])
             ->assertOk()->assertJsonPath('data.workflow_status', 'ACKNOWLEDGED');
+        $assignee = DB::table('workspace_memberships')->where('workspace_id', $workspace)->where('status', 'ACTIVE')->value('user_id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson($base.'/alerts/'.$alert['id'].'/actions', ['action' => 'ASSIGNED', 'assigned_to_user_id' => $assignee])
+            ->assertOk()->assertJsonPath('data.workflow_status', 'ASSIGNED');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($base.'/alerts/'.$alert['id'].'/actions', ['action' => 'RESOLVED'])
             ->assertOk()->assertJsonPath('data.workflow_status', 'RESOLVED');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson($base.'/alerts/'.$alert['id'].'/history')
-            ->assertOk()->assertJsonCount(2, 'data.events');
+            ->assertOk()->assertJsonCount(3, 'data.events');
+    }
+
+    public function test_category_margin_below_cost_and_missing_cost_safeguards(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f1-coverage@example.com');
+        $this->enableF1($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/profit-leakage";
+        foreach ([55, 48, 40] as $days) {
+            $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                'event_type' => 'SALE', 'occurred_on' => now()->subDays($days)->toDateString(),
+                'product_name' => 'Coffee', 'category_name' => 'Beverages', 'quantity' => 1,
+                'unit_cost' => 50, 'unit_price' => 100, 'amount' => 100, 'currency' => 'INR',
+            ])->assertCreated();
+        }
+        foreach ([20, 14, 8] as $days) {
+            $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                'event_type' => 'SALE', 'occurred_on' => now()->subDays($days)->toDateString(),
+                'product_name' => 'Coffee', 'category_name' => 'Beverages', 'quantity' => 1,
+                'unit_cost' => 80, 'unit_price' => 100, 'amount' => 100, 'currency' => 'INR',
+            ])->assertCreated();
+            $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                'event_type' => 'SALE', 'occurred_on' => now()->subDays($days)->toDateString(),
+                'product_name' => 'Tea', 'category_name' => 'Hot drinks', 'quantity' => 1,
+                'unit_cost' => 120, 'unit_price' => 100, 'amount' => 100, 'currency' => 'INR',
+            ])->assertCreated();
+            $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                'event_type' => 'SALE', 'occurred_on' => now()->subDays($days)->toDateString(),
+                'product_name' => 'Unknown cost', 'quantity' => 1,
+                'unit_price' => 100, 'amount' => 100, 'currency' => 'INR',
+            ])->assertCreated();
+        }
+        foreach ([18, 12, 6] as $days) {
+            $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                'event_type' => 'STOCK_ADJUSTMENT', 'occurred_on' => now()->subDays($days)->toDateString(),
+                'product_name' => 'Uncounted stock', 'currency' => 'INR',
+            ])->assertCreated();
+        }
+        $dashboard = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/dashboard?days=30')->assertOk();
+        $alerts = collect($dashboard->json('data.alerts'));
+        $this->assertTrue($alerts->contains(fn ($alert) => $alert['type'] === 'CATEGORY_MARGIN_DETERIORATION'));
+        $this->assertTrue($alerts->contains(fn ($alert) => $alert['type'] === 'SELLING_PRICE_BELOW_COST'));
+        $this->assertFalse($alerts->contains(fn ($alert) => $alert['subject'] === 'Unknown cost'));
+        $this->assertFalse($alerts->contains(fn ($alert) => $alert['type'] === 'STOCK_ADJUSTMENT_RECORDED_VALUE'));
+        $this->assertGreaterThan(0, $dashboard->json('data.data_gaps.missing_unit_cost'));
     }
 
     private function enableF1(string $workspace): void
