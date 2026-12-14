@@ -162,7 +162,9 @@ class ProfitLeakageController extends Controller
             'custom_thresholds.anomaly_amount' => ['sometimes', 'numeric', 'gt:0'],
         ]);
         $existing = DB::table('f1_settings')->where('workspace_id', $workspace)->where('business_id', $businessId)->first();
-        $thresholds = array_merge($existing?->custom_thresholds ? json_decode($existing->custom_thresholds, true) : [], $data['custom_thresholds'] ?? []);
+        $thresholds = array_key_exists('custom_thresholds', $data)
+            ? $data['custom_thresholds']
+            : ($existing?->custom_thresholds ? json_decode($existing->custom_thresholds, true) : []);
         DB::table('f1_settings')->updateOrInsert(
             ['workspace_id' => $workspace, 'business_id' => $businessId],
             ['id' => $existing->id ?? (string) Str::uuid(), 'custom_thresholds' => json_encode($thresholds),
@@ -204,6 +206,15 @@ class ProfitLeakageController extends Controller
         ]]);
     }
 
+    public function history(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access)
+    {
+        [$workspace] = $this->scope($request, $businessId, $access);
+        $events = DB::table('f1_alert_action_events')
+            ->where('workspace_id', $workspace)->where('business_id', $businessId)->where('alert_key', $alertKey)
+            ->orderByDesc('created_at')->limit(100)->get();
+        return response()->json(['data' => ['events' => $events]]);
+    }
+
     public function action(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access, AuditLogger $audit)
     {
         [$workspace, $user] = $this->scope($request, $businessId, $access);
@@ -217,7 +228,7 @@ class ProfitLeakageController extends Controller
         if ($data['action'] === 'ASSIGNED') {
             abort_if(empty($data['assigned_to_user_id']), 422, 'Choose a workspace member to assign this alert.');
             abort_unless(DB::table('workspace_memberships')->where('workspace_id', $workspace)
-                ->where('user_id', $data['assigned_to_user_id'])->exists(), 422, 'The assignee is not a member of this workspace.');
+                ->where('user_id', $data['assigned_to_user_id'])->where('status', 'ACTIVE')->exists(), 422, 'The assignee is not an active member of this workspace.');
         }
         $settings = DB::table('f1_settings')->where('workspace_id', $workspace)->where('business_id', $businessId)->first();
         $minimum = (int) ($settings->minimum_samples ?? 3);
