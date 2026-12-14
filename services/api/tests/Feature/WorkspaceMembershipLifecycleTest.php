@@ -49,10 +49,11 @@ class WorkspaceMembershipLifecycleTest extends TestCase
         ])->assertUnprocessable();
     }
 
-    public function test_revoking_member_removes_business_and_branch_access_and_revokes_sessions(): void
+    public function test_revoking_member_removes_workspace_access_without_revoking_other_sessions(): void
     {
         [$ownerToken, $workspaceId] = $this->createUserAndWorkspace('owner-revoke@example.com');
         [$memberToken, $memberId] = $this->createUser('member-revoke@example.com');
+        $this->withToken($memberToken)->postJson('/api/v1/workspaces', ['name' => 'Member Workspace', 'base_currency' => 'INR'])->assertCreated();
         DB::table('workspace_memberships')->insert([
             'id' => (string) \Illuminate\Support\Str::uuid(), 'workspace_id' => $workspaceId,
             'user_id' => $memberId, 'role_key' => 'MANAGER', 'status' => 'ACTIVE', 'created_at' => now(),
@@ -62,9 +63,9 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ->deleteJson('/api/v1/workspace/members/'.$memberId)->assertNoContent();
 
         $this->withToken($memberToken)->withHeader('X-Workspace-ID', $workspaceId)
-            ->getJson('/api/v1/workspace/context')->assertUnauthorized();
-        $this->assertDatabaseHas('auth_sessions', ['user_id' => $memberId]);
-        $this->assertNotNull(DB::table('auth_sessions')->where('user_id', $memberId)->value('revoked_at'));
+            ->getJson('/api/v1/workspace/context')->assertForbidden();
+        $this->withToken($memberToken)->getJson('/api/v1/me')->assertOk();
+        $this->assertDatabaseHas('auth_sessions', ['user_id' => $memberId, 'revoked_at' => null]);
     }
 
     public function test_owner_cannot_be_removed_or_demoted_by_member_management(): void
