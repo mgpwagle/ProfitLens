@@ -2,7 +2,7 @@ name: G3 API Foundation
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/f1-profit-leakage-detector]
     paths:
       - 'services/api/**'
       - 'apps/web/**'
