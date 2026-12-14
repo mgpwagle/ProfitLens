@@ -22,6 +22,18 @@ class BranchLifecycleTest extends TestCase
             ->assertJsonPath('data.business_id', $businessId)
             ->assertJsonPath('data.branch_code', 'MAIN');
 
+        // A branch without an explicit assignment must remain invisible,
+        // even to the workspace owner.
+        DB::table('branches')->insert([
+            'id' => (string) Str::uuid(),
+            'workspace_id' => $workspaceId,
+            'business_id' => $businessId,
+            'branch_code' => 'UNASSIGNED',
+            'name' => 'Unassigned Branch',
+            'status' => 'ACTIVE',
+            'created_at' => now(),
+        ]);
+
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspaceId)
             ->getJson('/api/v1/workspace/branches?business_id='.$businessId)
             ->assertOk()
