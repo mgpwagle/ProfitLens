@@ -61,6 +61,8 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
 
     Route::middleware(ResolveWorkspace::class)->group(function (): void {
         Route::get('/workspace/businesses', [BusinessController::class, 'index'])->middleware('workspace.permission:business.read');
+        Route::get('/workspace/branches', [BranchController::class, 'index'])->middleware('workspace.permission:business.read');
+        Route::post('/workspace/branches', [BranchController::class, 'store'])->middleware('workspace.permission:business.manage');
         Route::post('/workspace/businesses', [BusinessController::class, 'store'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/units', [UnitController::class, 'index'])->middleware('workspace.permission:business.read');
         Route::post('/workspace/units', [UnitController::class, 'store'])->middleware('workspace.permission:business.manage');
