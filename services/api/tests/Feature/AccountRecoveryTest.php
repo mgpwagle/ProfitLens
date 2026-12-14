@@ -28,7 +28,7 @@ class AccountRecoveryTest extends TestCase
             ->assertAccepted()
             ->assertJsonPath('data.message', 'If an account matches those details, password reset instructions will be sent.');
 
-        $resetToken = $this->tokenFromSentMail();
+        $resetToken = $this->tokenFromSentMail('Reset your ProfitLens password');
         $this->assertDatabaseHas('account_security_challenges', [
             'purpose' => 'PASSWORD_RESET',
             'token_hash' => hash('sha256', $resetToken),
@@ -69,10 +69,7 @@ class AccountRecoveryTest extends TestCase
         $this->registerUser();
         $token = $this->loginUser('original-password-123');
 
-        $this->withToken($token)->postJson('/api/v1/auth/email/verification-notification')
-            ->assertAccepted();
-
-        $verificationToken = $this->tokenFromSentMail();
+        $verificationToken = $this->tokenFromSentMail('Verify your ProfitLens email');
         $this->assertDatabaseHas('account_security_challenges', [
             'purpose' => 'EMAIL_VERIFICATION',
             'token_hash' => hash('sha256', $verificationToken),
@@ -105,11 +102,11 @@ class AccountRecoveryTest extends TestCase
         ])->assertOk()->json('data.token');
     }
 
-    private function tokenFromSentMail(): string
+    private function tokenFromSentMail(string $expectedSubject): string
     {
         $token = null;
-        Mail::assertQueued(AccountSecurityMail::class, function (AccountSecurityMail $mail) use (&$token): bool {
-            if (preg_match('/token=([A-Za-z0-9]{64})/', $mail->bodyText, $matches) !== 1) {
+        Mail::assertQueued(AccountSecurityMail::class, function (AccountSecurityMail $mail) use (&$token, $expectedSubject): bool {
+            if ($mail->subjectLine !== $expectedSubject || preg_match('/token=([A-Za-z0-9]{64})/', $mail->bodyText, $matches) !== 1) {
                 return false;
             }
 
