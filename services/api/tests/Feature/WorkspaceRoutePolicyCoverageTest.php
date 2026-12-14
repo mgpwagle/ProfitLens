@@ -41,4 +41,61 @@ class WorkspaceRoutePolicyCoverageTest extends TestCase
             }
         }
     }
+    public function test_generated_api_route_matrix_requires_authentication_or_an_explicit_public_exception(): void
+    {
+        $publicRoutes = [
+            'GET api/v1/health/live',
+            'GET api/v1/health/ready',
+            'POST api/v1/auth/register',
+            'POST api/v1/auth/login',
+            'POST api/v1/auth/password/forgot',
+            'POST api/v1/auth/password/reset',
+            'POST api/v1/auth/email/verify',
+        ];
+
+        $matrix = [];
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            if (! str_starts_with($route->uri(), 'api/v1/')) {
+                continue;
+            }
+
+            foreach ($route->methods() as $method) {
+                $key = $method.' '.$route->uri();
+                $middleware = $route->gatherMiddleware();
+                $isPublic = in_array($key, $publicRoutes, true);
+
+                if (! $isPublic) {
+                    $this->assertContains(
+                        AuthenticateApiToken::class,
+                        $middleware,
+                        'API route '.$key.' must be authenticated or explicitly added to the reviewed public allow-list.',
+                    );
+                }
+
+                $permission = collect($middleware)->first(
+                    static fn ($entry) => is_string($entry) && str_starts_with($entry, 'workspace.permission:'),
+                );
+                $branchScope = collect($middleware)->first(
+                    static fn ($entry) => is_string($entry) && str_starts_with($entry, 'business.branch.scope'),
+                );
+                $matrix[$key] = [
+                    'public_exception' => $isPublic,
+                    'workspace_permission' => $permission,
+                    'branch_scope' => $branchScope,
+                ];
+            }
+        }
+
+        $this->assertNotEmpty($matrix);
+        $this->assertArrayHasKey('GET api/v1/workspace/files/{fileId}', $matrix);
+        $this->assertArrayHasKey('POST api/v1/workspace/files', $matrix);
+
+        // No export or asynchronous execution endpoints are currently registered.
+        $exposedExportOrJobRoutes = array_filter(
+            array_keys($matrix),
+            static fn ($key) => preg_match('/(export|queue|job|report)/i', $key) === 1,
+        );
+        $this->assertSame([], array_values($exposedExportOrJobRoutes));
+    }
+
 }
