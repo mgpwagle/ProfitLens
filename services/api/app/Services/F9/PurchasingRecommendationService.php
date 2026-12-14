@@ -72,9 +72,14 @@ class PurchasingRecommendationService
             $netStock = null;
         } else {
             $countedAt = Carbon::parse($stock->counted_at, $timezone);
-            $stockAge = $countedAt->diffInDays($today, false);
-            if ($stockAge < 0) $reasons[] = 'FUTURE_STOCK_COUNT';
-            elseif ($stockAge > $staleStockDays) $reasons[] = 'STALE_STOCK_COUNT';
+            if ($countedAt->gt($today->copy()->endOfDay())) {
+                $reasons[] = 'FUTURE_STOCK_COUNT';
+            } else {
+                // Compare calendar dates, not time-of-day: a count taken today
+                // after midnight is current, not a future-dated observation.
+                $stockAge = $countedAt->copy()->startOfDay()->diffInDays($today, false);
+                if ($stockAge > $staleStockDays) $reasons[] = 'STALE_STOCK_COUNT';
+            }
             $netStock = $this->toMicros((string) $stock->on_hand_base)
                 - $this->toMicros((string) $stock->reserved_base)
                 - $this->toMicros((string) $stock->blocked_base);
