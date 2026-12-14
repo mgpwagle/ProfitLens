@@ -320,7 +320,12 @@ class DecisionAssistantController extends Controller
         abort_if(! $conversation, 404);
         $messages = DB::table('f10_messages')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('conversation_id', $conversationId)
-            ->orderBy('created_at')->get();
+            // Multiple messages can share the same microsecond timestamp. Keep the
+            // conversation sequence deterministic across MySQL and SQLite.
+            ->orderBy('created_at')
+            ->orderByRaw("CASE WHEN role = 'USER' THEN 0 ELSE 1 END")
+            ->orderBy('id')
+            ->get();
         return response()->json(['data' => ['conversation' => $conversation, 'messages' => $messages]]);
     }
 
