@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  applyF1AlertAction, createF1Observation, getF1Dashboard, importF1Csv, updateF1Settings,
+  applyF1AlertAction, createF1Observation, getF1Dashboard, importF1Csv, importF1Xlsx, updateF1Settings,
 } from '../api/client';
 import type { F1Dashboard } from '../api/client';
 
@@ -57,7 +57,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
   const importFile = () => {
     if (!file) return;
     void run(async () => {
-      const result = await importF1Csv(businessId, file);
+      const result = file.name.toLowerCase().endsWith('.xlsx') ? await importF1Xlsx(businessId, file) : await importF1Csv(businessId, file);
       setMessage(`Imported ${result.imported_count} rows successfully.`);
       setFile(null);
       await refresh();
@@ -90,7 +90,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
         <label>Record type<select value={eventType} onChange={(e) => setEventType(e.target.value)}>
           <option value="PURCHASE">Purchase / supplier cost</option><option value="SALE">Sale</option>
           <option value="RETURN">Customer return</option><option value="WASTAGE">Wastage / damage</option>
-          <option value="STOCK_ADJUSTMENT">Stock adjustment</option>
+          <option value="STOCK_ADJUSTMENT">Stock adjustment</option><option value="DISCOUNT">Discount</option>
         </select></label>
         <label>Date<input required type="date" value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} /></label>
         <label>Product / item<input value={product} onChange={(e) => setProduct(e.target.value)} maxLength={200} /></label>
@@ -102,10 +102,10 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
         <button className="button-quiet" type="submit" disabled={busy}>Save record</button>
       </form>
       <div className="party-form">
-        <h3>Import CSV</h3>
-        <p className="form-footnote">Required columns: event_type, occurred_on. Optional: product_name, supplier_name, quantity, unit_cost, unit_price, amount, currency, reference, notes.</p>
-        <label>CSV file<input type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
-        <button className="button-quiet" type="button" disabled={busy || !file} onClick={importFile}>Import business data</button>
+        <h3>Import CSV / XLSX</h3>
+        <p className="form-footnote">CSV: event_type, occurred_on plus optional product/supplier/quantity/cost/price/amount/currency/reference/notes. XLSX: first worksheet must be a purchase or sales invoice table with document_type, invoice_date, description, quantity, rate and line_total columns.</p>
+        <label>CSV file<input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+        <button className="button-quiet" type="button" disabled={busy || !file} onClick={importFile}>Import CSV / XLSX data</button>
         <h3>Threshold control</h3>
         <p className="form-footnote">AI-recommended baseline uses your recorded history. Set a custom percentage to override it. For example, a historical unit cost of ₹30 gives a data-based 15% guide of ₹4.50, not a generic ₹10 amount.</p>
         <label>Purchase-cost increase threshold (%)<input type="number" min="0.01" max="500" step="0.01" placeholder={String(dashboard?.thresholds.recommended.cost_increase_percent ?? 15)} value={threshold} onChange={(e) => setThreshold(e.target.value)} /></label>
