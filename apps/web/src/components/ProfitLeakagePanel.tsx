@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  applyF1AlertAction, createF1Observation, getF1AlertHistory, getF1Dashboard, importF1Csv, importF1Xlsx, updateF1Settings,
+  applyF1AlertAction, createF1Observation, getF1AlertHistory, getF1Dashboard, getF1WorkspaceMembers, importF1Csv, importF1Xlsx, updateF1Settings,
 } from '../api/client';
-import type { F1Dashboard, F1Observation } from '../api/client';
+import type { F1Dashboard, F1Observation, F1WorkspaceMember } from '../api/client';
 
 type Props = { businessId: string; currency: string };
 
@@ -25,6 +25,8 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [history, setHistory] = useState<Record<string, Array<{ id: string; action: string; reason: string | null; note: string | null; created_at: string }>>>({});
+  const [members, setMembers] = useState<F1WorkspaceMember[]>([]);
+  const [assignee, setAssignee] = useState('');
 
   const refresh = useCallback(async () => {
     const data = await getF1Dashboard(businessId, days);
@@ -34,6 +36,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
   }, [businessId, days]);
 
   useEffect(() => { void refresh().catch((e: Error) => setError(e.message)); }, [refresh]);
+  useEffect(() => { void getF1WorkspaceMembers().then(setMembers).catch(() => setMembers([])); }, []);
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true); setError(''); setMessage('');
@@ -73,7 +76,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
   });
 
   return <section className="catalogue-card f1-panel">
-    <div className="file-list-heading"><strong>AI Profit Leakage Detector</strong><span>Independent feature · manual entry and CSV import</span></div>
+    <div className="file-list-heading"><strong>AI Profit Leakage Detector</strong><span>Independent feature · manual entry, CSV and XLSX import</span></div>
     <div className="price-summary">
       <label>Alert history
         <select value={days} onChange={(e) => setDays(Number(e.target.value) as 30 | 60 | 90)}>
@@ -125,6 +128,10 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
         <div className="f1-actions">
           <button className="preview-button" type="button" disabled={busy} onClick={() => void run(async () => { await applyF1AlertAction(businessId, alert.id, { action: 'ACKNOWLEDGED' }); await refresh(); })}>Acknowledge</button>
           <button className="preview-button" type="button" disabled={busy} onClick={() => { const reason = window.prompt('Reason for dismissing this alert?'); if (reason?.trim()) void run(async () => { await applyF1AlertAction(businessId, alert.id, { action: 'DISMISSED', reason }); await refresh(); }); }}>Dismiss</button>
+          <select aria-label="Assign alert to workspace member" value={assignee} onChange={(event) => setAssignee(event.target.value)}>
+            <option value="">Assign to…</option>{members.map((member) => <option key={member.user_id} value={member.user_id}>{member.display_name} · {member.role_key}</option>)}
+          </select>
+          <button className="preview-button" type="button" disabled={busy || !assignee} onClick={() => void run(async () => { await applyF1AlertAction(businessId, alert.id, { action: 'ASSIGNED', assigned_to_user_id: assignee }); await refresh(); })}>Assign</button>
           <button className="preview-button" type="button" disabled={busy} onClick={() => void run(async () => { await applyF1AlertAction(businessId, alert.id, { action: 'RESOLVED' }); await refresh(); })}>Resolve</button>
           <button className="preview-button" type="button" disabled={busy} onClick={() => void run(async () => { const events = await getF1AlertHistory(businessId, alert.id); setHistory((current) => ({ ...current, [alert.id]: events })); })}>History</button>
         </div>
