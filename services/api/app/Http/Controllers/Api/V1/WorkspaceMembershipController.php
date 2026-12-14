@@ -89,9 +89,9 @@ class WorkspaceMembershipController extends Controller
         try {
             Mail::to($email)->queue(new AccountSecurityMail(
                 'You are invited to join a ProfitLens workspace',
-                "You have been invited to join a ProfitLens workspace as {$data['role_key']}.\\n\\nAccept this invitation within 7 days:\\n{$url}\\n\\nIf you were not expecting this invitation, you can ignore this email."
+                "You have been invited to join a ProfitLens workspace as {$data['role_key']}.\n\nAccept this invitation within 7 days:\n{$url}\n\nIf you were not expecting this invitation, you can ignore this email."
             ));
-        } catch (\\Throwable $exception) {
+        } catch (Throwable $exception) {
             Log::warning('Workspace invitation email delivery failed.', [
                 'invitation_id' => $inviteId,
                 'exception' => class_basename($exception),
