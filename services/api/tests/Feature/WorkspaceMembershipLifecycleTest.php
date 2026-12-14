@@ -21,6 +21,10 @@ class WorkspaceMembershipLifecycleTest extends TestCase
                 'email' => 'member-b02@example.com', 'role_key' => 'MANAGER',
             ])->assertCreated()->json('data');
 
+        Mail::assertQueued(AccountSecurityMail::class, fn (AccountSecurityMail $mail): bool =>
+            $mail->subjectLine === 'You are invited to join a ProfitLens workspace'
+        );
+
         $this->withToken($otherToken)->postJson('/api/v1/auth/invitations/accept', [
             'invitation_token' => $invitation['invitation_token'],
         ])->assertUnprocessable();
