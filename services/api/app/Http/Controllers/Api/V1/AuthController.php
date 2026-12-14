@@ -28,7 +28,7 @@ class AuthController extends Controller
         return hash_hmac('sha256', $email, $key);
     }
 
-    public function register(Request $request, AuditLogger $audit)
+    public function register(Request $request, AuditLogger $audit, AccountRecoveryService $recovery)
     {
         $data = $request->validate([
             'email' => ['required', 'email:rfc', 'max:254'],
@@ -55,6 +55,10 @@ class AuthController extends Controller
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['email' => ['Unable to create account with these details.']]);
         }
+
+        // Start the verification flow immediately; delivery failures are safely
+        // recorded by the recovery service and can be retried by the user later.
+        $recovery->sendVerification($user);
 
         return response()->json(['data' => ['user' => [
             'id' => $user->id, 'email' => $user->emailAddress(), 'display_name' => $user->display_name,
