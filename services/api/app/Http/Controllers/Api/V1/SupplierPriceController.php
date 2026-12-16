@@ -35,7 +35,10 @@ class SupplierPriceController extends Controller
                 $join->on('products.id', '=', 'prices.product_id')
                     ->on('products.workspace_id', '=', 'prices.workspace_id');
             })
-            ->leftJoin('workspace_files as source_files', 'source_files.id', '=', 'prices.source_file_id')
+            ->leftJoin('workspace_files as source_files', function ($join): void {
+                $join->on('source_files.id', '=', 'prices.source_file_id')
+                    ->on('source_files.workspace_id', '=', 'prices.workspace_id');
+            })
             ->join('units', function ($join): void {
                 $join->on('units.id', '=', 'prices.unit_id')
                     ->on('units.workspace_id', '=', 'prices.workspace_id');
@@ -132,20 +135,40 @@ class SupplierPriceController extends Controller
                 : $deviations[$madMiddle];
             $outlierGroupsEvaluated++;
 
-            if ($mad <= 0) {
-                continue;
+            // When most suppliers quote the same price, MAD is zero. Use an
+            // IQR fence in that case rather than silently disabling detection.
+            $method = 'MEDIAN_ABSOLUTE_DEVIATION_3X';
+            if ($mad > 0) {
+                $lowerBound = $median - (3 * 1.4826 * $mad);
+                $upperBound = $median + (3 * 1.4826 * $mad);
+            } else {
+                $q1 = $this->percentile($values, 0.25);
+                $q3 = $this->percentile($values, 0.75);
+                $iqr = $q3 - $q1;
+                if ($iqr > 0) {
+                    $lowerBound = $q1 - (1.5 * $iqr);
+                    $upperBound = $q3 + (1.5 * $iqr);
+                    $method = 'INTERQUARTILE_RANGE_1_5X';
+                } else {
+                    // Identical peer prices: flag only a material deviation,
+                    // avoiding false positives from rounding noise.
+                    $tolerance = max(0.01, abs($median) * 0.10);
+                    $lowerBound = $median - $tolerance;
+                    $upperBound = $median + $tolerance;
+                    $method = 'ZERO_MAD_MATERIAL_DEVIATION_10_PERCENT';
+                }
             }
 
             foreach ($group as $price) {
                 $value = (float) $price->normalized_unit_price;
-                if (abs($value - $median) > (3 * $mad)) {
+                if ($value < $lowerBound || $value > $upperBound) {
                     $outlierFlags[] = [
                         'supplier_id' => $price->supplier_id,
                         'supplier_name' => $price->supplier_name,
                         'tax_basis' => $taxBasis,
                         'normalized_unit_price' => $price->normalized_unit_price,
                         'median_price' => round($median, 4),
-                        'method' => 'MEDIAN_ABSOLUTE_DEVIATION_3X',
+                        'method' => $method,
                     ];
                 }
             }
@@ -162,7 +185,7 @@ class SupplierPriceController extends Controller
                 'lowest_by_tax_basis' => $lowestByTaxBasis->values(),
                 'supplier_trends' => $trends,
                 'outlier_flags' => $outlierFlags,
-                'outlier_method' => 'MEDIAN_ABSOLUTE_DEVIATION_3X',
+                'outlier_method' => 'ROBUST_MAD_THEN_IQR_WITH_ZERO_MAD_FALLBACK',
                 'outlier_groups_evaluated' => $outlierGroupsEvaluated,
                 'outlier_status' => $outlierGroupsEvaluated > 0 ? 'EVALUATED' : 'INSUFFICIENT_DATA',
                 'currency_basis' => $prices->first()->currency ?? null,
@@ -323,6 +346,24 @@ class SupplierPriceController extends Controller
             'status' => 'CONFIRMED',
         ]], $duplicate ? 200 : 201);
     }
+    private function percentile(array $sortedValues, float $percentile): float
+    {
+        $count = count($sortedValues);
+        if ($count === 0) {
+            return 0.0;
+        }
+        $position = ($count - 1) * $percentile;
+        $lower = (int) floor($position);
+        $upper = (int) ceil($position);
+        if ($lower === $upper) {
+            return (float) $sortedValues[$lower];
+        }
+
+        $weight = $position - $lower;
+
+        return ((float) $sortedValues[$lower] * (1 - $weight)) + ((float) $sortedValues[$upper] * $weight);
+    }
+
     private function canonicalDecimal(string $value): string
     {
         [$integerPart, $fractionPart] = array_pad(explode('.', $value, 2), 2, '');
