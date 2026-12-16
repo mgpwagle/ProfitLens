@@ -394,12 +394,16 @@ class CatalogueCoreTest extends TestCase
             'review_key' => 'PRICE_INCREASE:'.$productId.':'.$supplierId.':TAX_INCLUSIVE',
             'product_id' => $productId, 'supplier_id' => $supplierId, 'action' => 'ACKNOWLEDGE',
             'notes' => 'Reviewed against invoice.',
-        ])->assertOk()->assertJsonPath('data.status', 'OPEN');
+        ])->assertOk()->assertJsonPath('data.status', 'ACKNOWLEDGED');
 
         $this->assertDatabaseHas('supplier_price_reviews', [
             'workspace_id' => $workspaceId, 'business_id' => $businessId,
             'action' => 'ACKNOWLEDGE', 'status' => 'OPEN',
         ]);
+
+        [$otherToken, $otherWorkspaceId] = $this->createWorkspace('f2-other-workspace@example.com');
+        $this->withToken($otherToken)->withHeaders(['X-Workspace-ID' => $otherWorkspaceId])
+            ->getJson($dashboardPath)->assertNotFound();
 
         DB::table('workspace_feature_entitlements')->where('workspace_id', $workspaceId)
             ->where('feature_key', 'supplier_price_intelligence')->update(['enabled' => false]);
