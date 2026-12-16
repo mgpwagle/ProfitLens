@@ -18,6 +18,10 @@ class SupplierPriceIntelligenceController extends Controller
         abort_unless($access->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $businessId), 404);
         abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
 
+        $totalObservationCount = DB::table('supplier_product_prices')
+            ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+            ->where('status', 'CONFIRMED')->count();
+
         $rows = DB::table('supplier_product_prices as p')
             ->join('products as pr', function ($join): void {
                 $join->on('pr.id', '=', 'p.product_id')->on('pr.workspace_id', '=', 'p.workspace_id');
@@ -34,12 +38,13 @@ class SupplierPriceIntelligenceController extends Controller
                     ->on('c.to_unit_id', '=', 'pr.base_unit_id')->where('c.status', '=', 'CONFIRMED');
             })
             ->where('p.workspace_id', $workspaceId)->where('p.business_id', $businessId)
-            ->where('p.status', 'CONFIRMED')->orderBy('p.observed_at')
+            ->where('p.status', 'CONFIRMED')->orderByDesc('p.observed_at')->limit(500)
             ->get(['p.id', 'p.product_id', 'pr.name as product_name', 'pr.sku', 'p.supplier_id',
                 's.display_name as supplier_name', 'p.quoted_price', 'p.discount_per_unit', 'p.quantity',
                 'p.pack_size', 'pr.base_unit_id', 'p.currency', 'p.tax_inclusive', 'p.observed_at', 'p.unit_id', 'u.unit_code',
                 'c.conversion_factor']);
 
+        $rows = $rows->sortBy('observed_at')->values();
         $observations = $rows->map(function ($row): array {
             $normalizable = $row->unit_id === $row->base_unit_id || $row->conversion_factor !== null;
             $factor = $row->unit_id === $row->base_unit_id ? 1 : ($row->conversion_factor ?: null);
@@ -138,7 +143,8 @@ class SupplierPriceIntelligenceController extends Controller
             'historical_trends' => $trends,
             'alerts' => $alertRows,
             'summary' => [
-                'observation_count' => $observations->count(),
+                'observation_count' => $totalObservationCount,
+                'sampled_observation_count' => $observations->count(),
                 'normalized_count' => $observations->filter(fn ($r) => $r['normalized_unit_price'] !== null)->count(),
                 'tax_basis_separated' => true, 'fx_conversion_applied' => false,
                 'increase_alert_threshold_percent' => 10,
@@ -167,41 +173,86 @@ class SupplierPriceIntelligenceController extends Controller
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $membership = $request->attributes->get('workspace_membership');
-        abort_unless($access->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $businessId), 404);
+        $userId = (string) $request->user()->id;
+        abort_unless($access->allows($workspaceId, $userId, (string) $membership->role_key, $businessId), 404);
+        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)
+            ->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
+
         $data = $request->validate([
             'review_key' => ['required', 'string', 'max:191'],
-            'product_id' => ['required', 'string', 'size:36'],
-            'supplier_id' => ['nullable', 'string', 'size:36'],
+            'product_id' => ['required', 'uuid'],
+            'supplier_id' => ['required', 'uuid'],
             'action' => ['required', 'in:ACKNOWLEDGE,ASSIGN,DISMISS,RESOLVE'],
-            'assigned_to_user_id' => ['nullable', 'required_if:action,ASSIGN', 'string', 'size:36'],
+            'assigned_to_user_id' => ['nullable', 'required_if:action,ASSIGN', 'uuid'],
             'notes' => ['nullable', 'string', 'max:4000'],
         ]);
-        abort_unless(DB::table('products')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('id', $data['product_id'])->exists(), 404);
-        if (!empty($data['supplier_id'])) {
-            abort_unless(DB::table('suppliers')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('id', $data['supplier_id'])->exists(), 404);
+
+        abort_unless(DB::table('products')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $data['product_id'])->exists(), 404);
+        abort_unless(DB::table('suppliers')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $data['supplier_id'])->exists(), 404);
+
+        $validReviewKeys = [];
+        foreach (['PRICE_INCREASE', 'PRICE_OUTLIER'] as $type) {
+            foreach (['TAX_INCLUSIVE', 'TAX_EXCLUSIVE'] as $taxBasis) {
+                $validReviewKeys[] = $type.':'.$data['product_id'].':'.$data['supplier_id'].':'.$taxBasis;
+            }
         }
-        if (!empty($data['assigned_to_user_id'])) {
+        abort_unless(in_array($data['review_key'], $validReviewKeys, true), 404);
+
+        if (! empty($data['assigned_to_user_id'])) {
             abort_unless(DB::table('workspace_memberships')->where('workspace_id', $workspaceId)
-                ->where('user_id', $data['assigned_to_user_id'])->where('status', 'ACTIVE')->exists(), 422, 'Assignee must be an active workspace member.');
+                ->where('user_id', $data['assigned_to_user_id'])->where('status', 'ACTIVE')
+                ->whereNull('revoked_at')->exists(), 422, 'Assignee must be an active workspace member.');
         }
 
         $action = $data['action'];
         $status = match ($action) {
-            'ACKNOWLEDGE' => 'ACKNOWLEDGED', 'ASSIGN' => 'ASSIGNED', 'DISMISS' => 'DISMISSED', 'RESOLVE' => 'RESOLVED',
+            'ACKNOWLEDGE' => 'ACKNOWLEDGED',
+            'ASSIGN' => 'ASSIGNED',
+            'DISMISS' => 'DISMISSED',
+            'RESOLVE' => 'RESOLVED',
         };
-        $id = (string) Str::uuid();
-        DB::table('supplier_price_reviews')->updateOrInsert(
-            ['workspace_id' => $workspaceId, 'business_id' => $businessId, 'review_key' => $data['review_key']],
-            ['id' => $id, 'product_id' => $data['product_id'], 'supplier_id' => $data['supplier_id'] ?? null,
-                'status' => $status, 'action' => $action, 'notes' => $data['notes'] ?? null,
-                'assigned_to_user_id' => $data['assigned_to_user_id'] ?? null,
-                'created_by_user_id' => $request->user()->id, 'updated_at' => now(),
-                'created_at' => now()]
-        );
-        $audit->record('SUPPLIER_PRICE_REVIEW_ACTION', $workspaceId, $request->user()->id, [
-            'business_id' => $businessId, 'review_key' => $data['review_key'], 'action' => $action,
-        ]);
 
-        return response()->json(['data' => ['review_key' => $data['review_key'], 'status' => $status, 'action' => $action]]);
+        DB::transaction(function () use ($workspaceId, $businessId, $data, $status, $action, $userId, $audit): void {
+            $existing = DB::table('supplier_price_reviews')
+                ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+                ->where('review_key', $data['review_key'])->lockForUpdate()->first();
+
+            $values = [
+                'product_id' => $data['product_id'],
+                'supplier_id' => $data['supplier_id'],
+                'status' => $status,
+                'action' => $action,
+                'notes' => $data['notes'] ?? null,
+                'assigned_to_user_id' => $data['assigned_to_user_id'] ?? null,
+                'created_by_user_id' => $userId,
+                'updated_at' => now(),
+            ];
+
+            if ($existing) {
+                DB::table('supplier_price_reviews')->where('id', $existing->id)->update($values);
+            } else {
+                DB::table('supplier_price_reviews')->insert($values + [
+                    'id' => (string) Str::uuid(),
+                    'workspace_id' => $workspaceId,
+                    'business_id' => $businessId,
+                    'review_key' => $data['review_key'],
+                    'created_at' => now(),
+                ]);
+            }
+
+            $audit->record('SUPPLIER_PRICE_REVIEW_ACTION', $workspaceId, $userId, [
+                'business_id' => $businessId,
+                'review_key' => $data['review_key'],
+                'action' => $action,
+            ]);
+        });
+
+        return response()->json(['data' => [
+            'review_key' => $data['review_key'],
+            'status' => $status,
+            'action' => $action,
+        ]]);
     }
 }
