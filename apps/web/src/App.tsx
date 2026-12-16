@@ -14,6 +14,7 @@ import {
   getWorkspaceUnits,
   getBusinessProducts,
   getSupplierPriceHistory,
+  getWorkspaceFeature,
   getSuppliers,
   getCustomers,
   createWorkspace,
@@ -127,6 +128,11 @@ export default function App() {
     }
   };
 
+  const refreshSupplierPriceHistory = async (businessId: string, productId: string) => {
+    const entitlement = await getWorkspaceFeature('supplier_price_intelligence');
+    setPriceHistory(entitlement.enabled ? await getSupplierPriceHistory(businessId, productId) : null);
+  };
+
   const loadCatalogue = async (businessId: string, availableSuppliers: BusinessParty[] = suppliers) => {
     const [unitRows, productRows] = await Promise.all([getWorkspaceUnits(), getBusinessProducts(businessId)]);
     setUnits(unitRows);
@@ -138,7 +144,7 @@ export default function App() {
     setSelectedProductId(productRows[0]?.id ?? '');
     setPriceSupplierId(availableSuppliers[0]?.id ?? '');
     if (productRows[0]) {
-      setPriceHistory(await getSupplierPriceHistory(businessId, productRows[0].id));
+      await refreshSupplierPriceHistory(businessId, productRows[0].id);
     } else {
       setPriceHistory(null);
     }
@@ -257,7 +263,7 @@ export default function App() {
       setConversionToUnitId(created.base_unit_id);
       setProductSku('');
       setProductName('');
-      setPriceHistory(await getSupplierPriceHistory(business.id, created.id));
+      await refreshSupplierPriceHistory(business.id, created.id);
       setNotice('Product saved. Add supplier price observations to start price intelligence.');
     });
   };
@@ -270,7 +276,7 @@ export default function App() {
       setPriceUnitId(product?.base_unit_id ?? '');
       setConversionToUnitId(product?.base_unit_id ?? '');
       setPriceHistory(null);
-      setPriceHistory(await getSupplierPriceHistory(business.id, productId));
+      await refreshSupplierPriceHistory(business.id, productId);
     });
   };
 
@@ -294,7 +300,7 @@ export default function App() {
       });
       setConversionFactor('');
       setNotice('Unit conversion confirmed and saved. One selected source unit equals the factor of target units.');
-      setPriceHistory(await getSupplierPriceHistory(business.id, selectedProductId));
+      await refreshSupplierPriceHistory(business.id, selectedProductId);
     });
   };
 
@@ -523,7 +529,7 @@ export default function App() {
                     <label>Quoted unit<select value={priceUnitId} onChange={(event) => setPriceUnitId(event.target.value)}>{units.map((item) => <option key={item.id} value={item.id}>{item.unit_code} · {item.display_name}</option>)}</select></label>
                     <label>Gross quoted unit price ({workspace?.base_currency ?? 'INR'})<input required type="number" min="0.0001" step="0.0001" value={quotedPrice} onChange={(event) => setQuotedPrice(event.target.value)} /></label>
                     <label>Observed quantity<input required type="number" min="0.0001" step="0.0001" value={priceQuantity} onChange={(event) => setPriceQuantity(event.target.value)} /></label>
-                    <label>Units per quoted pack<input required type="number" min="0.0001" step="0.0001" value={pricePackSize} onChange={(event) => setPricePackSize(event.target.value)} /></label>
+                    <label>Pack multiplier in selected unit<input required type="number" min="0.0001" step="0.0001" value={pricePackSize} onChange={(event) => setPricePackSize(event.target.value)} /></label>
                     <label>Discount per unit ({workspace?.base_currency ?? 'INR'})<input type="number" min="0" step="0.0001" value={discountPerUnit} onChange={(event) => setDiscountPerUnit(event.target.value)} /></label>
                     <label>CSV source file (optional)<select value={priceSourceFileId} onChange={(event) => { setPriceSourceFileId(event.target.value); setPriceSourceRowNumber(''); }}><option value="">Manual observation</option>{files.filter((file) => file.file_name.toLowerCase().endsWith('.csv') && (file.business_id === null || file.business_id === business?.id)).map((file) => <option key={file.id} value={file.id}>{file.file_name}</option>)}</select></label>
                     {priceSourceFileId && <label>Source row number<input required type="number" min="1" max="1000000" step="1" value={priceSourceRowNumber} onChange={(event) => setPriceSourceRowNumber(event.target.value)} /></label>}
