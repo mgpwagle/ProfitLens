@@ -133,6 +133,7 @@ return Application::configure(basePath: dirname(__DIR__))
                         403 => 'FORBIDDEN',
                         404 => 'NOT_FOUND',
                         409 => 'CONFLICT',
+                        422 => 'VALIDATION_FAILED',
                         413 => 'PAYLOAD_TOO_LARGE',
                         415 => 'UNSUPPORTED_MEDIA_TYPE',
                         429 => 'RATE_LIMITED',
