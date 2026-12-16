@@ -169,6 +169,34 @@ class ProfitLeakageDetectorTest extends TestCase
         $this->assertGreaterThan(0, $dashboard->json('data.data_gaps.missing_unit_cost'));
     }
 
+    public function test_supplier_cost_above_selling_price_is_detected_without_sale_cost_snapshot(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f1-supplier-spread@example.com');
+        $this->enableF1($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/profit-leakage";
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+            'event_type' => 'PURCHASE', 'occurred_on' => now()->subDays(2)->toDateString(),
+            'product_name' => 'Coffee Beans', 'supplier_name' => 'Local Supplier',
+            'quantity' => 1, 'unit_cost' => 30, 'currency' => 'INR',
+        ])->assertCreated();
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+            'event_type' => 'SALE', 'occurred_on' => now()->subDay()->toDateString(),
+            'product_name' => 'Coffee Beans', 'quantity' => 1,
+            'unit_price' => 25, 'currency' => 'INR',
+        ])->assertCreated();
+
+        $dashboard = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/dashboard?days=30')->assertOk();
+        $alert = collect($dashboard->json('data.alerts'))->firstWhere('type', 'SUPPLIER_COST_ABOVE_SELLING_PRICE');
+
+        $this->assertNotNull($alert);
+        $this->assertSame('Local Supplier', $alert['evidence']['supplier']);
+        $this->assertSame(5.0, $alert['estimated_impact']);
+        $this->assertCount(2, $alert['evidence']['evidence_ids']);
+    }
+
     public function test_xlsx_parser_failures_return_a_safe_standard_api_error(): void
     {
         [$token, $workspace, $business] = $this->ownerAndBusiness('f1-xlsx-error@example.com');
