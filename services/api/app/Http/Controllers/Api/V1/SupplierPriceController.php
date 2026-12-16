@@ -59,9 +59,9 @@ class SupplierPriceController extends Controller
             ->limit(500)
             ->get([
                 'prices.id', 'prices.supplier_id', 'suppliers.supplier_code', 'suppliers.display_name as supplier_name',
-                'prices.unit_id', 'units.unit_code', 'products.base_unit_id', 'prices.quoted_price',
+                'prices.unit_id', 'units.unit_code', 'products.base_unit_id', 'prices.quoted_price', 'prices.pack_size',
                 'prices.currency', 'prices.tax_inclusive', 'prices.quantity', 'prices.discount_per_unit', 'prices.observed_at', 'prices.source_file_id', 'prices.source_row_number', 'source_files.original_name as source_file_name',
-                DB::raw('CASE WHEN prices.unit_id = products.base_unit_id THEN CAST((prices.quoted_price - prices.discount_per_unit) AS DECIMAL(20,4)) WHEN conversions.id IS NOT NULL THEN CAST((prices.quoted_price - prices.discount_per_unit) / conversions.conversion_factor AS DECIMAL(20,4)) ELSE NULL END AS normalized_unit_price'),
+                DB::raw('CASE WHEN prices.unit_id = products.base_unit_id THEN CAST((prices.quoted_price - prices.discount_per_unit) / prices.pack_size AS DECIMAL(20,4)) WHEN conversions.id IS NOT NULL THEN CAST((prices.quoted_price - prices.discount_per_unit) / (conversions.conversion_factor * prices.pack_size) AS DECIMAL(20,4)) ELSE NULL END AS normalized_unit_price'),
                 DB::raw("CASE WHEN prices.unit_id = products.base_unit_id OR conversions.id IS NOT NULL THEN 'NORMALIZED' ELSE 'UNIT_CONVERSION_REQUIRED' END AS normalization_state"),
             ]);
 
@@ -215,6 +215,7 @@ class SupplierPriceController extends Controller
             'unit_id' => ['required', 'string', 'size:36'],
             'quoted_price' => ['required', 'string', 'numeric', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,4})?$/', 'gt:0'],
             'quantity' => ['nullable', 'string', 'numeric', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,4})?$/', 'gt:0'],
+            'pack_size' => ['nullable', 'string', 'numeric', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,4})?$/', 'gt:0'],
             'discount_per_unit' => ['nullable', 'string', 'numeric', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,4})?$/', 'gte:0'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'tax_inclusive' => ['required', 'boolean'],
@@ -230,13 +231,14 @@ class SupplierPriceController extends Controller
         [$integerPart, $fractionPart] = array_pad(explode('.', $data['quoted_price'], 2), 2, '');
         $canonicalPrice = $integerPart.'.'.str_pad($fractionPart, 4, '0');
         $canonicalQuantity = $this->canonicalDecimal((string) ($data['quantity'] ?? '1'));
+        $canonicalPackSize = $this->canonicalDecimal((string) ($data['pack_size'] ?? '1'));
         $canonicalDiscount = $this->canonicalDecimal((string) ($data['discount_per_unit'] ?? '0'));
         $fingerprint = hash('sha256', json_encode([
             $workspaceId, $businessId, $data['supplier_id'], $productId, $data['unit_id'],
-            $canonicalPrice, $canonicalQuantity, $canonicalDiscount, $data['currency'], (bool) $data['tax_inclusive'], $data['source_file_id'] ?? null, $data['source_row_number'] ?? null, $observedAt,
+            $canonicalPrice, $canonicalQuantity, $canonicalPackSize, $canonicalDiscount, $data['currency'], (bool) $data['tax_inclusive'], $data['source_file_id'] ?? null, $data['source_row_number'] ?? null, $observedAt,
         ], JSON_THROW_ON_ERROR));
         $duplicate = false;
-        DB::transaction(function () use ($workspaceId, $businessId, $productId, &$priceId, &$duplicate, $observedAt, $canonicalPrice, $canonicalQuantity, $canonicalDiscount, $fingerprint, $data, $request, $audit, $access, $membership): void {
+        DB::transaction(function () use ($workspaceId, $businessId, $productId, &$priceId, &$duplicate, $observedAt, $canonicalPrice, $canonicalQuantity, $canonicalPackSize, $canonicalDiscount, $fingerprint, $data, $request, $audit, $access, $membership): void {
             $workspace = DB::table('workspaces')->where('id', $workspaceId)
                 ->where('status', 'ACTIVE')->lockForUpdate()->first();
             abort_unless($workspace !== null, 403, 'Workspace access denied.');
@@ -307,6 +309,7 @@ class SupplierPriceController extends Controller
                 'unit_id' => $data['unit_id'],
                 'quoted_price' => $canonicalPrice,
                 'quantity' => $canonicalQuantity,
+                'pack_size' => $canonicalPackSize,
                 'discount_per_unit' => $canonicalDiscount,
                 'request_fingerprint' => $fingerprint,
                 'currency' => $data['currency'],
@@ -337,6 +340,7 @@ class SupplierPriceController extends Controller
             'unit_id' => $data['unit_id'],
             'quoted_price' => $canonicalPrice,
             'quantity' => $canonicalQuantity,
+            'pack_size' => $canonicalPackSize,
             'discount_per_unit' => $canonicalDiscount,
             'currency' => $data['currency'],
             'tax_inclusive' => (bool) $data['tax_inclusive'],
