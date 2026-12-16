@@ -84,14 +84,6 @@ class SalesFulfilmentController extends Controller
             $requestedByProduct = [];
             foreach ($data['lines'] as $index => $line) {
                 $sourceLine = $sourceLines->get($line['transaction_line_id']);
-                // A fulfilment must consume the exact product sold on its source line.
-                // Do not allow a caller to substitute another product from the same business.
-                if ((string) $sourceLine->product_id !== (string) $line['product_id']) {
-                    throw ValidationException::withMessages([
-                        "lines.{$index}.product_id" => 'The selected product must match the product on the source sales line.',
-                    ]);
-                }
-
                 $product = DB::table('products')
                     ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
                     ->where('id', $line['product_id'])->where('status', 'ACTIVE')
