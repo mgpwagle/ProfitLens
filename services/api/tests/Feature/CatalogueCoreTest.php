@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class CatalogueCoreTest extends TestCase
@@ -375,6 +376,13 @@ class CatalogueCoreTest extends TestCase
             'name' => 'Catalogue Workspace',
             'base_currency' => 'INR',
         ])->assertCreated()->json('data.workspace_id');
+
+        DB::table('workspace_feature_entitlements')->insert([
+            'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId,
+            'feature_key' => 'supplier_price_intelligence', 'enabled' => true,
+            'valid_from' => now()->subMinute(), 'valid_until' => null, 'source' => 'TEST',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
 
         return [$token, $workspaceId];
     }
