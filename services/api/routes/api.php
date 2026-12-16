@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\UnitController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\BusinessPartyController;
 use App\Http\Controllers\Api\V1\SupplierPriceController;
+use App\Http\Controllers\Api\V1\SupplierPriceIntelligenceController;
 use App\Http\Controllers\Api\V1\GoodsReceiptController;
 use App\Http\Controllers\Api\V1\SalesFulfilmentController;
 use App\Http\Controllers\Api\V1\SalesReturnController;
