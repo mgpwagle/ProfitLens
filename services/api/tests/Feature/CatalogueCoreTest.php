@@ -382,7 +382,7 @@ class CatalogueCoreTest extends TestCase
         $this->withToken($token)->withHeaders($headers)->postJson($pricePath, [
             'supplier_id' => $supplierId, 'unit_id' => $unitId, 'quoted_price' => '24',
             'pack_size' => '2', 'discount_per_unit' => '4', 'currency' => 'INR',
-            'tax_inclusive' => true, 'observed_at' => '2026-12-16 10:00:00',
+            'tax_inclusive' => true, 'observed_at' => now()->subMinute()->format('Y-m-d H:i:s'),
         ])->assertCreated();
 
         $dashboardPath = '/api/v1/workspace/businesses/'.$businessId.'/supplier-price-intelligence';
