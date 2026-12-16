@@ -41,6 +41,48 @@ class WorkspaceRoutePolicyCoverageTest extends TestCase
             }
         }
     }
+    public function test_every_registered_api_controller_action_exists_and_feature_routes_are_entitlement_gated(): void
+    {
+        $featureByController = [
+            'App\\Http\\Controllers\\Api\\V1\\ProductProfitabilityController' => 'product_profitability_analysis',
+            'App\\Http\\Controllers\\Api\\V1\\ProfitLeakageController' => 'profit_leakage_detector',
+            'App\\Http\\Controllers\\Api\\V1\\SupplierPriceIntelligenceController' => 'supplier_price_intelligence',
+            'App\\Http\\Controllers\\Api\\V1\\ComplaintAnalysisController' => 'customer_complaint_analysis',
+            'App\\Http\\Controllers\\Api\\V1\\ExpenseLeakDetectorController' => 'expense_leak_detector',
+            'App\\Http\\Controllers\\Api\\V1\\DecisionAssistantController' => 'ai_business_decision_assistant',
+            'App\\Http\\Controllers\\Api\\V1\\SmartPurchasingController' => 'smart_purchasing_assistant',
+        ];
+
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            if (! str_starts_with($route->uri(), 'api/v1/')) {
+                continue;
+            }
+
+            $action = $route->getAction();
+            if (! isset($action['controller'])) {
+                continue;
+            }
+
+            [$controller, $method] = explode('@', $action['controller'], 2);
+            $this->assertTrue(class_exists($controller), 'API route '.$route->uri().' references missing controller '.$controller.'.');
+            $this->assertTrue(method_exists($controller, $method), 'API route '.$route->uri().' references missing action '.$controller.'@'.$method.'.');
+
+            $requiredFeature = $featureByController[$controller] ?? null;
+            if ($controller === 'App\\Http\\Controllers\\Api\\V1\\SupplierPriceController' && $method === 'history') {
+                $requiredFeature = 'supplier_price_intelligence';
+            }
+            if ($requiredFeature !== null) {
+                $hasEntitlement = collect($route->gatherMiddleware())->contains(
+                    static fn ($entry) => is_string($entry) && $entry === 'feature:'.$requiredFeature,
+                );
+                $this->assertTrue(
+                    $hasEntitlement,
+                    'Feature endpoint '.$route->uri().' must enforce feature:'.$requiredFeature.'.',
+                );
+            }
+        }
+    }
+
     public function test_generated_api_route_matrix_requires_authentication_or_an_explicit_public_exception(): void
     {
         $publicRoutes = [
