@@ -174,9 +174,9 @@ class ProfitLeakageDetectorTest extends TestCase
         [$token, $workspace, $business] = $this->ownerAndBusiness('f1-xlsx-error@example.com');
         $this->enableF1($workspace);
 
-        $parser = $this->createMock(\\App\\Services\\XlsxInvoiceParser::class);
-        $parser->method('extract')->willThrowException(new \\RuntimeException('private parser path and secret detail'));
-        $this->app->instance(\\App\\Services\\XlsxInvoiceParser::class, $parser);
+        $parser = $this->createMock(\App\Services\XlsxInvoiceParser::class);
+        $parser->method('extract')->willThrowException(new \RuntimeException('private parser path and secret detail'));
+        $this->app->instance(\App\Services\XlsxInvoiceParser::class, $parser);
 
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->post('/api/v1/workspace/businesses/'.$business.'/profit-leakage/import-xlsx', [
