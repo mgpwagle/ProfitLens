@@ -8,6 +8,7 @@ use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -108,7 +109,7 @@ class ProfitLeakageController extends Controller
                 'business_id' => $businessId,
                 'exception_class' => $exception::class,
             ]);
-            abort(422, 'The XLSX file could not be safely parsed.');
+            throw ValidationException::withMessages(['file' => ['The XLSX file could not be safely parsed.']]);
         }
         $documentType = $extracted['document_type'] ?? 'OTHER';
         abort_unless(in_array($documentType, ['PURCHASE_INVOICE', 'SALES_INVOICE'], true), 422,
