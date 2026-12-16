@@ -81,7 +81,7 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::post('/workspace/businesses/{businessId}/suppliers', [BusinessPartyController::class, 'storeSupplier'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/businesses/{businessId}/customers', [BusinessPartyController::class, 'customers'])->middleware('workspace.permission:business.read');
         Route::post('/workspace/businesses/{businessId}/customers', [BusinessPartyController::class, 'storeCustomer'])->middleware('workspace.permission:business.manage');
-        Route::get('/workspace/businesses/{businessId}/products/{productId}/supplier-prices', [SupplierPriceController::class, 'history'])->middleware('workspace.permission:business.read');
+        Route::get('/workspace/businesses/{businessId}/products/{productId}/supplier-prices', [SupplierPriceController::class, 'history'])->middleware(['workspace.permission:business.read', 'feature:supplier_price_intelligence']);
         Route::post('/workspace/businesses/{businessId}/products/{productId}/supplier-prices', [SupplierPriceController::class, 'store'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/businesses/{businessId}/documents', [DocumentIntakeController::class, 'index'])->middleware('workspace.permission:records.read');
         Route::get('/workspace/businesses/{businessId}/transactions', [DocumentIntakeController::class, 'transactions'])->middleware('workspace.permission:records.read');
