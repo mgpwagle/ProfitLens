@@ -37,12 +37,12 @@ class SupplierPriceIntelligenceController extends Controller
             ->where('p.status', 'CONFIRMED')->orderBy('p.observed_at')
             ->get(['p.id', 'p.product_id', 'pr.name as product_name', 'pr.sku', 'p.supplier_id',
                 's.display_name as supplier_name', 'p.quoted_price', 'p.discount_per_unit', 'p.quantity',
-                'p.pack_size', 'p.currency', 'p.tax_inclusive', 'p.observed_at', 'p.unit_id', 'u.unit_code',
+                'p.pack_size', 'pr.base_unit_id', 'p.currency', 'p.tax_inclusive', 'p.observed_at', 'p.unit_id', 'u.unit_code',
                 'c.conversion_factor']);
 
         $observations = $rows->map(function ($row): array {
-            $factor = $row->unit_id === null ? null : ($row->conversion_factor ?: 1);
-            $normalizable = $row->conversion_factor !== null || $row->unit_id !== null;
+            $normalizable = $row->unit_id === $row->base_unit_id || $row->conversion_factor !== null;
+            $factor = $row->unit_id === $row->base_unit_id ? 1 : ($row->conversion_factor ?: null);
             $normalized = $normalizable
                 ? ((float) $row->quoted_price - (float) $row->discount_per_unit)
                     / ((float) $factor * max(0.0001, (float) ($row->pack_size ?? 1)))
@@ -105,7 +105,7 @@ class SupplierPriceIntelligenceController extends Controller
             'alerts' => $alertRows,
             'summary' => [
                 'observation_count' => $observations->count(),
-                'normalized_count' => $observations->whereNotNull('normalized_unit_price')->count(),
+                'normalized_count' => $observations->filter(fn ($r) => $r['normalized_unit_price'] !== null)->count(),
                 'tax_basis_separated' => true, 'fx_conversion_applied' => false,
                 'increase_alert_threshold_percent' => 10,
             ],
