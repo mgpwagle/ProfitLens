@@ -16,6 +16,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
   const [category, setCategory] = useState('');
   const [supplier, setSupplier] = useState('');
   const [quantity, setQuantity] = useState('1');
+  const [stockDirection, setStockDirection] = useState<'INCREASE' | 'DECREASE'>('DECREASE');
   const [unitCost, setUnitCost] = useState('');
   const [unitPrice, setUnitPrice] = useState('');
   const [amount, setAmount] = useState('');
@@ -50,6 +51,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
       await createF1Observation(businessId, {
         event_type: eventType, occurred_on: occurredOn, product_name: product || undefined, category_name: category || undefined,
         supplier_name: supplier || undefined, quantity: quantity || undefined,
+        stock_adjustment_direction: eventType === 'STOCK_ADJUSTMENT' ? stockDirection : undefined,
         unit_cost: unitCost || undefined, unit_price: unitPrice || undefined,
         amount: amount || undefined, currency,
       });
@@ -102,6 +104,7 @@ export default function ProfitLeakagePanel({ businessId, currency }: Props) {
         <label>Category (for category margin analysis)<input value={category} onChange={(e) => setCategory(e.target.value)} maxLength={160} /></label>
         <label>Supplier (optional)<input value={supplier} onChange={(e) => setSupplier(e.target.value)} maxLength={200} /></label>
         <label>Quantity<input type="number" min="0.0001" step="0.0001" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
+        {eventType === 'STOCK_ADJUSTMENT' && <label>Stock movement<select value={stockDirection} onChange={(e) => setStockDirection(e.target.value as 'INCREASE' | 'DECREASE')}><option value="DECREASE">Stock decrease</option><option value="INCREASE">Stock increase</option></select></label>}
         <label>Unit cost ({currency})<input type="number" min="0" step="0.0001" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} /></label>
         <label>Unit selling price ({currency})<input type="number" min="0" step="0.0001" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} /></label>
         <label>Recorded amount ({currency})<input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
