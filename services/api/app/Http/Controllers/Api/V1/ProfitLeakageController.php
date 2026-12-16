@@ -7,6 +7,7 @@ use App\Services\AuditLogger;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -102,7 +103,12 @@ class ProfitLeakageController extends Controller
         try {
             $extracted = app(\App\Services\XlsxInvoiceParser::class)->extract($file->get());
         } catch (\Throwable $exception) {
-            abort(422, 'The XLSX file could not be safely parsed: '.$exception->getMessage());
+            Log::warning('Profit leakage XLSX import parsing failed.', [
+                'workspace_id' => $workspace,
+                'business_id' => $businessId,
+                'exception_class' => $exception::class,
+            ]);
+            abort(422, 'The XLSX file could not be safely parsed.');
         }
         $documentType = $extracted['document_type'] ?? 'OTHER';
         abort_unless(in_array($documentType, ['PURCHASE_INVOICE', 'SALES_INVOICE'], true), 422,
