@@ -122,6 +122,9 @@ class WorkspaceMembershipController extends Controller
             if (! $invite || ! hash_equals($invite->invited_email_lookup_hash, $this->emailHash($user->emailAddress()))) {
                 throw ValidationException::withMessages(['invitation_token' => 'This invitation is invalid, expired or belongs to another account.']);
             }
+            if ($user->email_verified_at === null) {
+                throw ValidationException::withMessages(['invitation_token' => 'Verify your email address before accepting a workspace invitation.']);
+            }
 
             $membership = DB::table('workspace_memberships')->where('workspace_id', $invite->workspace_id)
                 ->where('user_id', $user->id)->lockForUpdate()->first();
