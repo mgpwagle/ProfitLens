@@ -334,6 +334,34 @@ class ProfitLeakageController extends Controller
                 }
             }
         }
+        // Supplier-specific purchase histories prevent one supplier's pricing
+        // from masking another supplier's increase for the same product.
+        $supplierPurchases = $observations->where('event_type', 'PURCHASE')
+            ->filter(fn ($o) => filled($o->supplier_name) && filled($o->product_name) && $o->unit_cost !== null)
+            ->groupBy(fn ($o) => mb_strtolower(trim($o->product_name)).'|'.mb_strtolower(trim($o->supplier_name)).'|'.strtoupper((string) $o->currency));
+        foreach ($supplierPurchases as $key => $items) {
+            $currentSupplier = $items->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end);
+            $priorSupplier = $items->filter(fn ($o) => $o->occurred_on >= $priorStart && $o->occurred_on <= $priorEnd);
+            if ($currentSupplier->isEmpty() || $priorSupplier->count() < $minimum) continue;
+            $baseline = $this->median($priorSupplier->pluck('unit_cost')->map(fn ($v) => (float) $v)->all());
+            $latestRow = $currentSupplier->sortByDesc('occurred_on')->first();
+            $latestCost = (float) $latestRow->unit_cost;
+            $change = $baseline > 0 ? (($latestCost - $baseline) / $baseline) * 100 : 0;
+            $threshold = (float) ($custom['cost_increase_percent'] ?? 15);
+            if ($change >= $threshold) {
+                $supplierImpact = max(0, ($latestCost - $baseline) * (float) ($latestRow->quantity ?? 1));
+                $alerts[] = $this->alert('SUPPLIER_PURCHASE_COST_INCREASE', (string) $latestRow->product_name,
+                    'Supplier-specific purchase cost increased', $change >= 30 ? 'HIGH' : 'MEDIUM',
+                    $supplierImpact, $change >= 30 ? 3 : 2,
+                    ['product' => $latestRow->product_name, 'supplier' => $latestRow->supplier_name,
+                        'currency' => strtoupper((string) $latestRow->currency),
+                        'historical_median_unit_cost' => round($baseline, 2), 'latest_unit_cost' => round($latestCost, 2),
+                        'change_percent' => round($change, 2), 'threshold_percent' => $threshold,
+                        'evidence_ids' => $currentSupplier->pluck('id')->values()->all(),
+                        'comparison_ids' => $priorSupplier->pluck('id')->values()->all()]);
+            }
+        }
+
         foreach ($groups as $items) {
             $sales = $items->where('event_type', 'SALE')->filter(fn ($o) => $o->unit_price !== null && $o->unit_cost !== null);
             $belowCost = $sales->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end && (float) $o->unit_price < (float) $o->unit_cost);
