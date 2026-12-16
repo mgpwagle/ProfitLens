@@ -443,7 +443,10 @@ class ProfitLeakageController extends Controller
 
     private function alert(string $type, string $subject, string $title, string $severity, float $impact, int $rank, array $evidence): array
     {
-        $key = strtoupper(substr(hash('sha256', $type.'|'.$subject.'|'.json_encode($evidence)), 0, 40));
+        $identity = [$type, mb_strtolower(trim($subject)), strtoupper((string) ($evidence['currency'] ?? 'INR')), mb_strtolower(trim((string) ($evidence['supplier'] ?? '')))];
+        // Alert identity must not include changing evidence IDs or amounts: otherwise
+        // each new observation creates a new alert and hides its saved workflow/history.
+        $key = strtoupper(substr(hash('sha256', implode('|', $identity)), 0, 40));
         return ['id' => $key, 'type' => $type, 'subject' => $subject, 'title' => $title, 'severity' => $severity,
             'severity_rank' => $rank, 'estimated_impact' => round($impact, 2), 'currency' => strtoupper((string) ($evidence['currency'] ?? 'INR')),
             'confidence' => count($evidence['evidence_ids'] ?? []) >= 3 ? 'HIGH' : 'MEDIUM',
