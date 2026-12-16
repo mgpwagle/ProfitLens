@@ -35,6 +35,7 @@ import ComplaintAnalysisPanel from './components/ComplaintAnalysisPanel';
 import SmartPurchasingPanel from './components/SmartPurchasingPanel';
 import DecisionAssistantPanel from './components/DecisionAssistantPanel';
 import ProfitLeakagePanel from './components/ProfitLeakagePanel';
+import SupplierPriceIntelligencePanel from './components/SupplierPriceIntelligencePanel';
 
 type HealthResponse = { status: string; service?: string };
 type Phase = 'account' | 'workspace' | 'business' | 'documents';
@@ -75,6 +76,7 @@ export default function App() {
   const [priceSupplierId, setPriceSupplierId] = useState('');
   const [quotedPrice, setQuotedPrice] = useState('');
   const [priceQuantity, setPriceQuantity] = useState('1');
+  const [pricePackSize, setPricePackSize] = useState('1');
   const [discountPerUnit, setDiscountPerUnit] = useState('0');
   const [priceSourceFileId, setPriceSourceFileId] = useState('');
   const [priceSourceRowNumber, setPriceSourceRowNumber] = useState('');
@@ -306,6 +308,7 @@ export default function App() {
         unit_id: priceUnitId,
         quoted_price: quotedPrice,
         quantity: priceQuantity,
+        pack_size: pricePackSize,
         discount_per_unit: discountPerUnit,
         currency: workspace?.base_currency ?? 'INR',
         tax_inclusive: taxInclusive,
@@ -520,6 +523,7 @@ export default function App() {
                     <label>Quoted unit<select value={priceUnitId} onChange={(event) => setPriceUnitId(event.target.value)}>{units.map((item) => <option key={item.id} value={item.id}>{item.unit_code} · {item.display_name}</option>)}</select></label>
                     <label>Gross quoted unit price ({workspace?.base_currency ?? 'INR'})<input required type="number" min="0.0001" step="0.0001" value={quotedPrice} onChange={(event) => setQuotedPrice(event.target.value)} /></label>
                     <label>Observed quantity<input required type="number" min="0.0001" step="0.0001" value={priceQuantity} onChange={(event) => setPriceQuantity(event.target.value)} /></label>
+                    <label>Units per quoted pack<input required type="number" min="0.0001" step="0.0001" value={pricePackSize} onChange={(event) => setPricePackSize(event.target.value)} /></label>
                     <label>Discount per unit ({workspace?.base_currency ?? 'INR'})<input type="number" min="0" step="0.0001" value={discountPerUnit} onChange={(event) => setDiscountPerUnit(event.target.value)} /></label>
                     <label>CSV source file (optional)<select value={priceSourceFileId} onChange={(event) => { setPriceSourceFileId(event.target.value); setPriceSourceRowNumber(''); }}><option value="">Manual observation</option>{files.filter((file) => file.file_name.toLowerCase().endsWith('.csv') && (file.business_id === null || file.business_id === business?.id)).map((file) => <option key={file.id} value={file.id}>{file.file_name}</option>)}</select></label>
                     {priceSourceFileId && <label>Source row number<input required type="number" min="1" max="1000000" step="1" value={priceSourceRowNumber} onChange={(event) => setPriceSourceRowNumber(event.target.value)} /></label>}
@@ -574,6 +578,7 @@ export default function App() {
               </section>}
               {business && <DocumentReviewPanel businessId={business.id} files={files} />}
               {business && <ProductProfitabilityPanel businessId={business.id} />}
+              {business && <SupplierPriceIntelligencePanel businessId={business.id} />}
               {business && <ProfitLeakagePanel businessId={business.id} currency={workspace?.base_currency ?? 'INR'} />}
               {business && <ExpenseLeakDetectorPanel businessId={business.id} currency={workspace?.base_currency ?? 'INR'} />}
               {business && <ComplaintAnalysisPanel businessId={business.id} />}
