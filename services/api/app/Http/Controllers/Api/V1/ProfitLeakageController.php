@@ -272,6 +272,7 @@ class ProfitLeakageController extends Controller
         $priorStart = now()->subDays($days * 2)->toDateString();
         $priorEnd = now()->subDays($days + 1)->toDateString();
         $alerts = [];
+        $recommendedThresholds = $this->recommendThresholds($observations, $minimum, $custom)['recommended'];
         $groups = $observations->filter(fn ($o) => filled($o->product_name))->groupBy(fn ($o) => mb_strtolower(trim($o->product_name)).'|'.strtoupper((string) $o->currency));
         foreach ($groups as $productKey => $items) {
             $productName = (string) ($items->first()->product_name ?? $productKey);
@@ -306,7 +307,7 @@ class ProfitLeakageController extends Controller
                 $baseline = $this->median($prior->pluck('unit_cost')->map(fn ($v) => (float) $v)->all());
                 $latest = (float) $current->sortByDesc('occurred_on')->first()->unit_cost;
                 $change = $baseline > 0 ? (($latest - $baseline) / $baseline) * 100 : 0;
-                $limit = (float) ($custom['cost_increase_percent'] ?? 15);
+                $limit = (float) ($custom['cost_increase_percent'] ?? ($recommendedThresholds['cost_increase_percent'] ?? 15));
                 if ($change >= $limit) {
                     $impact = max(0, ($latest - $baseline) * (float) ($current->sortByDesc('occurred_on')->first()->quantity ?? 1));
                     $alerts[] = $this->alert('PURCHASE_COST_INCREASE', $productName, 'Purchase cost increased', $change >= 30 ? 'HIGH' : 'MEDIUM',
@@ -324,7 +325,7 @@ class ProfitLeakageController extends Controller
                 $oldMargin = $this->median($oldSales->map($margin)->all());
                 $newMargin = $this->median($nowSales->map($margin)->all());
                 $drop = $oldMargin - $newMargin;
-                $limit = (float) ($custom['margin_drop_percentage_points'] ?? 5);
+                $limit = (float) ($custom['margin_drop_percentage_points'] ?? ($recommendedThresholds['margin_drop_percentage_points'] ?? 5));
                 if ($drop >= $limit) {
                     $impact = $nowSales->sum(fn ($o) => max(0, ((float) $o->unit_cost - ((float) $o->unit_price * (1 - $oldMargin / 100))) * (float) ($o->quantity ?? 1)));
                     $alerts[] = $this->alert('MARGIN_DETERIORATION', $productName, 'Product margin deteriorated', $drop >= 10 ? 'HIGH' : 'MEDIUM',
@@ -491,7 +492,7 @@ class ProfitLeakageController extends Controller
                     $baseline = $this->median($priorValues);
                     $mad = $this->median(array_map(fn ($v) => abs($v - $baseline), $priorValues));
                     $recommendedLimit = max($baseline * 1.5, $baseline + (3 * $mad));
-                    $configured = (float) ($custom['anomaly_amount'] ?? 0);
+                    $configured = (float) ($custom['anomaly_amount'] ?? ($recommendedThresholds['anomaly_amount_by_currency'][$currency] ?? 0));
                     $limit = $configured > 0 ? $configured : $recommendedLimit;
                     if ($amounts->sum() >= $limit * max(1, $amounts->count() / max(1, count($priorValues)))) {
                         $alerts[] = $this->alert($type.'_RECORDED_VALUE', (string) $currency, 'Recorded '.$type.' value is unusually high', 'MEDIUM',
