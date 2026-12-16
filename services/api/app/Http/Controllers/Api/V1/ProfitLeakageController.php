@@ -530,10 +530,34 @@ class ProfitLeakageController extends Controller
             }
         }
         $recommendedCostPercent = $costChanges === [] ? 15 : round($this->median($costChanges), 2);
+        $marginDrops = [];
+        $marginRows = $observations->where('event_type', 'SALE')->filter(fn ($o) => $o->unit_price !== null && $o->unit_cost !== null && (float) $o->unit_price > 0);
+        foreach ($marginRows->groupBy(fn ($o) => strtoupper((string) $o->currency)) as $currency => $rows) {
+            $margins = $rows->map(fn ($o) => (((float) $o->unit_price - (float) $o->unit_cost) / (float) $o->unit_price) * 100)->values()->all();
+            if (count($margins) >= $minimum) {
+                $center = $this->median($margins);
+                $mad = $this->median(array_map(fn ($v) => abs($v - $center), $margins));
+                $marginDrops[strtoupper((string) $currency)] = round(max(1, min(25, 3 * 1.4826 * $mad)), 2);
+            }
+        }
+        $anomalyAmounts = [];
+        foreach ($observations->whereIn('event_type', ['RETURN', 'WASTAGE', 'STOCK_ADJUSTMENT', 'DISCOUNT'])->groupBy('currency') as $currency => $rows) {
+            $values = $rows->map(fn ($o) => $o->amount !== null ? (float) $o->amount :
+                (($o->quantity !== null && $o->unit_cost !== null) ? abs((float) $o->quantity * (float) $o->unit_cost) : null))
+                ->filter(fn ($v) => $v !== null)->values()->all();
+            if (count($values) >= $minimum) {
+                $center = $this->median($values);
+                $mad = $this->median(array_map(fn ($v) => abs($v - $center), $values));
+                $anomalyAmounts[strtoupper((string) $currency)] = round(max($center * 1.5, $center + (3 * 1.4826 * $mad)), 2);
+            }
+        }
+        $marginDefault = count($marginDrops) === 1 ? reset($marginDrops) : null;
+        $anomalyDefault = count($anomalyAmounts) === 1 ? reset($anomalyAmounts) : null;
         $recommended = ['cost_increase_percent' => $recommendedCostPercent, 'cost_increase_absolute' => $absolute, 'cost_increase_absolute_by_currency' => $absoluteByCurrency,
-            'margin_drop_percentage_points' => 5, 'anomaly_amount' => null,
+            'margin_drop_percentage_points' => $marginDefault, 'margin_drop_percentage_points_by_currency' => $marginDrops,
+            'anomaly_amount' => $anomalyDefault, 'anomaly_amount_by_currency' => $anomalyAmounts,
             'historical_median_unit_cost_by_currency' => array_map(fn ($amount) => round($amount / 0.15, 2), $absoluteByCurrency),
-            'method' => 'Robust median absolute deviation from available historical observations, with minimum sample safeguards; defaults only when history is insufficient.'];
+            'method' => 'Robust median absolute deviation (MAD), currency-separated, with minimum sample safeguards. A missing recommendation means insufficient comparable history.'];
         return ['recommended' => $recommended, 'configured' => $custom, 'effective' => array_merge($recommended, $custom)];
     }
 
