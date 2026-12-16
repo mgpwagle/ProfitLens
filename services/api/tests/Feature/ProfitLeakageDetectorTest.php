@@ -193,7 +193,7 @@ class ProfitLeakageDetectorTest extends TestCase
 
         $this->assertNotNull($alert);
         $this->assertSame('Local Supplier', $alert['evidence']['supplier']);
-        $this->assertSame(5.0, $alert['estimated_impact']);
+        $this->assertEquals(5.0, (float) $alert['estimated_impact']);
         $this->assertCount(2, $alert['evidence']['evidence_ids']);
     }
 
