@@ -72,6 +72,7 @@ class ProfitLeakageController extends Controller
                 'category_name' => ['nullable', 'string', 'max:160'],
                 'supplier_name' => ['nullable', 'string', 'max:200'],
                 'quantity' => ['nullable', 'numeric', 'gt:0'],
+                'stock_adjustment_direction' => ['nullable', 'in:INCREASE,DECREASE'],
                 'unit_cost' => ['nullable', 'numeric', 'gte:0'],
                 'unit_price' => ['nullable', 'numeric', 'gte:0'],
                 'amount' => ['nullable', 'numeric', 'gte:0'],
@@ -404,6 +405,60 @@ class ProfitLeakageController extends Controller
             }
         }
 
+        // Compare returns and wastage to comparable product sales, not merely to prior
+        // return/wastage event amounts. Missing denominators suppress the alert.
+        foreach ($groups as $productItems) {
+            $product = (string) ($productItems->first()->product_name ?? 'Unknown product');
+            $currency = strtoupper((string) ($productItems->first()->currency ?? 'INR'));
+            $salesCurrent = $productItems->where('event_type', 'SALE')->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end);
+            $salesPrior = $productItems->where('event_type', 'SALE')->filter(fn ($o) => $o->occurred_on >= $priorStart && $o->occurred_on <= $priorEnd);
+            foreach (['RETURN' => 'RETURN_RATE_ANOMALY', 'WASTAGE' => 'WASTAGE_RATE_ANOMALY'] as $eventType => $alertType) {
+                $currentEvents = $productItems->where('event_type', $eventType)->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end);
+                $priorEvents = $productItems->where('event_type', $eventType)->filter(fn ($o) => $o->occurred_on >= $priorStart && $o->occurred_on <= $priorEnd);
+                $currentSalesQty = (float) $salesCurrent->sum(fn ($o) => (float) ($o->quantity ?? 0));
+                $priorSalesQty = (float) $salesPrior->sum(fn ($o) => (float) ($o->quantity ?? 0));
+                $currentQty = (float) $currentEvents->sum(fn ($o) => (float) ($o->quantity ?? 0));
+                $priorQty = (float) $priorEvents->sum(fn ($o) => (float) ($o->quantity ?? 0));
+                if ($salesCurrent->count() < $minimum || $salesPrior->count() < $minimum || $currentEvents->count() < $minimum || $priorEvents->count() < $minimum || $currentSalesQty <= 0 || $priorSalesQty <= 0) continue;
+                $currentRate = $currentQty / $currentSalesQty;
+                $priorRate = $priorQty / $priorSalesQty;
+                $currentValue = $currentEvents->sum(fn ($o) => $o->amount !== null ? (float) $o->amount : ((float) ($o->quantity ?? 0) * (float) ($o->unit_cost ?? 0)));
+                $priorValue = $priorEvents->sum(fn ($o) => $o->amount !== null ? (float) $o->amount : ((float) ($o->quantity ?? 0) * (float) ($o->unit_cost ?? 0)));
+                $currentValueRate = $currentValue / max(0.0001, (float) $salesCurrent->sum(fn ($o) => (float) ($o->amount ?? ((float) ($o->quantity ?? 0) * (float) ($o->unit_price ?? 0)))));
+                $priorValueRate = $priorValue / max(0.0001, (float) $salesPrior->sum(fn ($o) => (float) ($o->amount ?? ((float) ($o->quantity ?? 0) * (float) ($o->unit_price ?? 0)))));
+                $rateLimit = max($priorRate * 1.5, $priorRate + 0.02);
+                if ($currentRate > $rateLimit || ($priorValueRate > 0 && $currentValueRate > $priorValueRate * 1.5)) {
+                    $alerts[] = $this->alert($alertType, $product, $eventType.' rate is unusually high', 'MEDIUM',
+                        max(0, $currentValue - ($priorValueRate * (float) $salesCurrent->sum(fn ($o) => (float) ($o->amount ?? ((float) ($o->quantity ?? 0) * (float) ($o->unit_price ?? 0)))))),
+                        2, ['product' => $product, 'currency' => $currency, 'current_quantity_rate' => round($currentRate, 4),
+                            'historical_quantity_rate' => round($priorRate, 4), 'current_value_rate' => round($currentValueRate, 4),
+                            'historical_value_rate' => round($priorValueRate, 4), 'evidence_ids' => $currentEvents->pluck('id')->values()->all(),
+                            'comparison_ids' => $priorEvents->pluck('id')->values()->all(), 'sales_evidence_ids' => $salesCurrent->pluck('id')->values()->all()]);
+                }
+            }
+            $adjustments = $productItems->where('event_type', 'STOCK_ADJUSTMENT');
+            foreach (['INCREASE', 'DECREASE'] as $direction) {
+                $currentMoves = $adjustments->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end && strtoupper((string) ($o->stock_adjustment_direction ?? '')) === $direction);
+                $priorMoves = $adjustments->filter(fn ($o) => $o->occurred_on >= $priorStart && $o->occurred_on <= $priorEnd && strtoupper((string) ($o->stock_adjustment_direction ?? '')) === $direction);
+                if ($currentMoves->count() < $minimum || $priorMoves->count() < $minimum) continue;
+                $currentQty = $currentMoves->sum(fn ($o) => (float) ($o->quantity ?? 0));
+                $priorQty = $priorMoves->sum(fn ($o) => (float) ($o->quantity ?? 0));
+                $currentCost = $currentMoves->sum(fn ($o) => (float) ($o->quantity ?? 0) * (float) ($o->unit_cost ?? 0));
+                $priorCost = $priorMoves->sum(fn ($o) => (float) ($o->quantity ?? 0) * (float) ($o->unit_cost ?? 0));
+                $quantityBaseline = $priorQty / $priorMoves->count();
+                $valueBaseline = $priorCost / $priorMoves->count();
+                if ($currentQty / $currentMoves->count() > max($quantityBaseline * 1.5, $quantityBaseline + 1)
+                    || $currentCost / $currentMoves->count() > max($valueBaseline * 1.5, $valueBaseline + 1)) {
+                    $alerts[] = $this->alert('STOCK_ADJUSTMENT_'.$direction, $product, 'Unusual stock '.$direction, 'MEDIUM',
+                        max(0, $currentCost - $valueBaseline * $currentMoves->count()), 2,
+                        ['product' => $product, 'currency' => $currency, 'direction' => $direction,
+                            'current_quantity' => round($currentQty, 4), 'historical_quantity_per_event' => round($quantityBaseline, 4),
+                            'current_cost_value' => round($currentCost, 2), 'historical_cost_per_event' => round($valueBaseline, 2),
+                            'evidence_ids' => $currentMoves->pluck('id')->values()->all(), 'comparison_ids' => $priorMoves->pluck('id')->values()->all()]);
+                }
+            }
+        }
+
         foreach (['RETURN', 'WASTAGE', 'STOCK_ADJUSTMENT', 'DISCOUNT'] as $type) {
             foreach ($observations->where('event_type', $type)->groupBy('currency') as $currency => $currencyEvents) {
                 // Prefer recorded amount; for stock movements and wastage derive value
@@ -523,6 +578,7 @@ class ProfitLeakageController extends Controller
             'category_name' => ['nullable', 'string', 'max:160'],
             'supplier_name' => ['nullable', 'string', 'max:200'],
             'quantity' => ['nullable', 'numeric', 'gt:0'],
+            'stock_adjustment_direction' => ['nullable', 'in:INCREASE,DECREASE'],
             'unit_cost' => ['nullable', 'numeric', 'gte:0'],
             'unit_price' => ['nullable', 'numeric', 'gte:0'],
             'amount' => ['nullable', 'numeric', 'gte:0'],
@@ -537,7 +593,7 @@ class ProfitLeakageController extends Controller
         return ['id' => $id, 'workspace_id' => $workspace, 'business_id' => $business,
             'event_type' => $data['event_type'], 'occurred_on' => $data['occurred_on'],
             'product_name' => $data['product_name'] ?? null, 'category_name' => $data['category_name'] ?? null, 'supplier_name' => $data['supplier_name'] ?? null,
-            'quantity' => $data['quantity'] ?? null, 'unit_cost' => $data['unit_cost'] ?? null,
+            'quantity' => $data['quantity'] ?? null, 'stock_adjustment_direction' => $data['stock_adjustment_direction'] ?? null, 'unit_cost' => $data['unit_cost'] ?? null,
             'unit_price' => $data['unit_price'] ?? null, 'amount' => $data['amount'] ?? null,
             'currency' => strtoupper($data['currency'] ?? 'INR'), 'reference' => $data['reference'] ?? null,
             'notes' => $data['notes'] ?? null, 'source_type' => $source, 'created_by_user_id' => $user,
