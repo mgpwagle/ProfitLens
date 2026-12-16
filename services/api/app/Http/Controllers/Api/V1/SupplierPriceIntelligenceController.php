@@ -87,6 +87,40 @@ class SupplierPriceIntelligenceController extends Controller
             ...$t,
         ])->values();
 
+        $outlierAlerts = collect();
+        foreach ($latest->groupBy(fn ($r) => $r['product_id'].'|'.$r['tax_basis']) as $group) {
+            if ($group->count() < 5) continue;
+            $values = $group->pluck('normalized_unit_price')->map(fn ($v) => (float) $v)->sort()->values()->all();
+            $median = $this->median($values);
+            $deviations = array_map(fn ($v) => abs($v - $median), $values);
+            sort($deviations);
+            $mad = $this->median($deviations);
+            if ($mad > 0) {
+                $low = $median - 3 * 1.4826 * $mad;
+                $high = $median + 3 * 1.4826 * $mad;
+            } else {
+                $q1 = $this->percentile($values, 0.25);
+                $q3 = $this->percentile($values, 0.75);
+                $iqr = $q3 - $q1;
+                $tolerance = $iqr > 0 ? 1.5 * $iqr : max(0.01, abs($median) * 0.10);
+                $low = $q1 - $tolerance;
+                $high = $q3 + $tolerance;
+            }
+            foreach ($group as $peer) {
+                $price = (float) $peer['normalized_unit_price'];
+                if ($price < $low || $price > $high) {
+                    $outlierAlerts->push([
+                        'review_key' => 'PRICE_OUTLIER:'.$peer['product_id'].':'.$peer['supplier_id'].':'.$peer['tax_basis'],
+                        'type' => 'SUPPLIER_PRICE_OUTLIER', 'severity' => 'HIGH',
+                        'product_id' => $peer['product_id'], 'product_name' => $peer['product_name'],
+                        'supplier_id' => $peer['supplier_id'], 'supplier_name' => $peer['supplier_name'],
+                        'tax_basis' => $peer['tax_basis'], 'change_percent' => 0,
+                    ]);
+                }
+            }
+        }
+        $alerts = $alerts->concat($outlierAlerts)->values();
+
         $reviews = DB::table('supplier_price_reviews')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->get()->keyBy('review_key');
         $alertRows = $alerts->map(function ($alert) use ($reviews): array {
@@ -112,6 +146,23 @@ class SupplierPriceIntelligenceController extends Controller
         ]]);
     }
 
+    private function median(array $values): float
+    {
+        $count = count($values);
+        $middle = (int) floor($count / 2);
+        return $count % 2 === 0 ? ($values[$middle - 1] + $values[$middle]) / 2 : $values[$middle];
+    }
+
+    private function percentile(array $values, float $percentile): float
+    {
+        $position = (count($values) - 1) * $percentile;
+        $lower = (int) floor($position);
+        $upper = (int) ceil($position);
+        if ($lower === $upper) return (float) $values[$lower];
+        $weight = $position - $lower;
+        return (float) $values[$lower] * (1 - $weight) + (float) $values[$upper] * $weight;
+    }
+
     public function action(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
@@ -122,7 +173,7 @@ class SupplierPriceIntelligenceController extends Controller
             'product_id' => ['required', 'string', 'size:36'],
             'supplier_id' => ['nullable', 'string', 'size:36'],
             'action' => ['required', 'in:ACKNOWLEDGE,ASSIGN,DISMISS,RESOLVE'],
-            'assigned_to_user_id' => ['nullable', 'string', 'size:36'],
+            'assigned_to_user_id' => ['nullable', 'required_if:action,ASSIGN', 'string', 'size:36'],
             'notes' => ['nullable', 'string', 'max:4000'],
         ]);
         abort_unless(DB::table('products')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('id', $data['product_id'])->exists(), 404);
