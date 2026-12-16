@@ -278,6 +278,29 @@ class ProfitLeakageController extends Controller
             $purchase = $items->where('event_type', 'PURCHASE');
             $current = $purchase->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end && $o->unit_cost !== null);
             $prior = $purchase->filter(fn ($o) => $o->occurred_on >= $priorStart && $o->occurred_on <= $priorEnd && $o->unit_cost !== null);
+            // Compare supplier purchase cost with recorded selling price when the
+            // sale has no cost snapshot. This catches a negative unit spread without
+            // inventing a cost for the sale or treating missing cost as zero.
+            $latestPurchase = $current->sortByDesc('occurred_on')->first();
+            $latestUncostedSale = $items->where('event_type', 'SALE')
+                ->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end
+                    && $o->unit_price !== null && $o->unit_cost === null)
+                ->sortByDesc('occurred_on')->first();
+            if ($latestPurchase !== null && $latestUncostedSale !== null
+                && (float) $latestPurchase->unit_cost > (float) $latestUncostedSale->unit_price) {
+                $shortfall = ((float) $latestPurchase->unit_cost - (float) $latestUncostedSale->unit_price)
+                    * (float) ($latestUncostedSale->quantity ?? 1);
+                $alerts[] = $this->alert('SUPPLIER_COST_ABOVE_SELLING_PRICE', $productName,
+                    'Supplier cost is above recorded selling price', 'HIGH', max(0, $shortfall), 3,
+                    ['product' => $productName, 'currency' => $currency,
+                        'supplier' => $latestPurchase->supplier_name,
+                        'purchase_unit_cost' => round((float) $latestPurchase->unit_cost, 2),
+                        'selling_unit_price' => round((float) $latestUncostedSale->unit_price, 2),
+                        'estimated_unit_shortfall' => round((float) $latestPurchase->unit_cost - (float) $latestUncostedSale->unit_price, 2),
+                        'evidence_ids' => [$latestPurchase->id, $latestUncostedSale->id],
+                        'classification' => 'PURCHASE_COST_VS_SALE_PRICE_REQUIRES_OWNER_REVIEW']);
+            }
+
             if ($prior->count() >= $minimum && $current->isNotEmpty()) {
                 $baseline = $this->median($prior->pluck('unit_cost')->map(fn ($v) => (float) $v)->all());
                 $latest = (float) $current->sortByDesc('occurred_on')->first()->unit_cost;
