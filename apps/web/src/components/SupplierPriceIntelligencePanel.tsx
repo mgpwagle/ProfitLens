@@ -56,7 +56,7 @@ export default function SupplierPriceIntelligencePanel({ businessId }: { busines
           <div className="csv-table-wrap"><table><thead><tr><th>Product</th><th>Supplier</th><th>Tax basis</th><th>Normalized unit price</th><th>Observed</th></tr></thead>
             <tbody>{dashboard.latest_comparisons.map((row, i) => <tr key={row.product_id + row.supplier_id + row.tax_basis + i}>
               <td>{row.product_name}</td><td>{row.supplier_name}</td><td>{row.tax_basis.replaceAll('_', ' ')}</td>
-              <td>{row.normalized_unit_price.toFixed(4)} {dashboard.observations.find(o => o.product_id === row.product_id)?.currency ?? ''}</td><td>{new Date(row.observed_at).toLocaleDateString()}</td>
+              <td>{row.normalized_unit_price.toFixed(4)} {row.currency}</td><td>{new Date(row.observed_at).toLocaleDateString()}</td>
             </tr>)}</tbody></table></div>}
         <h3>Historical price trends</h3>
         {dashboard.historical_trends.length === 0 ? <p className="form-footnote">At least two observations per supplier and tax basis are needed for a trend.</p> :
@@ -71,7 +71,7 @@ export default function SupplierPriceIntelligencePanel({ businessId }: { busines
             <label>Assignee workspace member ID<input value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder="Required only when assigning" /></label>
             <label>Review note<input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4000} placeholder="Reason or follow-up details" /></label>
             {dashboard.alerts.map((alert) => <div className="price-row" key={alert.review_key}>
-              <div><strong>{alert.product_name} · {alert.supplier_name}</strong><span>{alert.severity} · {alert.tax_basis.replaceAll('_', ' ')} · increased {alert.change_percent}% · {alert.review?.status ?? 'OPEN'}</span></div>
+              <div><strong>{alert.product_name} · {alert.supplier_name}</strong><span>{alert.severity} · {alert.tax_basis.replaceAll('_', ' ')} · {alert.type === 'PRICE_INCREASE' ? `increased ${alert.change_percent}%` : 'unusual supplier price'} · {alert.review?.status ?? 'OPEN'}</span></div>
               <div className="profitability-filters">
                 <button className="button-quiet" type="button" onClick={() => void act(alert, 'ACKNOWLEDGE')}>Acknowledge</button>
                 <button className="button-quiet" type="button" onClick={() => void act(alert, 'ASSIGN')}>Assign</button>
