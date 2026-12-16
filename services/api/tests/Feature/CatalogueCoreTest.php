@@ -398,7 +398,7 @@ class CatalogueCoreTest extends TestCase
 
         $this->assertDatabaseHas('supplier_price_reviews', [
             'workspace_id' => $workspaceId, 'business_id' => $businessId,
-            'action' => 'ACKNOWLEDGE', 'status' => 'OPEN',
+            'action' => 'ACKNOWLEDGE', 'status' => 'ACKNOWLEDGED',
         ]);
 
         [$otherToken, $otherWorkspaceId] = $this->createWorkspace('f2-other-workspace@example.com');
