@@ -39,6 +39,11 @@ class WorkspaceMembershipLifecycleTest extends TestCase
 
         $this->withToken($memberToken)->postJson('/api/v1/auth/invitations/accept', [
             'invitation_token' => $invitation['invitation_token'],
+        ])->assertUnprocessable()->assertJsonPath('error.details.invitation_token.0', 'Verify your email address before accepting a workspace invitation.');
+
+        DB::table('users')->where('id', $memberId)->update(['email_verified_at' => now()]);
+        $this->withToken($memberToken)->postJson('/api/v1/auth/invitations/accept', [
+            'invitation_token' => $invitation['invitation_token'],
         ])->assertOk()->assertJsonPath('data.workspace_id', $workspaceId);
 
         $this->assertDatabaseHas('workspace_memberships', [
