@@ -187,7 +187,7 @@ class SupplierPriceIntelligenceController extends Controller
 
         $action = $data['action'];
         $status = match ($action) {
-            'DISMISS' => 'DISMISSED', 'RESOLVE' => 'RESOLVED', default => 'OPEN',
+            'ACKNOWLEDGE' => 'ACKNOWLEDGED', 'ASSIGN' => 'ASSIGNED', 'DISMISS' => 'DISMISSED', 'RESOLVE' => 'RESOLVED',
         };
         $id = (string) Str::uuid();
         DB::table('supplier_price_reviews')->updateOrInsert(
