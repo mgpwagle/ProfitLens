@@ -169,6 +169,29 @@ class ProfitLeakageDetectorTest extends TestCase
         $this->assertGreaterThan(0, $dashboard->json('data.data_gaps.missing_unit_cost'));
     }
 
+    public function test_xlsx_parser_failures_return_a_safe_standard_api_error(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f1-xlsx-error@example.com');
+        $this->enableF1($workspace);
+
+        $parser = $this->createMock(\\App\\Services\\XlsxInvoiceParser::class);
+        $parser->method('extract')->willThrowException(new \\RuntimeException('private parser path and secret detail'));
+        $this->app->instance(\\App\\Services\\XlsxInvoiceParser::class, $parser);
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->post('/api/v1/workspace/businesses/'.$business.'/profit-leakage/import-xlsx', [
+                'file' => UploadedFile::fake()->create(
+                    'invalid.xlsx',
+                    2,
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ),
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('error.code', 'VALIDATION_FAILED')
+            ->assertJsonPath('error.message', 'One or more fields need attention.')
+            ->assertDontSee('private parser path and secret detail');
+    }
+
     private function enableF1(string $workspace): void
     {
         DB::table('workspace_feature_entitlements')->insert([
