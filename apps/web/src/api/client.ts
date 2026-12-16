@@ -87,7 +87,7 @@ export type WorkspaceFile = UploadedWorkspaceFile & { status: string };
 export type BusinessParty = { id: string; code: string; display_name: string; status: string };
 export type Unit = { id: string; unit_code: string; display_name: string; dimension_key: string };
 export type Product = { id: string; sku: string | null; name: string; normalized_name: string; status: string; base_unit_id: string; base_unit_code?: string };
-export type SupplierPrice = { id: string; supplier_id: string; supplier_code: string; supplier_name: string; unit_id: string; unit_code: string; quoted_price: string; quantity: string; discount_per_unit: string; currency: string; tax_inclusive: boolean; observed_at: string; source_file_id: string | null; source_row_number: number | null; source_file_name: string | null; normalized_unit_price: string | number | null; normalization_state: string };
+export type SupplierPrice = { id: string; pack_size?: string; supplier_id: string; supplier_code: string; supplier_name: string; unit_id: string; unit_code: string; quoted_price: string; quantity: string; discount_per_unit: string; currency: string; tax_inclusive: boolean; observed_at: string; source_file_id: string | null; source_row_number: number | null; source_file_name: string | null; normalized_unit_price: string | number | null; normalization_state: string };
 export type SupplierPriceHistory = { product_id: string; prices: SupplierPrice[]; summary: { observation_count: number; normalized_count: number; unit_conversion_required_count: number; latest_comparable_supplier_count: number; supplier_trends: Array<{ supplier_id: string; supplier_name: string; tax_basis: string; previous_price: string | number; previous_observed_at: string; latest_price: string | number; latest_observed_at: string; change_percent: number; direction: string }>; outlier_flags: Array<{ supplier_id: string; supplier_name: string; tax_basis: string; normalized_unit_price: string | number; median_price: number; method: string }>; outlier_method: string; outlier_groups_evaluated: number; outlier_status: string; lowest_by_tax_basis: Array<{ supplier_id: string; supplier_name: string; normalized_unit_price: string | number; currency: string; tax_basis: string; observed_at: string }>; currency_basis: string | null; fx_conversion_applied: false; tax_inclusive_and_exclusive_compared_separately: true } };
 export type CsvPreview = {
   file_id: string;
@@ -293,10 +293,39 @@ export async function getSupplierPriceHistory(businessId: string, productId: str
 export async function createSupplierPriceObservation(
   businessId: string,
   productId: string,
-  input: { supplier_id: string; unit_id: string; quoted_price: string; quantity?: string; discount_per_unit?: string; currency: string; tax_inclusive: boolean; observed_at: string; source_file_id?: string; source_row_number?: number },
+  input: { supplier_id: string; unit_id: string; quoted_price: string; quantity?: string; discount_per_unit?: string; pack_size?: string; currency: string; tax_inclusive: boolean; observed_at: string; source_file_id?: string; source_row_number?: number },
 ): Promise<{ id: string; status: string }> {
   const result = await apiRequest<ApiEnvelope<{ id: string; status: string }>>(
     `/workspace/businesses/${encodeURIComponent(businessId)}/products/${encodeURIComponent(productId)}/supplier-prices`,
+    { method: 'POST', body: input, workspace: true },
+  );
+  return result.data;
+}
+
+
+export type SupplierPriceDashboard = {
+  observations: Array<{ id: string; product_id: string; product_name: string; sku: string | null; supplier_id: string; supplier_name: string; currency: string; tax_basis: string; quoted_price: string; discount_per_unit: string; pack_size: string; unit_code: string; normalized_unit_price: number | null; observed_at: string }>;
+  latest_comparisons: Array<{ product_id: string; product_name: string; supplier_id: string; supplier_name: string; tax_basis: string; normalized_unit_price: number; currency: string; observed_at: string }>;
+  historical_trends: Array<{ product_id: string; product_name: string; supplier_id: string; supplier_name: string; tax_basis: string; previous_price: number; latest_price: number; change_percent: number; direction: string; previous_observed_at: string; latest_observed_at: string }>;
+  alerts: Array<{ review_key: string; type: string; severity: string; product_id: string; product_name: string; supplier_id: string; supplier_name: string; tax_basis: string; change_percent: number; review: { status: string; action: string; notes: string | null; assigned_to_user_id: string | null } | null }>;
+  summary: { observation_count: number; normalized_count: number; tax_basis_separated: boolean; fx_conversion_applied: false; increase_alert_threshold_percent: number };
+};
+
+export async function getSupplierPriceDashboard(businessId: string): Promise<SupplierPriceDashboard> {
+  const result = await apiRequest<ApiEnvelope<SupplierPriceDashboard>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/supplier-price-intelligence`,
+    { workspace: true },
+  );
+  return result.data;
+}
+
+export async function actOnSupplierPriceReview(businessId: string, input: {
+  review_key: string; product_id: string; supplier_id?: string;
+  action: 'ACKNOWLEDGE' | 'ASSIGN' | 'DISMISS' | 'RESOLVE';
+  assigned_to_user_id?: string; notes?: string;
+}): Promise<{ review_key: string; status: string; action: string }> {
+  const result = await apiRequest<ApiEnvelope<{ review_key: string; status: string; action: string }>>(
+    `/workspace/businesses/${encodeURIComponent(businessId)}/supplier-price-reviews/actions`,
     { method: 'POST', body: input, workspace: true },
   );
   return result.data;
