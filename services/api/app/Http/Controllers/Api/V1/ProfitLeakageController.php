@@ -378,8 +378,12 @@ class ProfitLeakageController extends Controller
 
         foreach (['RETURN', 'WASTAGE', 'STOCK_ADJUSTMENT', 'DISCOUNT'] as $type) {
             foreach ($observations->where('event_type', $type)->groupBy('currency') as $currency => $currencyEvents) {
-                $events = $currencyEvents->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end && $o->amount !== null);
-                $amounts = $events->pluck('amount')->map(fn ($v) => (float) $v);
+                // Prefer recorded amount; for stock movements and wastage derive value
+                // from quantity × unit cost when amount was not supplied.
+                $valueOf = fn ($o) => $o->amount !== null ? (float) $o->amount
+                    : (($o->quantity !== null && $o->unit_cost !== null) ? abs((float) $o->quantity * (float) $o->unit_cost) : null);
+                $events = $currencyEvents->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end && $valueOf($o) !== null);
+                $amounts = $events->map($valueOf);
                 if ($type === 'DISCOUNT') {
                     $prior = $currencyEvents->filter(fn ($o) => $o->occurred_on >= $priorStart && $o->occurred_on <= $priorEnd && $o->amount !== null)
                         ->pluck('amount')->map(fn ($v) => (float) $v)->all();
@@ -398,13 +402,24 @@ class ProfitLeakageController extends Controller
                     }
                     continue;
                 }
-                $limit = (float) ($custom['anomaly_amount'] ?? 0);
-                if ($amounts->count() >= $minimum && $limit > 0 && $amounts->sum() >= $limit) {
-                    $alerts[] = $this->alert($type.'_RECORDED_VALUE', (string) $currency, 'Recorded '.$type.' value exceeded configured threshold', 'MEDIUM',
-                        $amounts->sum(), 2, ['event_type' => $type, 'currency' => (string) $currency,
-                            'recorded_value' => round($amounts->sum(), 2), 'configured_threshold' => $limit,
-                            'evidence_ids' => $events->pluck('id')->values()->all(),
-                            'classification' => 'RECORDED_VALUE_NOT_PROOF_OF_LEAKAGE']);
+                $priorEvents = $currencyEvents->filter(fn ($o) => $o->occurred_on >= $priorStart && $o->occurred_on <= $priorEnd && $valueOf($o) !== null);
+                $priorValues = $priorEvents->map($valueOf)->values()->all();
+                if ($amounts->count() >= $minimum && count($priorValues) >= $minimum) {
+                    $baseline = $this->median($priorValues);
+                    $mad = $this->median(array_map(fn ($v) => abs($v - $baseline), $priorValues));
+                    $recommendedLimit = max($baseline * 1.5, $baseline + (3 * $mad));
+                    $configured = (float) ($custom['anomaly_amount'] ?? 0);
+                    $limit = $configured > 0 ? $configured : $recommendedLimit;
+                    if ($amounts->sum() >= $limit * max(1, $amounts->count() / max(1, count($priorValues)))) {
+                        $alerts[] = $this->alert($type.'_RECORDED_VALUE', (string) $currency, 'Recorded '.$type.' value is unusually high', 'MEDIUM',
+                            max(0, $amounts->sum() - ($baseline * $amounts->count())), 2,
+                            ['event_type' => $type, 'currency' => (string) $currency,
+                                'recorded_value' => round($amounts->sum(), 2), 'historical_median_event_value' => round($baseline, 2),
+                                'recommended_event_threshold' => round($recommendedLimit, 2), 'effective_event_threshold' => round($limit, 2),
+                                'evidence_ids' => $events->pluck('id')->values()->all(),
+                                'comparison_ids' => $priorEvents->pluck('id')->values()->all(),
+                                'classification' => 'HISTORICAL_VARIANCE_REQUIRES_OWNER_REVIEW']);
+                    }
                 }
             }
         }
@@ -422,10 +437,20 @@ class ProfitLeakageController extends Controller
             if (count($values) >= $minimum) $absoluteByCurrency[strtoupper((string) $currency)] = round($this->median($values) * 0.15, 2);
         }
         $absolute = count($absoluteByCurrency) === 1 ? reset($absoluteByCurrency) : null;
-        $recommended = ['cost_increase_percent' => 15, 'cost_increase_absolute' => $absolute, 'cost_increase_absolute_by_currency' => $absoluteByCurrency,
+        $costChanges = [];
+        foreach ($costsByCurrency as $items) {
+            $values = $items->pluck('unit_cost')->map(fn ($v) => (float) $v)->values()->all();
+            if (count($values) >= $minimum) {
+                $median = $this->median($values);
+                $mad = $this->median(array_map(fn ($v) => abs($v - $median), $values));
+                $costChanges[] = $median > 0 ? min(100, max(1, round(($mad / $median) * 300, 2))) : 15;
+            }
+        }
+        $recommendedCostPercent = $costChanges === [] ? 15 : round($this->median($costChanges), 2);
+        $recommended = ['cost_increase_percent' => $recommendedCostPercent, 'cost_increase_absolute' => $absolute, 'cost_increase_absolute_by_currency' => $absoluteByCurrency,
             'margin_drop_percentage_points' => 5, 'anomaly_amount' => null,
             'historical_median_unit_cost_by_currency' => array_map(fn ($amount) => round($amount / 0.15, 2), $absoluteByCurrency),
-            'method' => 'Historical median per currency; default percentage is applied to observed unit cost only when minimum history exists.'];
+            'method' => 'Robust median absolute deviation from available historical observations, with minimum sample safeguards; defaults only when history is insufficient.'];
         return ['recommended' => $recommended, 'configured' => $custom, 'effective' => array_merge($recommended, $custom)];
     }
 
