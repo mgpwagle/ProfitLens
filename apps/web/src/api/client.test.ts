@@ -168,4 +168,34 @@ describe('ProfitLens web API client', () => {
     expect(new Headers(upload?.init?.headers).has('Content-Type')).toBe(false);
   });
 
+
+  it('loads the F2 comparison dashboard and posts supplier review actions with workspace scope', async () => {
+    const requests: Array<{ url: string; init?: RequestInit }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      requests.push({ url, init });
+      const path = new URL(url).pathname;
+      if (path.endsWith('/auth/login')) return jsonResponse({ data: { token: 'test-access-token', expires_at: '2099-01-01T00:00:00Z', user: { id: 'u-1', email: 'owner@example.com', display_name: 'Owner' } } });
+      if (path.endsWith('/supplier-price-intelligence')) return jsonResponse({ data: {
+        observations: [], latest_comparisons: [], historical_trends: [], alerts: [],
+        summary: { observation_count: 0, normalized_count: 0, tax_basis_separated: true, fx_conversion_applied: false, increase_alert_threshold_percent: 10 },
+      } });
+      if (path.endsWith('/supplier-price-reviews/actions')) return jsonResponse({ data: { review_key: 'rk-1', status: 'OPEN', action: 'ACKNOWLEDGE' } });
+      return jsonResponse({ error: { code: 'NOT_FOUND', message: 'Not found' } }, 404);
+    }));
+    const api = await import('./client');
+    await api.login({ email: 'owner@example.com', password: 'a-very-long-secret' });
+    api.setActiveWorkspace('w-1');
+    await expect(api.getSupplierPriceDashboard('b-1')).resolves.toMatchObject({
+      summary: { tax_basis_separated: true, increase_alert_threshold_percent: 10 },
+    });
+    await expect(api.actOnSupplierPriceReview('b-1', {
+      review_key: 'rk-1', product_id: 'p-1', supplier_id: 's-1', action: 'ACKNOWLEDGE', notes: 'Checked',
+    })).resolves.toMatchObject({ status: 'OPEN' });
+    const dashboard = requests.find((request) => new URL(request.url).pathname.endsWith('/supplier-price-intelligence'));
+    const action = requests.find((request) => new URL(request.url).pathname.endsWith('/supplier-price-reviews/actions'));
+    expect(new Headers(dashboard?.init?.headers).get('X-Workspace-ID')).toBe('w-1');
+    expect(JSON.parse(String(action?.init?.body))).toMatchObject({ review_key: 'rk-1', action: 'ACKNOWLEDGE' });
+  });
+
 });
