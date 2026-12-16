@@ -68,7 +68,7 @@ class SmartPurchasingController extends Controller
             'external_product_reference' => ['nullable', 'string', 'max:160'],
         ]);
         if (isset($data['sku']) && DB::table('f9_planning_items')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('sku', $data['sku'])->exists()) {
-            return response()->json(['message' => 'SKU already exists in this business.'], 409);
+            return $this->conflict('SKU already exists in this business.');
         }
         $id = (string) Str::uuid();
         DB::table('f9_planning_items')->insert([
@@ -105,7 +105,7 @@ class SmartPurchasingController extends Controller
                 'observed_at' => $data['observed_at'] ?? now(), 'created_by_user_id' => $userId, 'created_at' => now(),
             ]);
         } catch (\Illuminate\Database\QueryException $e) {
-            if (($data['source_reference'] ?? null) !== null) return response()->json(['message' => 'Demand source reference already exists.'], 409);
+            if (($data['source_reference'] ?? null) !== null) return $this->conflict('Demand source reference already exists.');
             throw $e;
         }
         $audit->record('f9.demand_observation.created', $workspaceId, $userId, ['business_id' => $businessId, 'planning_item_id' => $itemId, 'observation_id' => $id]);
@@ -128,7 +128,7 @@ class SmartPurchasingController extends Controller
             'source_reference' => ['nullable', 'string', 'max:160'],
         ]);
         if (!empty($data['source_reference']) && DB::table('f9_stock_snapshots')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('source_type', $data['source_type'] ?? 'MANUAL')->where('source_reference', $data['source_reference'])->exists()) {
-            return response()->json(['message' => 'Stock source reference already exists.'], 409);
+            return $this->conflict('Stock source reference already exists.');
         }
         $id = (string) Str::uuid();
         DB::table('f9_stock_snapshots')->insert([
@@ -156,7 +156,7 @@ class SmartPurchasingController extends Controller
             'source_reference' => ['nullable', 'string', 'max:160'],
         ]);
         if (!empty($data['source_reference']) && DB::table('f9_inbound_supplies')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('source_type', $data['source_type'] ?? 'MANUAL')->where('source_reference', $data['source_reference'])->exists()) {
-            return response()->json(['message' => 'Inbound source reference already exists.'], 409);
+            return $this->conflict('Inbound source reference already exists.');
         }
         $id = (string) Str::uuid();
         DB::table('f9_inbound_supplies')->insert([
@@ -185,7 +185,7 @@ class SmartPurchasingController extends Controller
             'source_reference' => ['nullable', 'string', 'max:160'],
         ]);
         if (!empty($data['source_reference']) && DB::table('f9_supplier_constraints')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('source_type', $data['source_type'] ?? 'MANUAL')->where('source_reference', $data['source_reference'])->exists()) {
-            return response()->json(['message' => 'Supplier constraint source reference already exists.'], 409);
+            return $this->conflict('Supplier constraint source reference already exists.');
         }
         $id = (string) Str::uuid();
         DB::table('f9_supplier_constraints')->insert([
@@ -205,22 +205,22 @@ class SmartPurchasingController extends Controller
         [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
         $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:5120']]);
         $handle = fopen($request->file('file')->getRealPath(), 'rb');
-        if ($handle === false) return response()->json(['message' => 'Unable to read CSV file.'], 422);
+        if ($handle === false) return $this->validationError('Unable to read CSV file.');
         try {
             $headers = fgetcsv($handle);
-            if (!$headers) return response()->json(['message' => 'CSV is empty.'], 422);
+            if (!$headers) return $this->validationError('CSV is empty.');
             $headers = array_map(static function ($header) {
                 return strtolower(trim(preg_replace('/^\\xEF\\xBB\\xBF/', '', (string) $header)));
             }, $headers);
             $required = ['sku', 'name', 'base_unit', 'quantity_base', 'period_start', 'period_end'];
             if (array_diff($required, $headers)) {
-                return response()->json(['message' => 'CSV must include: '.implode(', ', $required)], 422);
+                return $this->validationError('CSV must include: '.implode(', ', $required));
             }
             $rows = [];
             $line = 1;
             while (($values = fgetcsv($handle)) !== false) {
                 $line++;
-                if (count($rows) >= 1000) return response()->json(['message' => 'CSV limit is 1000 data rows.'], 422);
+                if (count($rows) >= 1000) return $this->validationError('CSV limit is 1000 data rows.');
                 if (count($values) !== count($headers)) {
                     $rows[] = ['row' => $line, 'errors' => ['Column count does not match header.']];
                     continue;
@@ -352,7 +352,7 @@ class SmartPurchasingController extends Controller
         abort_unless($snapshot, 404);
         if (in_array($data['decision_type'], ['APPROVE_FOR_MANUAL_ORDERING', 'MARK_ORDERED'], true)
             && $snapshot->readiness_status !== 'READY') {
-            return response()->json(['message' => 'Only a READY recommendation can be approved or marked ordered.'], 422);
+            return $this->validationError('Only a READY recommendation can be approved or marked ordered.');
         }
         $decisionId = (string) Str::uuid();
         DB::transaction(function () use ($decisionId, $workspaceId, $businessId, $itemId, $snapshotId, $data, $userId): void {
@@ -368,6 +368,16 @@ class SmartPurchasingController extends Controller
             'snapshot_id' => $snapshotId, 'decision_id' => $decisionId, 'decision_type' => $data['decision_type'],
         ]);
         return response()->json(['data' => DB::table('f9_owner_decisions')->where('id', $decisionId)->first()], 201);
+    }
+
+    private function conflict(string $message)
+    {
+        return response()->json(['error' => ['code' => 'CONFLICT', 'message' => $message]], 409);
+    }
+
+    private function validationError(string $message)
+    {
+        return response()->json(['error' => ['code' => 'VALIDATION_FAILED', 'message' => $message]], 422);
     }
 
     private function itemExists(string $workspaceId, string $businessId, string $itemId): void
