@@ -361,6 +361,51 @@ class CatalogueCoreTest extends TestCase
         ])->assertNotFound();
     }
 
+    public function test_f2_dashboard_normalizes_pack_size_and_supports_tenant_scoped_review_actions(): void
+    {
+        [$token, $workspaceId] = $this->createWorkspace('f2-dashboard@example.com');
+        $headers = ['X-Workspace-ID' => $workspaceId];
+        $businessId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses', [
+            'business_code' => 'MAIN', 'legal_name' => 'Main Store', 'timezone_name' => 'Asia/Kolkata',
+        ])->assertCreated()->json('data.id');
+        $unitId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/units', [
+            'unit_code' => 'EA', 'display_name' => 'Each', 'dimension_key' => 'COUNT',
+        ])->assertCreated()->json('data.id');
+        $productId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/products', [
+            'sku' => 'F2-1', 'name' => 'Pack Product', 'base_unit_id' => $unitId,
+        ])->assertCreated()->json('data.id');
+        $supplierId = $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/suppliers', [
+            'code' => 'SUP-1', 'display_name' => 'Supplier One',
+        ])->assertCreated()->json('data.id');
+
+        $pricePath = '/api/v1/workspace/businesses/'.$businessId.'/products/'.$productId.'/supplier-prices';
+        $this->withToken($token)->withHeaders($headers)->postJson($pricePath, [
+            'supplier_id' => $supplierId, 'unit_id' => $unitId, 'quoted_price' => '24',
+            'pack_size' => '2', 'discount_per_unit' => '4', 'currency' => 'INR',
+            'tax_inclusive' => true, 'observed_at' => '2026-12-16 10:00:00',
+        ])->assertCreated();
+
+        $dashboardPath = '/api/v1/workspace/businesses/'.$businessId.'/supplier-price-intelligence';
+        $dashboard = $this->withToken($token)->withHeaders($headers)->getJson($dashboardPath)->assertOk();
+        $this->assertEqualsWithDelta(10.0, (float) $dashboard->json('data.observations.0.normalized_unit_price'), 0.0001);
+        $this->assertSame('TAX_INCLUSIVE', $dashboard->json('data.observations.0.tax_basis'));
+
+        $this->withToken($token)->withHeaders($headers)->postJson('/api/v1/workspace/businesses/'.$businessId.'/supplier-price-reviews/actions', [
+            'review_key' => 'PRICE_INCREASE:'.$productId.':'.$supplierId.':TAX_INCLUSIVE',
+            'product_id' => $productId, 'supplier_id' => $supplierId, 'action' => 'ACKNOWLEDGE',
+            'notes' => 'Reviewed against invoice.',
+        ])->assertOk()->assertJsonPath('data.status', 'OPEN');
+
+        $this->assertDatabaseHas('supplier_price_reviews', [
+            'workspace_id' => $workspaceId, 'business_id' => $businessId,
+            'action' => 'ACKNOWLEDGE', 'status' => 'OPEN',
+        ]);
+
+        DB::table('workspace_feature_entitlements')->where('workspace_id', $workspaceId)
+            ->where('feature_key', 'supplier_price_intelligence')->update(['enabled' => false]);
+        $this->withToken($token)->withHeaders($headers)->getJson($dashboardPath)->assertForbidden();
+    }
+
     private function createWorkspace(string $email): array
     {
         $this->postJson('/api/v1/auth/register', [
