@@ -20,7 +20,12 @@
       "App\\": "app/",
       "Database\\Factories\\": "database/factories/",
       "Database\\Seeders\\": "database/seeders/"
-    }
+    },
+    "classmap": [
+      "app/Repositories/GeneratedTableRepositories.php",
+      "app/BusinessObjects/Tables/GeneratedTableBusinessObjects.php",
+      "app/BusinessObjects/Features/GeneratedFeatureBusinessObjects.php"
+    ]
   },
   "autoload-dev": {
     "psr-4": {
