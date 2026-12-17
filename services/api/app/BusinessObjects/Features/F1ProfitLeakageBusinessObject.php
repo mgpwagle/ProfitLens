@@ -10,6 +10,8 @@ use Illuminate\Support\Str;
 final class F1ProfitLeakageBusinessObject extends AbstractFeatureBusinessObject
 {
     protected function ownedTables(): array { return ['f1_observations','f1_settings','f1_alert_actions','f1_alert_action_events']; }
+    public function allowsBusinessAccess(string $workspace,string $user,string $role,string $business): bool
+    { if(in_array(strtoupper($role),['OWNER','ADMIN'],true)) return true; return app(TableBusinessObjectRegistry::class)->get('workspace_business_access')->find(['workspace_id'=>$workspace,'user_id'=>$user],['business_id'=>$business])!==null; }
     public function assertBusiness(string $workspace,string $business): void
     { abort_unless(app(TableBusinessObjectRegistry::class)->get('businesses')->find(['workspace_id'=>$workspace],['id'=>$business,'status'=>'ACTIVE'])!==null,404); }
     public function observations(string $workspace,string $business,array $filters=[],array $orders=[],int $limit=2000): Collection

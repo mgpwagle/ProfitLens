@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
-use App\Services\WorkspaceBusinessAccess;
 use App\BusinessObjects\Features\F1ProfitLeakageBusinessObject;
 use Illuminate\Http\Request;
 
@@ -17,9 +16,9 @@ class ProfitLeakageController extends Controller
 {
     private const TYPES = ['PURCHASE', 'SALE', 'RETURN', 'WASTAGE', 'STOCK_ADJUSTMENT', 'DISCOUNT'];
 
-    public function index(Request $request, string $businessId, WorkspaceBusinessAccess $access, F1ProfitLeakageBusinessObject $bo)
+    public function index(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
     {
-        [$workspace] = $this->scope($request, $businessId, $access);
+        [$workspace] = $this->scope($request, $businessId, $bo);
         $data = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
@@ -34,9 +33,9 @@ class ProfitLeakageController extends Controller
         return response()->json(['data' => ['observations' => $bo->observations($workspace, $businessId, $filters, [['occurred_on','desc']], 500)]]);
     }
 
-    public function store(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function store(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
     {
-        [$workspace, $user] = $this->scope($request, $businessId, $access);
+        [$workspace, $user] = $this->scope($request, $businessId, $bo);
         $data = $this->validateObservation($request->all());
         $id = (string) Str::uuid();
         $record = $bo->createObservation($this->observationRow($id, $workspace, $businessId, $user, $data, 'MANUAL'), $audit, $workspace, $user, 'f1.observation.created');
@@ -44,9 +43,9 @@ class ProfitLeakageController extends Controller
         return response()->json(['data' => $record], 201);
     }
 
-    public function importCsv(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function importCsv(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
     {
-        [$workspace, $user] = $this->scope($request, $businessId, $access);
+        [$workspace, $user] = $this->scope($request, $businessId, $bo);
         $file = $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:5120']])['file'];
         $handle = fopen($file->getRealPath(), 'rb');
         abort_if($handle === false, 422, 'The CSV file could not be read.');
@@ -91,9 +90,9 @@ class ProfitLeakageController extends Controller
         return response()->json(['data' => ['imported_count' => count($ids), 'observation_ids' => $ids]], 201);
     }
 
-    public function importXlsx(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function importXlsx(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
     {
-        [$workspace, $user] = $this->scope($request, $businessId, $access);
+        [$workspace, $user] = $this->scope($request, $businessId, $bo);
         $file = $request->validate(['file' => ['required', 'file', 'mimes:xlsx', 'max:5120']])['file'];
         try {
             $extracted = app(\App\Services\XlsxInvoiceParser::class)->extract($file->get());
@@ -128,14 +127,14 @@ class ProfitLeakageController extends Controller
                 'notes' => 'Imported from XLSX worksheet row '.($index + 2).'; owner review required.',
             ]);
         }
-        $ids = $bo->importObservations($rows, $workspace, $businessId, $user, 'CSV', $audit, 'f1.observations.csv_imported');
+        $ids = $bo->importObservations($rows, $workspace, $businessId, $user, 'XLSX', $audit, 'f1.observations.xlsx_imported');
         
         return response()->json(['data' => ['imported_count' => count($ids), 'observation_ids' => $ids, 'source_type' => 'XLSX']], 201);
     }
 
-    public function settings(Request $request, string $businessId, WorkspaceBusinessAccess $access, F1ProfitLeakageBusinessObject $bo)
+    public function settings(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
     {
-        [$workspace] = $this->scope($request, $businessId, $access);
+        [$workspace] = $this->scope($request, $businessId, $bo);
         $settings = $bo->getSettings($workspace, $businessId);
         return response()->json(['data' => [
             'minimum_samples' => $settings->minimum_samples ?? 3,
@@ -145,9 +144,9 @@ class ProfitLeakageController extends Controller
         ]]);
     }
 
-    public function updateSettings(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function updateSettings(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
     {
-        [$workspace, $user] = $this->scope($request, $businessId, $access);
+        [$workspace, $user] = $this->scope($request, $businessId, $bo);
         $data = $request->validate([
             'minimum_samples' => ['sometimes', 'integer', 'min:3', 'max:100'],
             'custom_thresholds' => ['sometimes', 'array'],
@@ -164,9 +163,9 @@ class ProfitLeakageController extends Controller
         return $this->settings($request, $businessId, $access, $bo);
     }
 
-    public function dashboard(Request $request, string $businessId, WorkspaceBusinessAccess $access, F1ProfitLeakageBusinessObject $bo)
+    public function dashboard(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
     {
-        [$workspace] = $this->scope($request, $businessId, $access);
+        [$workspace] = $this->scope($request, $businessId, $bo);
         $days = (int) $request->query('days', 30);
         abort_unless(in_array($days, [30, 60, 90], true), 422, 'History days must be 30, 60 or 90.');
         $all = $bo->observations($workspace, $businessId, [['occurred_on', '>=', now()->subDays(365)->toDateString()]], [['occurred_on','asc']], 2000);
@@ -194,16 +193,16 @@ class ProfitLeakageController extends Controller
         ]]);
     }
 
-    public function history(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access, F1ProfitLeakageBusinessObject $bo)
+    public function history(Request $request, string $businessId, string $alertKey, F1ProfitLeakageBusinessObject $bo)
     {
-        [$workspace] = $this->scope($request, $businessId, $access);
+        [$workspace] = $this->scope($request, $businessId, $bo);
         $events = $bo->historyEvents($workspace, $businessId, $alertKey);
         return response()->json(['data' => ['events' => $events]]);
     }
 
-    public function action(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function action(Request $request, string $businessId, string $alertKey, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
     {
-        [$workspace, $user] = $this->scope($request, $businessId, $access);
+        [$workspace, $user] = $this->scope($request, $businessId, $bo);
         $data = $request->validate([
             'action' => ['required', 'in:ACKNOWLEDGED,ASSIGNED,DISMISSED,RESOLVED'],
             'assigned_to_user_id' => ['nullable', 'uuid'],
@@ -594,12 +593,12 @@ class ProfitLeakageController extends Controller
             'created_at' => now(), 'updated_at' => now()];
     }
 
-    private function scope(Request $request, string $businessId, WorkspaceBusinessAccess $access): array
+    private function scope(Request $request, string $businessId): array
     {
         $workspace = (string) $request->attributes->get('workspace_id');
         $membership = $request->attributes->get('workspace_membership');
         $user = (string) $request->user()->id;
-        abort_unless($access->allows($workspace, $user, (string) $membership->role_key, $businessId), 404);
+        abort_unless($bo->allowsBusinessAccess($workspace, $user, (string) $membership->role_key, $businessId), 404);
         $bo->assertBusiness($workspace, $businessId);
         return [$workspace, $user];
     }
