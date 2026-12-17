@@ -69,6 +69,7 @@ final class TableBusinessObjectRegistry
         'f1_observations' => 'App\\BusinessObjects\\Tables\\F1ObservationsTableBusinessObject',
         'f1_settings' => 'App\\BusinessObjects\\Tables\\F1SettingsTableBusinessObject',
         'f1_alert_actions' => 'App\\BusinessObjects\\Tables\\F1AlertActionsTableBusinessObject',
+'f1_alert_action_events' => 'App\\BusinessObjects\\Tables\\F1AlertActionEventsTableBusinessObject',
         'feature_catalogue' => 'App\\BusinessObjects\\Tables\\FeatureCatalogueTableBusinessObject',
         'f3_customer_segments' => 'App\\BusinessObjects\\Tables\\F3CustomerSegmentsTableBusinessObject',
         'f3_customer_segment_memberships' => 'App\\BusinessObjects\\Tables\\F3CustomerSegmentMembershipsTableBusinessObject',

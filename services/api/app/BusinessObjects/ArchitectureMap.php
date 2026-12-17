@@ -6,7 +6,7 @@ final class ArchitectureMap
     public static function featureTables(): array
     {
         return [
-            'F1' => ['f1_observations', 'f1_settings', 'f1_alert_actions'],
+'F1' => ['f1_observations', 'f1_settings', 'f1_alert_actions', 'f1_alert_action_events'],
             'F2' => ['supplier_product_prices', 'supplier_price_reviews', 'products', 'suppliers', 'units', 'product_unit_conversions'],
             'F3' => ['customers', 'f3_customer_segments', 'f3_customer_segment_memberships', 'f3_customer_activity_events', 'f3_retention_cohorts'],
             'F4' => ['f4_financial_accounts', 'f4_cash_transactions', 'f4_bank_statement_imports', 'f4_bank_statement_lines', 'f4_reconciliation_matches', 'business_payments', 'business_payment_allocations'],

@@ -64,6 +64,7 @@ final class WorkspaceInvitationsRepository extends TableRepository { protected f
 final class F1ObservationsRepository extends TableRepository { protected function table(): string { return 'f1_observations'; } }
 final class F1SettingsRepository extends TableRepository { protected function table(): string { return 'f1_settings'; } }
 final class F1AlertActionsRepository extends TableRepository { protected function table(): string { return 'f1_alert_actions'; } }
+final class F1AlertActionEventsRepository extends TableRepository { protected function table(): string { return 'f1_alert_action_events'; } }
 final class FeatureCatalogueRepository extends TableRepository { protected function table(): string { return 'feature_catalogue'; } }
 final class F3CustomerSegmentsRepository extends TableRepository { protected function table(): string { return 'f3_customer_segments'; } }
 final class F3CustomerSegmentMembershipsRepository extends TableRepository { protected function table(): string { return 'f3_customer_segment_memberships'; } }
