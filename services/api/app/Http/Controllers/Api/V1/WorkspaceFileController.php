@@ -86,7 +86,7 @@ class WorkspaceFileController extends Controller
         $directory = ($infected ? 'quarantine/workspaces/' : 'workspaces/').$workspaceId.'/files';
         $path = $directory.'/'.$fileId.'.'.$extension;
         if (!Storage::disk($disk)->putFileAs($directory, $file, $fileId.'.'.$extension)) return response()->json(['error' => ['code' => 'FILE_STORAGE_UNAVAILABLE', 'message' => 'The file could not be stored. Please retry.']], 503);
-        $name = mb_substr(trim(basename(str_replace('\', '/', (string) $file->getClientOriginalName()))) ?: 'uploaded-file', 0, 255);
+        $name = mb_substr(trim(basename(str_replace('\\', '/', (string) $file->getClientOriginalName()))) ?: 'uploaded-file', 0, 255);
         $mime = (string) ($file->getMimeType() ?: 'application/octet-stream');
         $size = (int) $file->getSize();
         $hash = hash_file('sha256', $file->getRealPath());
