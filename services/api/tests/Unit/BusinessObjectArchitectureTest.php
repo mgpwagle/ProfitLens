@@ -16,6 +16,7 @@ class BusinessObjectArchitectureTest extends TestCase {
   $registry=app(FeatureBusinessObjectRegistry::class);
   foreach(FeatureBusinessObjectRegistry::features() as $feature) {
    $bo=$registry->get($feature); $this->assertNotEmpty($bo->tableNames());
+   $this->assertTrue(method_exists($bo,'listTable')); $this->assertTrue(method_exists($bo,'findTable'));
    foreach($bo->tableNames() as $table) $this->assertContains($table,TableBusinessObjectRegistry::tables());
   }
  }
