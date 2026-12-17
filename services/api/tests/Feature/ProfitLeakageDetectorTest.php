@@ -169,6 +169,65 @@ class ProfitLeakageDetectorTest extends TestCase
         $this->assertGreaterThan(0, $dashboard->json('data.data_gaps.missing_unit_cost'));
     }
 
+    public function test_return_wastage_and_both_stock_adjustment_directions_use_quantity_history(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f1-quantity-baselines@example.com');
+        $this->enableF1($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/profit-leakage";
+
+        foreach ([60, 50, 40] as $days) {
+            foreach (['RETURN', 'WASTAGE'] as $type) {
+                $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                    'event_type' => 'SALE', 'occurred_on' => now()->subDays($days)->toDateString(),
+                    'product_name' => 'Coffee '.$type, 'quantity' => 10, 'unit_price' => 10,
+                    'unit_cost' => 5, 'amount' => 100, 'currency' => 'INR',
+                ])->assertCreated();
+                $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                    'event_type' => $type, 'occurred_on' => now()->subDays($days)->toDateString(),
+                    'product_name' => 'Coffee '.$type, 'quantity' => 1, 'unit_cost' => 5,
+                    'amount' => 5, 'currency' => 'INR',
+                ])->assertCreated();
+            }
+            foreach (['INCREASE', 'DECREASE'] as $direction) {
+                $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                    'event_type' => 'STOCK_ADJUSTMENT', 'occurred_on' => now()->subDays($days)->toDateString(),
+                    'product_name' => 'Stock '.$direction, 'stock_adjustment_direction' => $direction,
+                    'quantity' => 1, 'unit_cost' => 10, 'currency' => 'INR',
+                ])->assertCreated();
+            }
+        }
+
+        foreach ([20, 14, 8] as $days) {
+            foreach (['RETURN', 'WASTAGE'] as $type) {
+                $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                    'event_type' => 'SALE', 'occurred_on' => now()->subDays($days)->toDateString(),
+                    'product_name' => 'Coffee '.$type, 'quantity' => 10, 'unit_price' => 10,
+                    'unit_cost' => 5, 'amount' => 100, 'currency' => 'INR',
+                ])->assertCreated();
+                $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                    'event_type' => $type, 'occurred_on' => now()->subDays($days)->toDateString(),
+                    'product_name' => 'Coffee '.$type, 'quantity' => 5, 'unit_cost' => 5,
+                    'amount' => 25, 'currency' => 'INR',
+                ])->assertCreated();
+            }
+            foreach (['INCREASE', 'DECREASE'] as $direction) {
+                $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                    'event_type' => 'STOCK_ADJUSTMENT', 'occurred_on' => now()->subDays($days)->toDateString(),
+                    'product_name' => 'Stock '.$direction, 'stock_adjustment_direction' => $direction,
+                    'quantity' => 10, 'unit_cost' => 10, 'currency' => 'INR',
+                ])->assertCreated();
+            }
+        }
+
+        $dashboard = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/dashboard?days=30')->assertOk();
+        $types = collect($dashboard->json('data.alerts'))->pluck('type');
+        $this->assertTrue($types->contains('RETURN_RATE_ANOMALY'));
+        $this->assertTrue($types->contains('WASTAGE_RATE_ANOMALY'));
+        $this->assertTrue($types->contains('STOCK_ADJUSTMENT_INCREASE'));
+        $this->assertTrue($types->contains('STOCK_ADJUSTMENT_DECREASE'));
+    }
+
     public function test_supplier_purchase_baselines_are_independent_and_use_supplier_history_thresholds(): void
     {
         [$token, $workspace, $business] = $this->ownerAndBusiness('f1-supplier-baseline@example.com');
