@@ -42,7 +42,7 @@ class DecisionAssistantController extends Controller
         Request $request,
         string $businessId,
         WorkspaceBusinessAccess $access,
-        FeatureEntitlementService $entitlements,
+        FeatureEntitlementService $entitlements,\n        F10DecisionAssistantBusinessObject $bo,
     ) {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $membership = $request->attributes->get('workspace_membership');
@@ -52,8 +52,7 @@ class DecisionAssistantController extends Controller
             (string) $membership->role_key,
             $businessId,
         ), 404);
-        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)
-            ->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
+        abort_unless($bo->activeBusiness($workspaceId, $businessId), 404);
 
         $data = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
@@ -66,7 +65,7 @@ class DecisionAssistantController extends Controller
         $sources = [];
         foreach (self::SOURCES as $featureKey => $source) {
             $enabled = $entitlements->allows($workspaceId, $featureKey);
-            $tableExists = Schema::hasTable($source['table']);
+            $tableExists = $bo->tableExists($source['table']);
             if (! $enabled) {
                 $sources[] = [
                     'source' => $source['id'],
@@ -93,15 +92,7 @@ class DecisionAssistantController extends Controller
                 continue;
             }
 
-            $query = DB::table($source['table'])
-                ->where('workspace_id', $workspaceId)
-                ->where('business_id', $businessId)
-                ->whereDate($source['date_column'], '>=', $from)
-                ->whereDate($source['date_column'], '<=', $to);
-            if ($source['status_column'] !== null) {
-                $query->where($source['status_column'], $source['status_value']);
-            }
-            $count = (clone $query)->count();
+            $count = $bo->sourceCount($source['table'], $workspaceId, $businessId, $source['date_column'], $from, $to, $source['status_column'], $source['status_value']);
             $evidence = [];
             if ($count > 0) {
                 $evidence[] = [
@@ -155,9 +146,9 @@ class DecisionAssistantController extends Controller
         ]]);
     }
 
-    public function ask(Request $request, string $businessId, WorkspaceBusinessAccess $access)
+    public function ask(Request $request, string $businessId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
     {
-        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access, $bo);
         $data = $request->validate([
             'question' => ['required', 'string', 'min:3', 'max:1000'],
             'from' => ['nullable', 'date_format:Y-m-d'],
@@ -168,88 +159,36 @@ class DecisionAssistantController extends Controller
         $to = $data['to'] ?? now()->toDateString();
         abort_if(now()->parse($from)->diffInDays(now()->parse($to)) > 365, 422, 'The reporting period cannot exceed 366 days.');
 
-        $quotaState = DB::transaction(function () use ($workspaceId, $businessId, $userId): array {
-            $entitlement = DB::table('workspace_feature_entitlements')->where('workspace_id', $workspaceId)
-                ->where('feature_key', 'ai_business_decision_assistant')->where('enabled', true)
-                ->where(fn ($q) => $q->whereNull('valid_from')->orWhere('valid_from', '<=', now()))
-                ->where(fn ($q) => $q->whereNull('valid_until')->orWhere('valid_until', '>', now()))
-                ->lockForUpdate()->first();
-            abort_unless($entitlement, 403, 'The AI Business Decision Assistant feature is not enabled.');
-            $tier = strtoupper((string) ($entitlement->plan_tier ?? ''));
-            abort_unless(in_array($tier, ['GROWTH', 'PRO'], true), 403, 'An active Growth or Pro F10 plan assignment is required.');
-            abort_unless($entitlement->monthly_quota !== null && (int) $entitlement->monthly_quota > 0, 403, 'The Growth/Pro monthly F10 quota has not been configured for this workspace.');
-            $quota = (int) $entitlement->monthly_quota;
-            $used = (int) DB::table('f10_usage_events')->where('workspace_id', $workspaceId)
-                ->where('feature_key', 'ai_business_decision_assistant')->where('created_at', '>=', now()->startOfMonth())->sum('units');
-            abort_if($used >= $quota, 429, 'The monthly F10 question quota has been reached.');
-            DB::table('f10_usage_events')->insert([
-                'id' => (string) \Illuminate\Support\Str::uuid(), 'workspace_id' => $workspaceId,
-                'business_id' => $businessId, 'user_id' => $userId,
-                'feature_key' => 'ai_business_decision_assistant', 'event_type' => 'QUESTION',
-                'units' => 1, 'created_at' => now(),
-            ]);
-            return ['tier' => $tier, 'quota' => $quota, 'used' => $used + 1];
-        });
+        $quotaState = $bo->reserveQuota($workspaceId, $businessId, $userId);
 
         $conversationId = $data['conversation_id'] ?? (string) \Illuminate\Support\Str::uuid();
         $question = trim($data['question']);
         if (isset($data['conversation_id'])) {
-            $conversation = DB::table('f10_conversations')->where('workspace_id', $workspaceId)
-                ->where('business_id', $businessId)->where('id', $conversationId)->first();
+            $conversation = $bo->conversation($workspaceId, $businessId, $conversationId);
             abort_if(! $conversation, 404);
         } else {
-            DB::table('f10_conversations')->insert([
-                'id' => $conversationId, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
-                'user_id' => $userId, 'title' => mb_substr($question, 0, 150), 'status' => 'OPEN',
-                'created_at' => now(), 'updated_at' => now(),
-            ]);
+            $bo->createConversation($workspaceId, $businessId, $userId, $conversationId, $question);
         }
 
         $normalized = mb_strtolower($question);
-        $answer = $this->answerDeterministically($normalized, $workspaceId, $businessId, $from, $to, $quotaState['tier']);
+        $answer = $this->answerDeterministically($normalized, $workspaceId, $businessId, $from, $to, $quotaState['tier'], $bo);
         $userMessageId = (string) \Illuminate\Support\Str::uuid();
         $assistantMessageId = (string) \Illuminate\Support\Str::uuid();
-        DB::transaction(function () use ($workspaceId, $businessId, $userId, $conversationId, $question, $answer, $userMessageId, $assistantMessageId): void {
-            DB::table('f10_messages')->insert([
-                'id' => $userMessageId, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
-                'conversation_id' => $conversationId, 'user_id' => $userId, 'role' => 'USER',
-                'content' => $question, 'created_at' => now(),
-            ]);
-            DB::table('f10_messages')->insert([
-                'id' => $assistantMessageId, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
-                'conversation_id' => $conversationId, 'user_id' => null, 'role' => 'ASSISTANT',
-                'content' => $answer['answer'], 'answer_status' => $answer['status'],
-                'confidence' => $answer['confidence'], 'answer_payload' => json_encode($answer),
-                'created_at' => now(),
-            ]);
-            foreach (($answer['suggested_actions'] ?? []) as $suggestion) {
-                DB::table('f10_action_proposals')->insert([
-                    'id' => (string) \Illuminate\Support\Str::uuid(), 'workspace_id' => $workspaceId,
-                    'business_id' => $businessId, 'conversation_id' => $conversationId,
-                    'message_id' => $assistantMessageId, 'user_id' => $userId,
-                    'action_key' => $suggestion['action_key'], 'description' => $suggestion['description'],
-                    'status' => 'PENDING', 'created_at' => now(),
-                ]);
-            }
-            DB::table('f10_conversations')->where('id', $conversationId)->update(['updated_at' => now()]);
-        });
+        $bo->persistAnswer($workspaceId, $businessId, $userId, $conversationId, $question, $answer, $userMessageId, $assistantMessageId);
 
         return response()->json(['data' => [
             'conversation_id' => $conversationId, 'message_id' => $assistantMessageId,
-            'answer' => $answer, 'proposals' => DB::table('f10_action_proposals')->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('conversation_id', $conversationId)->where('message_id', $assistantMessageId)->get(), 'usage' => ['used' => $quotaState['used'], 'limit' => $quotaState['quota'], 'tier' => $quotaState['tier']],
+            'answer' => $answer, 'proposals' => $bo->proposalsForMessage($workspaceId, $businessId, $conversationId, $assistantMessageId), 'usage' => ['used' => $quotaState['used'], 'limit' => $quotaState['quota'], 'tier' => $quotaState['tier']],
         ]], 201);
     }
 
-    private function answerDeterministically(string $question, string $workspaceId, string $businessId, string $from, string $to, string $tier): array
+    private function answerDeterministically(string $question, string $workspaceId, string $businessId, string $from, string $to, string $tier, F10DecisionAssistantBusinessObject $bo): array
     {
         if (preg_match('/\\b(expense|expenses|spend|spending|costs)\\b/', $question)) {
-            if (! app(FeatureEntitlementService::class)->allows($workspaceId, 'expense_leak_detector') || ! Schema::hasTable('f7_expenses')) {
+            if (! app(FeatureEntitlementService::class)->allows($workspaceId, 'expense_leak_detector') || ! $bo->tableExists('f7_expenses')) {
                 return $this->abstain('Expense records are unavailable or the Expense Leak Detector feature is not enabled.', $from, $to);
             }
-            $rows = DB::table('f7_expenses')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
-                ->where('status', 'POSTED')->whereBetween('expense_date', [$from, $to])
-                ->selectRaw('currency, COUNT(*) as record_count, SUM(amount) as total_amount')
-                ->groupBy('currency')->get();
+            $rows = $bo->expenseSummary($workspaceId, $businessId, $from, $to);
             if ($rows->isEmpty()) return $this->abstain('There are no posted expense records in the selected period.', $from, $to);
             if ($rows->count() > 1) return $this->abstain('Expenses use multiple currencies. I will not combine different currencies into one total.', $from, $to);
             $row = $rows->first();
@@ -269,12 +208,10 @@ class DecisionAssistantController extends Controller
 
         if (preg_match('/\\b(complaint|complaints|customer issue|customer issues)\\b/', $question)) {
             if ($tier !== 'PRO') return $this->abstain('Complaint analytics is part of the Pro F10 allowance. Growth currently includes posted-expense questions.', $from, $to);
-            if (! app(FeatureEntitlementService::class)->allows($workspaceId, 'customer_complaint_analysis') || ! Schema::hasTable('f8_complaint_cases')) {
+            if (! app(FeatureEntitlementService::class)->allows($workspaceId, 'customer_complaint_analysis') || ! $bo->tableExists('f8_complaint_cases')) {
                 return $this->abstain('Complaint records are unavailable or the Customer Complaint Analysis feature is not enabled.', $from, $to);
             }
-            $rows = DB::table('f8_complaint_cases')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
-                ->whereDate('occurred_at', '>=', $from)->whereDate('occurred_at', '<=', $to)
-                ->selectRaw('status, COUNT(*) as record_count')->groupBy('status')->get();
+            $rows = $bo->complaintSummary($workspaceId, $businessId, $from, $to);
             $count = (int) $rows->sum('record_count');
             if ($count === 0) return $this->abstain('There are no complaint records in the selected period.', $from, $to);
             $breakdown = $rows->map(fn ($row) => ['status' => $row->status, 'count' => (int) $row->record_count])->values()->all();
@@ -304,32 +241,23 @@ class DecisionAssistantController extends Controller
         ];
     }
 
-    public function history(Request $request, string $businessId, WorkspaceBusinessAccess $access)
+    public function history(Request $request, string $businessId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
     {
         [$workspaceId] = $this->scope($request, $businessId, $access);
-        $rows = DB::table('f10_conversations')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->orderByDesc('updated_at')->limit(50)->get();
+        $rows = $bo->history($workspaceId, $businessId);
         return response()->json(['data' => $rows]);
     }
 
-    public function showConversation(Request $request, string $businessId, string $conversationId, WorkspaceBusinessAccess $access)
+    public function showConversation(Request $request, string $businessId, string $conversationId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
     {
         [$workspaceId] = $this->scope($request, $businessId, $access);
-        $conversation = DB::table('f10_conversations')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('id', $conversationId)->first();
+        $conversation = $bo->conversation($workspaceId, $businessId, $conversationId);
         abort_if(! $conversation, 404);
-        $messages = DB::table('f10_messages')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('conversation_id', $conversationId)
-            // Multiple messages can share the same microsecond timestamp. Keep the
-            // conversation sequence deterministic across MySQL and SQLite.
-            ->orderBy('created_at')
-            ->orderByRaw("CASE WHEN role = 'USER' THEN 0 ELSE 1 END")
-            ->orderBy('id')
-            ->get();
+        $messages = $bo->messages($workspaceId, $businessId, $conversationId);
         return response()->json(['data' => ['conversation' => $conversation, 'messages' => $messages]]);
     }
 
-    public function feedback(Request $request, string $businessId, string $messageId, WorkspaceBusinessAccess $access)
+    public function feedback(Request $request, string $businessId, string $messageId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
     {
         [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
         $data = $request->validate([
@@ -337,42 +265,33 @@ class DecisionAssistantController extends Controller
             'reason_code' => ['nullable', 'string', 'max:48'],
             'comment' => ['nullable', 'string', 'max:1000'],
         ]);
-        $message = DB::table('f10_messages')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('id', $messageId)->where('role', 'ASSISTANT')->first();
+        $message = $bo->assistantMessage($workspaceId, $businessId, $messageId);
         abort_if(! $message, 404);
-        DB::table('f10_feedback')->updateOrInsert(
-            ['workspace_id' => $workspaceId, 'business_id' => $businessId, 'message_id' => $messageId, 'user_id' => $userId],
-            ['id' => (string) \Illuminate\Support\Str::uuid(), 'rating' => $data['rating'],
-             'reason_code' => $data['reason_code'] ?? null, 'comment' => $data['comment'] ?? null, 'created_at' => now()],
-        );
+        $bo->saveFeedback($workspaceId, $businessId, $messageId, $userId, $data);
         return response()->json(['data' => ['saved' => true]]);
     }
 
-    public function decideProposal(Request $request, string $businessId, string $proposalId, WorkspaceBusinessAccess $access)
+    public function decideProposal(Request $request, string $businessId, string $proposalId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
     {
         [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
         $data = $request->validate(['decision' => ['required', 'in:CONFIRMED,DISMISSED'], 'owner_note' => ['nullable', 'string', 'max:500']]);
         $membership = $request->attributes->get('workspace_membership');
         abort_unless(in_array(strtoupper((string) $membership->role_key), ['OWNER', 'ADMIN'], true), 403, 'Only a business owner or administrator can confirm a suggested action.');
-        $proposal = DB::table('f10_action_proposals')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('id', $proposalId)->first();
+        $proposal = $bo->proposal($workspaceId, $businessId, $proposalId);
         abort_if(! $proposal, 404);
         abort_unless($proposal->status === 'PENDING', 409, 'This suggestion has already been decided.');
-        $updated = DB::table('f10_action_proposals')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('id', $proposalId)->where('status', 'PENDING')->update([
-                'status' => $data['decision'], 'owner_note' => $data['owner_note'] ?? null, 'decided_at' => now(),
-            ]);
+        $updated = $bo->decideProposal($workspaceId, $businessId, $proposalId, $data);
         abort_unless($updated === 1, 409, 'This suggestion has already been decided.');
         return response()->json(['data' => ['proposal_id' => $proposalId, 'status' => $data['decision'], 'executed' => false]]);
     }
 
-    private function scope(Request $request, string $businessId, WorkspaceBusinessAccess $access): array
+    private function scope(Request $request, string $businessId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo): array
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $userId = (string) $request->user()->id;
         $membership = $request->attributes->get('workspace_membership');
         abort_unless($access->allows($workspaceId, $userId, (string) $membership->role_key, $businessId), 404);
-        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
+        abort_unless($bo->activeBusiness($workspaceId, $businessId), 404);
         return [$workspaceId, $userId];
     }
 
