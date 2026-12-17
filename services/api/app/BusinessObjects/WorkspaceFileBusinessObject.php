@@ -24,7 +24,7 @@ final class WorkspaceFileBusinessObject
         $allowed = $this->tables->get('workspace_business_access')
             ->query(['workspace_id' => $workspaceId, 'user_id' => $userId], [], [], 2000)
             ->pluck('business_id')->flip();
-        return $files->filter(fn ($f) => $f->business_id === null || $allowed->has($f->business_id))
+        return $files->filter(fn ($f) => $f->business_id !== null && $allowed->has($f->business_id))
             ->map(fn ($f) => $this->publicFile($f))->values();
     }
 
