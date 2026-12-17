@@ -44,6 +44,7 @@ class SmartPurchasingController extends Controller
     public function storeDemand(Request $request,string $businessId,string $itemId,WorkspaceBusinessAccess $access,AuditLogger $audit,F9SmartPurchasingBusinessObject $bo)
     {
         [$w,$u]=$this->scope($request,$businessId,$access,$bo);
+        $bo->assertItem($w,$businessId,$itemId);
         $data=$request->validate(['quantity_base'=>['required','numeric','gt:0','max:1000000000'],'observation_status'=>['sometimes','in:ACTIVE,CANCELLED,REVERSED'],'period_start'=>['required','date_format:Y-m-d'],'period_end'=>['required','date_format:Y-m-d','after_or_equal:period_start'],'source_type'=>['sometimes','in:MANUAL,CSV,EXTERNAL'],'source_reference'=>['nullable','string','max:160'],'observed_at'=>['sometimes','date']]);
         $row=$bo->createInput('f9_demand_observations',$w,$businessId,$u,$itemId,$data);
         $audit->record('f9.demand_observation.created',$w,$u,['business_id'=>$businessId,'planning_item_id'=>$itemId,'observation_id'=>$row->id]);
@@ -53,6 +54,7 @@ class SmartPurchasingController extends Controller
     public function storeStock(Request $request,string $businessId,string $itemId,WorkspaceBusinessAccess $access,AuditLogger $audit,F9SmartPurchasingBusinessObject $bo)
     {
         [$w,$u]=$this->scope($request,$businessId,$access,$bo);
+        $bo->assertItem($w,$businessId,$itemId);
         $data=$request->validate(['location_reference'=>['sometimes','string','max:120'],'on_hand_base'=>['required','numeric','min:0','max:1000000000'],'reserved_base'=>['sometimes','numeric','min:0','max:1000000000'],'blocked_base'=>['sometimes','numeric','min:0','max:1000000000'],'counted_at'=>['required','date'],'source_type'=>['sometimes','in:MANUAL,CSV,EXTERNAL'],'source_reference'=>['nullable','string','max:160']]);
         $row=$bo->createInput('f9_stock_snapshots',$w,$businessId,$u,$itemId,$data);
         $audit->record('f9.stock_snapshot.created',$w,$u,['business_id'=>$businessId,'planning_item_id'=>$itemId,'snapshot_id'=>$row->id]);
@@ -62,6 +64,7 @@ class SmartPurchasingController extends Controller
     public function storeInbound(Request $request,string $businessId,string $itemId,WorkspaceBusinessAccess $access,AuditLogger $audit,F9SmartPurchasingBusinessObject $bo)
     {
         [$w,$u]=$this->scope($request,$businessId,$access,$bo);
+        $bo->assertItem($w,$businessId,$itemId);
         $data=$request->validate(['supplier_name'=>['nullable','string','max:180'],'supplier_reference'=>['nullable','string','max:160'],'quantity_base'=>['required','numeric','gt:0','max:1000000000'],'supply_status'=>['required','in:ORDERED,CONFIRMED,IN_TRANSIT,RECEIVED,CANCELLED'],'expected_at'=>['nullable','date_format:Y-m-d'],'source_type'=>['sometimes','in:MANUAL,CSV,EXTERNAL'],'source_reference'=>['nullable','string','max:160']]);
         $row=$bo->createInput('f9_inbound_supplies',$w,$businessId,$u,$itemId,$data);
         $audit->record('f9.inbound_supply.created',$w,$u,['business_id'=>$businessId,'planning_item_id'=>$itemId,'inbound_id'=>$row->id]);
@@ -71,6 +74,7 @@ class SmartPurchasingController extends Controller
     public function storeSupplierConstraint(Request $request,string $businessId,string $itemId,WorkspaceBusinessAccess $access,AuditLogger $audit,F9SmartPurchasingBusinessObject $bo)
     {
         [$w,$u]=$this->scope($request,$businessId,$access,$bo);
+        $bo->assertItem($w,$businessId,$itemId);
         $data=$request->validate(['supplier_name'=>['required','string','max:180'],'lead_time_days'=>['nullable','integer','min:0','max:3650'],'minimum_order_base'=>['nullable','numeric','gt:0','max:1000000000'],'order_multiple_base'=>['nullable','numeric','gt:0','max:1000000000'],'confirmed'=>['sometimes','boolean'],'valid_until'=>['nullable','date_format:Y-m-d'],'source_type'=>['sometimes','in:MANUAL,CSV,EXTERNAL'],'source_reference'=>['nullable','string','max:160']]);
         $row=$bo->createInput('f9_supplier_constraints',$w,$businessId,$u,$itemId,$data);
         $audit->record('f9.supplier_constraint.created',$w,$u,['business_id'=>$businessId,'planning_item_id'=>$itemId,'constraint_id'=>$row->id]);
