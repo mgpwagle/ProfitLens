@@ -21,4 +21,28 @@ abstract class TableRepository {
   return $attributes===[]?0:$this->scoped($scope)->where($identity)->update($attributes);
  }
  public function delete(array $scope,array $identity): int { if($identity===[]) throw new InvalidArgumentException('A table-specific identity is required.'); return $this->scoped($scope)->where($identity)->delete(); }
+ /** Execute a constrained read query without exposing the query builder above the repository. */
+ public function query(array $scope,array $filters=[],array $orders=[],int $limit=500): Collection {
+  $query=$this->scoped($scope);
+  foreach($filters as $filter) {
+   if(!is_array($filter)||count($filter)!==3) throw new InvalidArgumentException('Filters must be [column, operator, value].');
+   [$column,$operator,$value]=$filter;
+   if(!is_string($column)||!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/',$column)) throw new InvalidArgumentException('Invalid filter column.');
+   if(!in_array(strtolower((string)$operator),['=','!=','<>','>','>=','<','<=','like'],true)) throw new InvalidArgumentException('Unsupported filter operator.');
+   $query->where($column,$operator,$value);
+  }
+  foreach($orders as $order) {
+   if(!is_array($order)||count($order)!==2) throw new InvalidArgumentException('Orders must be [column, direction].');
+   [$column,$direction]=$order;
+   if(!is_string($column)||!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/',$column)||!in_array(strtolower((string)$direction),['asc','desc'],true)) throw new InvalidArgumentException('Invalid order clause.');
+   $query->orderBy($column,$direction);
+  }
+  return $query->limit(max(1,min($limit,2000)))->get();
+ }
+ /** Atomic insert-or-update scoped to an explicit unique identity. */
+ public function upsert(array $identity,array $values): int {
+  if($identity===[]||$values===[]) throw new InvalidArgumentException('Upsert identity and values are required.');
+  return DB::table($this->table())->updateOrInsert($identity,$values)?1:0;
+ }
+
 }
