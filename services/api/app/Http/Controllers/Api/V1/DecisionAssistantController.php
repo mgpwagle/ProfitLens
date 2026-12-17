@@ -243,14 +243,14 @@ class DecisionAssistantController extends Controller
 
     public function history(Request $request, string $businessId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
     {
-        [$workspaceId] = $this->scope($request, $businessId, $access);
+        [$workspaceId] = $this->scope($request, $businessId, $access, $bo);
         $rows = $bo->history($workspaceId, $businessId);
         return response()->json(['data' => $rows]);
     }
 
     public function showConversation(Request $request, string $businessId, string $conversationId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
     {
-        [$workspaceId] = $this->scope($request, $businessId, $access);
+        [$workspaceId] = $this->scope($request, $businessId, $access, $bo);
         $conversation = $bo->conversation($workspaceId, $businessId, $conversationId);
         abort_if(! $conversation, 404);
         $messages = $bo->messages($workspaceId, $businessId, $conversationId);
@@ -259,7 +259,7 @@ class DecisionAssistantController extends Controller
 
     public function feedback(Request $request, string $businessId, string $messageId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
     {
-        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access, $bo);
         $data = $request->validate([
             'rating' => ['required', 'in:HELPFUL,NOT_HELPFUL,REPORT_ISSUE'],
             'reason_code' => ['nullable', 'string', 'max:48'],
@@ -273,7 +273,7 @@ class DecisionAssistantController extends Controller
 
     public function decideProposal(Request $request, string $businessId, string $proposalId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
     {
-        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access, $bo);
         $data = $request->validate(['decision' => ['required', 'in:CONFIRMED,DISMISSED'], 'owner_note' => ['nullable', 'string', 'max:500']]);
         $membership = $request->attributes->get('workspace_membership');
         abort_unless(in_array(strtoupper((string) $membership->role_key), ['OWNER', 'ADMIN'], true), 403, 'Only a business owner or administrator can confirm a suggested action.');
