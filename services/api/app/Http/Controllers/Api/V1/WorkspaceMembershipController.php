@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use App\Mail\AccountSecurityMail;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
