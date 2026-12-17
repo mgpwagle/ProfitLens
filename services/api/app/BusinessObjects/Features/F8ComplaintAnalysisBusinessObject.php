@@ -1,0 +1,57 @@
+<?php
+namespace App\BusinessObjects\Features;
+
+use App\BusinessObjects\AbstractFeatureBusinessObject;
+use App\BusinessObjects\TableBusinessObjectRegistry;
+use App\Services\AuditLogger;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+final class F8ComplaintAnalysisBusinessObject extends AbstractFeatureBusinessObject
+{
+    protected function ownedTables(): array { return ['f8_complaint_cases','f8_complaint_case_events','businesses','workspace_business_access']; }
+    public function allowsBusinessAccess(string $workspace,string $user,string $role,string $business): bool
+    { if(in_array(strtoupper($role),['OWNER','ADMIN'],true))return true;return app(TableBusinessObjectRegistry::class)->get('workspace_business_access')->find(['workspace_id'=>$workspace,'user_id'=>$user],['business_id'=>$business])!==null; }
+    public function assertBusiness(string $workspace,string $business): void
+    { abort_unless(app(TableBusinessObjectRegistry::class)->get('businesses')->find(['workspace_id'=>$workspace],['id'=>$business,'status'=>'ACTIVE'])!==null,404); }
+    public function classify(string $text): array
+    {
+        $t=mb_strtolower($text);$rules=['PRODUCT_QUALITY'=>['broken','damaged','defective','quality','spoiled','expired'],'WRONG_ITEM'=>['wrong item','incorrect item','different item'],'MISSING_ITEM'=>['missing','not included','short delivered'],'PRICING_BILLING'=>['overcharged','billing','charged twice','price'],'DELIVERY_WAIT'=>['late','delay','waiting','not delivered'],'STAFF_SERVICE'=>['rude','staff','service','behaviour'],'REFUND_RETURN'=>['refund','return','replacement'],'CLEANLINESS_SAFETY'=>['dirty','unsafe','hygiene','cleanliness'],'COMMUNICATION'=>['no response','not responding','communication']];
+        $matches=[];foreach($rules as $category=>$words)foreach($words as $word)if(str_contains($t,$word))$matches[$category]=($matches[$category]??0)+1;
+        arsort($matches);$category=array_key_first($matches);$count=$category===null?0:$matches[$category];$confidence=$count===0?0.0:min(.95,.60+($count*.12));
+        return ['category'=>$category??'UNCLASSIFIED','label'=>$category,'confidence'=>number_format($confidence,4,'.','')];
+    }
+    private function present(object $case,bool $full): array
+    { $row=(array)$case;if(!$full){$row['original_text']=null;$row['customer_reference']=$this->mask($row['customer_reference']??null);}return $row; }
+    private function mask(?string $value): ?string
+    { if($value===null)return null;return preg_replace('/(?<=.).(?=.*@)/u','*',$value)??'***'; }
+    private function event(string $workspace,string $business,string $case,string $actor,string $type,?string $previous,?string $next,?string $reason): void
+    { $this->createTableRow('f8_complaint_case_events',['id'=>(string)Str::uuid(),'workspace_id'=>$workspace,'business_id'=>$business,'case_id'=>$case,'actor_user_id'=>$actor,'event_type'=>$type,'previous_status'=>$previous,'new_status'=>$next,'reason'=>$reason,'metadata'=>null,'created_at'=>now()]); }
+    private function caseRow(string $workspace,string $business,string $id): ?object
+    { return $this->findTable('f8_complaint_cases',['workspace_id'=>$workspace,'business_id'=>$business],['id'=>$id]); }
+    public function index(string $workspace,string $business,array $filters): Collection
+    {
+        $rows=$this->queryTable('f8_complaint_cases',['workspace_id'=>$workspace,'business_id'=>$business],[],[['occurred_at','desc']],2000);
+        return $rows->filter(function($c)use($filters){if(!empty($filters['status'])&&$c->status!==$filters['status'])return false;if(!empty($filters['category'])&&$c->issue_category!==$filters['category'])return false;if(!empty($filters['from'])&&substr((string)$c->occurred_at,0,10)<$filters['from'])return false;if(!empty($filters['to'])&&substr((string)$c->occurred_at,0,10)>$filters['to'])return false;return true;})->take(300)->map(fn($c)=>$this->present($c,false))->values();
+    }
+    public function createCase(string $workspace,string $business,string $user,array $data,AuditLogger $audit): object
+    {
+        $id=(string)Str::uuid();$classification=$this->classify($data['original_text']);$table=$this->table('f8_complaint_cases');
+        try{$table->transaction(function()use($table,$workspace,$business,$user,$data,$classification,$id){if(!empty($data['source_reference'])&&$this->queryTable('f8_complaint_cases',['workspace_id'=>$workspace,'business_id'=>$business], [['source_reference','=',$data['source_reference']]],[],2000)->isNotEmpty())abort(409,'This source reference has already been imported.');$table->create($this->caseAttributes($id,$workspace,$business,$user,$data,$classification,$data['source_type']??'MANUAL'));$this->event($workspace,$business,$id,$user,'CREATED',null,'NEW',null);});}catch(\Illuminate\Database\QueryException $e){if(($data['source_reference']??null)!==null)abort(409,'This source reference has already been imported.');throw $e;}
+        $audit->record('f8.case.created',$workspace,$user,['business_id'=>$business,'case_id'=>$id]);return $this->caseRow($workspace,$business,$id);
+    }
+    private function caseAttributes(string $id,string $workspace,string $business,string $user,array $data,array $classification,string $source): array
+    { return ['id'=>$id,'workspace_id'=>$workspace,'business_id'=>$business,'source_type'=>$source,'source_reference'=>$data['source_reference']??null,'occurred_at'=>$data['occurred_at'],'channel'=>$data['channel'],'original_text'=>$data['original_text'],'customer_reference'=>$data['customer_reference']??null,'product_reference'=>$data['product_reference']??null,'issue_category'=>$data['issue_category']??$classification['category'],'severity'=>$data['severity']??'MEDIUM','status'=>'NEW','classification_label'=>$classification['label'],'sentiment_label'=>null,'classification_confidence'=>$classification['confidence'],'classifier_version'=>'rules-v1','review_required'=>$classification['confidence']<.85,'created_by_user_id'=>$user,'created_at'=>now(),'updated_at'=>now()]; }
+    public function showCase(string $workspace,string $business,string $id): array
+    { $case=$this->caseRow($workspace,$business,$id);abort_if(!$case,404);$events=$this->queryTable('f8_complaint_case_events',['workspace_id'=>$workspace,'business_id'=>$business,'case_id'=>$id],[],[['created_at','asc']],1000);return ['case'=>$this->present($case,true),'events'=>$events]; }
+    public function updateCase(string $workspace,string $business,string $id,string $user,array $data,AuditLogger $audit): array
+    { abort_if($data===[],422,'No correction fields supplied.');$case=$this->caseRow($workspace,$business,$id);abort_if(!$case,404);$updates=$data;$updates['updated_at']=now();if(array_key_exists('issue_category',$data))$updates['review_required']=false;$this->updateTableRow('f8_complaint_cases',['workspace_id'=>$workspace,'business_id'=>$business],['id'=>$id],$updates);$this->event($workspace,$business,$id,$user,'CORRECTED',$case->status,$case->status,'Structured fields corrected');$audit->record('f8.case.corrected',$workspace,$user,['business_id'=>$business,'case_id'=>$id,'fields'=>array_keys($data)]);return $this->present($this->caseRow($workspace,$business,$id),true); }
+    public function changeStatus(string $workspace,string $business,string $id,string $user,array $data,AuditLogger $audit): array
+    {
+        $table=$this->table('f8_complaint_cases');$result=$table->transaction(function()use($workspace,$business,$id,$user,$data){$case=$this->caseRow($workspace,$business,$id);abort_if(!$case,404);$next=$data['action'];if(in_array($next,['DISMISSED','REOPENED'],true))abort_unless(filled($data['reason']??null),422,'A reason is required for this status change.');if($next==='RESOLVED')abort_unless(filled($data['resolution_summary']??null),422,'A resolution summary is required.');$allowed=['NEW'=>['ACKNOWLEDGED','IN_PROGRESS','DISMISSED'],'ACKNOWLEDGED'=>['IN_PROGRESS','AWAITING_CUSTOMER','RESOLVED','DISMISSED'],'IN_PROGRESS'=>['AWAITING_CUSTOMER','RESOLVED','DISMISSED'],'AWAITING_CUSTOMER'=>['IN_PROGRESS','RESOLVED','DISMISSED'],'RESOLVED'=>['CLOSED','REOPENED'],'CLOSED'=>['REOPENED'],'REOPENED'=>['ACKNOWLEDGED','IN_PROGRESS','DISMISSED'],'DISMISSED'=>[]];abort_unless(in_array($next,$allowed[$case->status]??[],true),409,'This complaint status transition is not allowed.');$now=now();$u=['status'=>$next,'updated_at'=>$now];if($next==='ACKNOWLEDGED'&&!$case->acknowledged_at)$u['acknowledged_at']=$now;if($next==='RESOLVED'){$u['resolved_at']=$now;$u['resolution_summary']=$data['resolution_summary'];}if($next==='CLOSED')$u['closed_at']=$now;if($next==='REOPENED'){$u['resolved_at']=null;$u['closed_at']=null;}$this->updateTableRow('f8_complaint_cases',['workspace_id'=>$workspace,'business_id'=>$business],['id'=>$id],$u);$this->event($workspace,$business,$id,$user,'STATUS_CHANGED',$case->status,$next,$data['reason']??null);return ['from'=>$case->status,'to'=>$next];});$audit->record('f8.case.status_changed',$workspace,$user,['business_id'=>$business,'case_id'=>$id,'from'=>$result['from'],'to'=>$result['to']]);return ['case_id'=>$id,'status'=>$result['to']];
+    }
+    public function dashboard(string $workspace,string $business,string $from,string $to): array
+    { $cases=$this->queryTable('f8_complaint_cases',['workspace_id'=>$workspace,'business_id'=>$business],[],[],2000)->filter(fn($c)=>substr((string)$c->occurred_at,0,10)>=$from&&substr((string)$c->occurred_at,0,10)<=$to);$resolved=$cases->filter(fn($c)=>$c->resolved_at!==null&&$c->acknowledged_at!==null);$durations=$resolved->map(fn($c)=>max(0,strtotime($c->resolved_at)-strtotime($c->acknowledged_at)))->sort()->values();$n=$durations->count();$median=$n===0?null:($n%2?(int)$durations[intdiv($n,2)]:(int)round(($durations[intdiv($n,2)-1]+$durations[intdiv($n,2)])/2));$themes=$cases->groupBy('issue_category')->map(fn($items,$category)=>['category'=>$category,'count'=>$items->count(),'case_ids'=>$items->pluck('id')->values()])->filter(fn($item)=>$item['count']>=5)->values();$open=$cases->whereNotIn('status',['RESOLVED','CLOSED','DISMISSED']);return ['period'=>['from'=>$from,'to'=>$to],'total_cases'=>$cases->count(),'open_cases'=>$open->count(),'resolved_cases'=>$cases->whereIn('status',['RESOLVED','CLOSED'])->count(),'review_required'=>$cases->where('review_required',true)->count(),'median_resolution_seconds'=>$median,'resolution_sample_count'=>$n,'resolution_denominator'=>$cases->count(),'unresolved_ageing_count'=>$open->count(),'themes'=>$themes,'theme_minimum_cases'=>5]; }
+    public function importCases(string $workspace,string $business,string $user,array $rows,AuditLogger $audit): array
+    { $table=$this->table('f8_complaint_cases');$ids=[];$table->transaction(function()use($table,$workspace,$business,$user,$rows,&$ids){foreach($rows as $row){$ref=$row['source_reference']??null;if($ref!==null&&$this->queryTable('f8_complaint_cases',['workspace_id'=>$workspace,'business_id'=>$business],[['source_type','=','CSV'],['source_reference','=',$ref]],[],2000)->isNotEmpty())abort(409,'A complaint with this source reference already exists.');$classification=$this->classify($row['original_text']);$id=(string)Str::uuid();$table->create($this->caseAttributes($id,$workspace,$business,$user,$row,$classification,'CSV'));$this->event($workspace,$business,$id,$user,'CREATED',null,'NEW',null);$ids[]=$id;}});$audit->record('f8.cases.csv_imported',$workspace,$user,['business_id'=>$business,'count'=>count($ids),'case_ids'=>$ids]);return $ids; }
+}
