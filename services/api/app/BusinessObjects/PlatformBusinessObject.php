@@ -16,7 +16,7 @@ final class PlatformBusinessObject {
  public function createBusiness(string $workspaceId,string $userId,array $data,\App\Services\AuditLogger $audit): array {
   $businesses=$this->tables->get('businesses'); $workspaces=$this->tables->get('workspaces'); $id=(string)Str::uuid(); $code=strtoupper(trim($data['business_code'])); $name=trim($data['legal_name']);
   $businesses->transaction(function() use($businesses,$workspaces,$workspaceId,$userId,$data,$audit,$id,$code,$name):void {
-   if($workspaces->find(['id'=>$workspaceId,'status'=>'ACTIVE'],['id'])===null) abort(403,'Workspace access denied.');
+   if($workspaces->find(['id'=>$workspaceId,'status'=>'ACTIVE'],['id'=>$workspaceId])===null) abort(403,'Workspace access denied.');
    if($businesses->query(['workspace_id'=>$workspaceId],[['business_code','=',$code]],[],1)->isNotEmpty()) throw ValidationException::withMessages(['business_code'=>'This business code is already in use in this workspace.']);
    $businesses->create(['id'=>$id,'workspace_id'=>$workspaceId,'business_code'=>$code,'legal_name'=>$name,'timezone_name'=>$data['timezone_name'],'status'=>'ACTIVE','created_at'=>now()]);
    $audit->record('BUSINESS_CREATED',$workspaceId,$userId,['business_id'=>$id,'business_code'=>$code]);
@@ -53,7 +53,7 @@ final class PlatformBusinessObject {
  public function createUnit(string $workspaceId,string $userId,array $data,\App\Services\AuditLogger $audit): array {
   $units=$this->tables->get('units'); $workspaces=$this->tables->get('workspaces'); $id=(string)Str::uuid();
   $units->transaction(function() use($units,$workspaces,$workspaceId,$userId,$data,$audit,$id):void {
-   $workspace=$workspaces->find(['id'=>$workspaceId,'status'=>'ACTIVE'],['id']);
+   $workspace=$workspaces->find(['id'=>$workspaceId,'status'=>'ACTIVE'],['id'=>$workspaceId]);
    if($workspace===null) abort(403,'Workspace access denied.');
    if($units->query(['workspace_id'=>$workspaceId],[['unit_code','=',$data['unit_code']]],[],1)->isNotEmpty()) throw ValidationException::withMessages(['unit_code'=>'This unit code is already in use in this workspace.']);
    $units->create(['id'=>$id,'workspace_id'=>$workspaceId,'unit_code'=>$data['unit_code'],'display_name'=>trim($data['display_name']),'dimension_key'=>$data['dimension_key'],'created_by_user_id'=>$userId,'created_at'=>now()]);
