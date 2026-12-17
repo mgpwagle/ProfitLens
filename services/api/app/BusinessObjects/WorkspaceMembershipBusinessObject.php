@@ -9,8 +9,8 @@ final class WorkspaceMembershipBusinessObject {
  private function emailHash(string $email): string { $key=(string)config('identity.email_lookup_key'); abort_if(strlen($key)<32,500,'Identity lookup key is not configured.'); return hash_hmac('sha256',mb_strtolower(trim($email)),$key); }
  public function members(string $workspaceId): Collection {
   $members=$this->tables->get('workspace_memberships')->query(['workspace_id'=>$workspaceId,'status'=>'ACTIVE'],[],[],2000)->whereNull('revoked_at');
-  $users=$this->tables->get('users')->list([],2000)->keyBy('id');
-  return $members->map(function($m)use($users){$u=$users->get($m->user_id); if(!$u)return null; return (object)['user_id'=>$m->user_id,'role_key'=>$m->role_key,'status'=>$m->status,'created_at'=>$m->created_at,'display_name'=>$u->display_name];})->filter()->sortBy('display_name')->values();
+  $users=$this->tables->get('users');
+  return $members->map(function($m)use($users){$u=$users->find(['id'=>$m->user_id],['id'=>$m->user_id]); if(!$u)return null; return (object)['user_id'=>$m->user_id,'role_key'=>$m->role_key,'status'=>$m->status,'created_at'=>$m->created_at,'display_name'=>$u->display_name];})->filter()->sortBy('display_name')->values();
  }
  public function invite(string $workspaceId,string $actorId,string $email,string $role,\App\Services\AuditLogger $audit): array {
   $email=mb_strtolower(trim($email)); $hash=$this->emailHash($email); $token=Str::random(64); $id=(string)Str::uuid(); $expires=now()->addDays(7);
