@@ -140,7 +140,7 @@ class ExpenseLeakDetectorController extends Controller
             $rowsToCreate[] = [
                 'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
                 'vendor_name' => filled($row['vendor_name'] ?? null) ? trim($row['vendor_name']) : null,
-                'vendor_normalized' => filled($row['vendor_name'] ?? null) ? $this->normalize($row['vendor_name']) : null,
+                'vendor_normalized' => filled($row['vendor_name'] ?? null) ? $bo->normalize($row['vendor_name']) : null,
                 'category' => $row['category'], 'description' => $row['description'] ?? null,
                 'expense_date' => $row['expense_date'], 'amount' => $row['amount'],
                 'currency' => strtoupper($row['currency']), 'reference' => $row['reference'] ?? null,
@@ -179,7 +179,7 @@ class ExpenseLeakDetectorController extends Controller
 
         $recent = $expenses->where('expense_date', '>=', $start)->values();
         $recentByCurrency = $recent->groupBy('currency');
-        $recentTotals = $recentByCurrency->map(fn ($items) => $this->sumMoney($items->pluck('amount')->all()))->all();
+        $recentTotals = $recentByCurrency->map(fn ($items) => $bo->sumMoney($items->pluck('amount')->all()))->all();
         $summaryCurrency = count($recentTotals) === 1 ? array_key_first($recentTotals) : null;
         return response()->json(['data' => [
             'period' => ['from' => $start, 'to' => $end],
@@ -201,7 +201,7 @@ class ExpenseLeakDetectorController extends Controller
     public function alertAction(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
     {
         [$workspaceId, $userId] = $this->scope($request, $businessId, $access, $bo);
-        $alert = $bo->findAlert($workspaceId, $businessId, $alertKey, $bo);
+        $alert = $bo->findAlert($workspaceId, $businessId, $alertKey);
         abort_if($alert === null, 404, 'Expense alert not found.');
         $data = $request->validate([
             'action' => ['required', 'in:ACKNOWLEDGED,DISMISSED,CONFIRMED_DUPLICATE'],
