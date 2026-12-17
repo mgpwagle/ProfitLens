@@ -87,7 +87,7 @@ class SupplierPriceController extends Controller
             });
 
         $trends = $normalized
-            ->groupBy(static fn ($price): string => $price->supplier_id.'|'.($price->tax_inclusive ? 'IN' : 'EX'))
+            ->groupBy(static fn ($price): string => $price->supplier_id.'|'.($price->tax_inclusive ? 'IN' : 'EX').'|'.$price->currency)
             ->map(static function ($group): ?array {
                 $ordered = $group->sortBy('observed_at')->values();
                 if ($ordered->count() < 2) {
@@ -104,6 +104,7 @@ class SupplierPriceController extends Controller
                     'supplier_id' => $latest->supplier_id,
                     'supplier_name' => $latest->supplier_name,
                     'tax_basis' => $latest->tax_inclusive ? 'TAX_INCLUSIVE' : 'TAX_EXCLUSIVE',
+                    'currency' => $latest->currency,
                     'previous_price' => $previous->normalized_unit_price,
                     'previous_observed_at' => $previous->observed_at,
                     'latest_price' => $latest->normalized_unit_price,
@@ -165,7 +166,8 @@ class SupplierPriceController extends Controller
                     $outlierFlags[] = [
                         'supplier_id' => $price->supplier_id,
                         'supplier_name' => $price->supplier_name,
-                        'tax_basis' => $taxBasis,
+                        'tax_basis' => $price->tax_inclusive ? 'TAX_INCLUSIVE' : 'TAX_EXCLUSIVE',
+                        'currency' => $price->currency,
                         'normalized_unit_price' => $price->normalized_unit_price,
                         'median_price' => round($median, 4),
                         'method' => $method,
