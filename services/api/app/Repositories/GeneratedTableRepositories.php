@@ -1,6 +1,6 @@
 <?php
 namespace App\Repositories;
-/** Concrete fixed-table adapters. */
+/** Fixed-table repositories generated from the migration table inventory. */
 final class WorkspacesRepository extends TableRepository { protected function table(): string { return 'workspaces'; } }
 final class UsersRepository extends TableRepository { protected function table(): string { return 'users'; } }
 final class WorkspaceMembershipsRepository extends TableRepository { protected function table(): string { return 'workspace_memberships'; } }
