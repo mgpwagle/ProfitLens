@@ -2,9 +2,9 @@
 namespace App\BusinessObjects\Tables;
 use App\Repositories\TableRepository;
 use Illuminate\Support\Collection;
-/** Canonical table BO; all persistence is delegated to its single repository. */
 abstract class AbstractTableBusinessObject {
  public function __construct(protected readonly TableRepository $repository) {}
+ public function transaction(callable $callback): mixed { return $this->repository->transaction($callback); }
  public function list(array $scope,int $limit=500): Collection { return $this->repository->list($scope,$limit); }
  public function find(array $scope,array $identity): ?object { return $this->repository->find($scope,$identity); }
  public function create(array $attributes): bool { return $this->repository->insert($attributes); }
