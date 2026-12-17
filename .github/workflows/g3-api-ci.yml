@@ -101,9 +101,14 @@ jobs:
           DB_USERNAME: profitlens
           DB_PASSWORD: profitlens-ci
         run: |
+          # Fresh install validates the complete ordered migration chain.
           php artisan migrate:fresh --force
-          php artisan migrate:rollback --step=4 --force
+          # Roll back every migration (not merely the latest batch), then reapply
+          # the entire chain to prove every down()/up() pair is reversible.
+          php artisan migrate:reset --force
           php artisan migrate --force
+          # A clean status must report no pending migrations.
+          php artisan migrate:status --no-interaction
       - name: MySQL feature and transactional integration tests
         env:
           APP_ENV: testing
