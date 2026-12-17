@@ -277,7 +277,9 @@ class ProfitLeakageController extends Controller
         foreach ($groups as $productKey => $items) {
             $productName = (string) ($items->first()->product_name ?? $productKey);
             $currency = strtoupper((string) ($items->first()->currency ?? 'INR'));
-            $purchase = $items->where('event_type', 'PURCHASE');
+            // Supplier-labelled purchases are evaluated only in the supplier-specific pass below.
+            // Mixing them here would create a misleading cross-supplier baseline.
+            $purchase = $items->where('event_type', 'PURCHASE')->filter(fn ($o) => ! filled($o->supplier_name));
             $current = $purchase->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end && $o->unit_cost !== null);
             $prior = $purchase->filter(fn ($o) => $o->occurred_on >= $priorStart && $o->occurred_on <= $priorEnd && $o->unit_cost !== null);
             // Compare supplier purchase cost with recorded selling price when the
@@ -349,7 +351,12 @@ class ProfitLeakageController extends Controller
             $latestRow = $currentSupplier->sortByDesc('occurred_on')->first();
             $latestCost = (float) $latestRow->unit_cost;
             $change = $baseline > 0 ? (($latestCost - $baseline) / $baseline) * 100 : 0;
-            $threshold = (float) ($custom['cost_increase_percent'] ?? 15);
+            $supplierValues = $priorSupplier->pluck('unit_cost')->map(fn ($v) => (float) $v)->values()->all();
+            $supplierMad = $this->median(array_map(fn ($v) => abs($v - $baseline), $supplierValues));
+            $supplierRecommendedThreshold = $baseline > 0
+                ? min(100, max(1, round(($supplierMad / $baseline) * 300, 2)))
+                : 15;
+            $threshold = (float) ($custom['cost_increase_percent'] ?? $supplierRecommendedThreshold);
             if ($change >= $threshold) {
                 $supplierImpact = max(0, ($latestCost - $baseline) * (float) ($latestRow->quantity ?? 1));
                 $alerts[] = $this->alert('SUPPLIER_PURCHASE_COST_INCREASE', (string) $latestRow->product_name,
