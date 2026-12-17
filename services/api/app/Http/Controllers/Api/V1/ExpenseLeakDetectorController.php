@@ -259,8 +259,7 @@ class ExpenseLeakDetectorController extends Controller
     public function correct(Request $request, string $businessId, string $expenseId, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
     {
         [$workspaceId, $userId] = $this->scope($request, $businessId, $access, $bo);
-        $expense = DB::table('f7_expenses')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('id', $expenseId)->where('status', 'POSTED')->first();
+        $expense = $bo->expense($workspaceId, $businessId, $expenseId, 'POSTED');
         abort_if($expense === null, 404);
         $data = $request->validate([
             'category' => ['required', 'string', 'in:'.implode(',', self::CATEGORIES)],
