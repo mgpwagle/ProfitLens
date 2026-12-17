@@ -137,6 +137,7 @@ return new class extends Migration
             $table->dateTime('created_at', 6);
             $table->index(['workspace_id', 'business_id', 'staff_id', 'scheduled_start'], 'ix_f5_shift_staff_period');
             $table->index(['workspace_id', 'business_id', 'branch_id', 'scheduled_start'], 'ix_f5_shift_branch_period');
+            $table->unique(['workspace_id', 'business_id', 'id'], 'uq_f5_shift_scope_id');
             $table->foreign(['workspace_id', 'business_id', 'staff_id'], 'fk_f5_shift_staff')->references(['workspace_id', 'business_id', 'id'])->on('f5_staff_profiles');
             $table->foreign(['workspace_id', 'business_id', 'branch_id'], 'fk_f5_shift_branch')->references(['workspace_id', 'business_id', 'id'])->on('branches');
             $table->foreign('recorded_by_user_id', 'fk_f5_shift_recorder')->references('id')->on('users');
@@ -225,6 +226,7 @@ return new class extends Migration
             $table->char('created_by_user_id', 36);
             $table->dateTime('created_at', 6);
             $table->unique(['workspace_id', 'id'], 'uq_f4_cash_tx_scope_id');
+            $table->unique(['workspace_id', 'business_id', 'id'], 'uq_f4_cash_tx_business_scope');
             $table->unique(['workspace_id', 'idempotency_key'], 'uq_f4_cash_tx_idempotency');
             $table->index(['workspace_id', 'business_id', 'account_id', 'transaction_date'], 'ix_f4_cash_tx_period');
             $table->foreign(['workspace_id', 'business_id', 'account_id'], 'fk_f4_cash_tx_account')->references(['workspace_id', 'business_id', 'id'])->on('f4_financial_accounts');
@@ -248,6 +250,7 @@ return new class extends Migration
             $table->char('imported_by_user_id', 36);
             $table->dateTime('created_at', 6);
             $table->unique(['workspace_id', 'business_id', 'content_hash'], 'uq_f4_statement_content');
+            $table->unique(['workspace_id', 'business_id', 'id'], 'uq_f4_statement_scope_id');
             $table->index(['workspace_id', 'business_id', 'account_id', 'statement_start'], 'ix_f4_statement_period');
             $table->foreign(['workspace_id', 'business_id', 'account_id'], 'fk_f4_statement_account')->references(['workspace_id', 'business_id', 'id'])->on('f4_financial_accounts');
             $table->foreign('imported_by_user_id', 'fk_f4_statement_importer')->references('id')->on('users');
@@ -269,6 +272,7 @@ return new class extends Migration
             $table->string('match_status', 20)->default('UNMATCHED');
             $table->dateTime('created_at', 6);
             $table->unique(['workspace_id', 'statement_import_id', 'line_number'], 'uq_f4_statement_line');
+            $table->unique(['workspace_id', 'business_id', 'id'], 'uq_f4_statement_line_scope_id');
             $table->index(['workspace_id', 'business_id', 'posted_on', 'match_status'], 'ix_f4_statement_unmatched');
             $table->foreign(['workspace_id', 'business_id', 'statement_import_id'], 'fk_f4_statement_line_import')->references(['workspace_id', 'business_id', 'id'])->on('f4_bank_statement_imports');
         });
