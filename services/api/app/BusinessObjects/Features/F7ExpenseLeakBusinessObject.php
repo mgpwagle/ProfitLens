@@ -143,9 +143,9 @@ final class F7ExpenseLeakBusinessObject extends AbstractFeatureBusinessObject
         return array_values($alerts);
     }
 
-    public function findAlert(string $workspaceId, string $businessId, string $alertKey, F7ExpenseLeakBusinessObject $bo): ?array
+    public function findAlert(string $workspaceId, string $businessId, string $alertKey): ?array
     {
-        $expenses = $bo->expenses($workspaceId, $businessId)
+        $expenses = $this->expenses($workspaceId, $businessId)
             ->filter(fn ($expense) => $expense->status === 'POSTED' && $expense->expense_date >= now()->subDays(395)->toDateString())
             ->sortBy('expense_date')->values();
         $alerts = $this->buildAlerts($workspaceId, $businessId, $expenses,
