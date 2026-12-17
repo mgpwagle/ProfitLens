@@ -13,7 +13,7 @@ final class ArchitectureMap
             'F5' => ['f5_staff_profiles', 'f5_staff_shifts', 'f5_staff_performance_events', 'f5_staff_targets'],
             'F6' => ['businesses', 'products', 'product_categories', 'business_transactions', 'business_transaction_lines', 'inventory_movements', 'sales_fulfilments', 'sales_fulfilment_lines', 'sales_returns', 'sales_return_lines'],
             'F7' => ['businesses', 'f7_expenses', 'f7_expense_alert_actions'],
-            'F8' => ['f8_complaint_cases', 'f8_complaint_case_events'],
+            'F8' => ['f8_complaint_cases', 'f8_complaint_case_events', 'businesses', 'workspace_business_access'],
             'F9' => ['businesses', 'f9_planning_items', 'f9_demand_observations', 'f9_stock_snapshots', 'f9_inbound_supplies', 'f9_supplier_constraints', 'f9_recommendation_snapshots', 'f9_owner_decisions', 'f9_planning_settings'],
             'F10' => ['f10_conversations', 'f10_messages', 'f10_feedback', 'f10_action_proposals', 'f10_usage_events'],
         ];
