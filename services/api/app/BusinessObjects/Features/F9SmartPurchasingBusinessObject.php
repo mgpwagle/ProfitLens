@@ -22,7 +22,7 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
     }
 
     private function scope(string $workspaceId,string $businessId): array { return ['workspace_id'=>$workspaceId,'business_id'=>$businessId]; }
-    private function item(string $w,string $b,string $id): object
+    public function assertItem(string $w,string $b,string $id): object
     {
         $item=$this->findTable('f9_planning_items',$this->scope($w,$b),['id'=>$id,'active'=>true]);
         abort_unless($item,404);
@@ -54,7 +54,7 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
     }
     public function createInput(string $table,string $w,string $b,string $u,string $itemId,array $data): object
     {
-        $this->item($w,$b,$itemId);
+        $this->assertItem($w,$b,$itemId);
         $source=$data['source_reference']??null;
         if($source!==null && $this->queryTable($table,$this->scope($w,$b),[['source_type','=',$data['source_type']??'MANUAL'],['source_reference','=',$source]],[],1)->isNotEmpty()) abort(409,'Source reference already exists.');
         $id=(string)Str::uuid(); $common=['id'=>$id,'workspace_id'=>$w,'business_id'=>$b,'planning_item_id'=>$itemId,'created_by_user_id'=>$u,'created_at'=>now()];
@@ -66,11 +66,15 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
             default=>throw new \InvalidArgumentException('Unsupported F9 input table.')
         };
         $this->createTableRow($table,$common+$defaults);
-        return $this->findTable($table,$this->scope($w,$b),['id'=>$id]);
+        $row=$this->findTable($table,$this->scope($w,$b),['id'=>$id]);
+        if($row!==null) foreach(['quantity_base','on_hand_base','reserved_base','blocked_base','minimum_order_base','order_multiple_base'] as $field) {
+            if(isset($row->{$field})) $row->{$field}=number_format((float)$row->{$field},6,'.','');
+        }
+        return $row;
     }
     public function recommendation(string $w,string $b,string $itemId): array
     {
-        $item=$this->item($w,$b,$itemId); $business=$this->findTable('businesses',['workspace_id'=>$w],['id'=>$b]);
+        $item=$this->assertItem($w,$b,$itemId); $business=$this->findTable('businesses',['workspace_id'=>$w],['id'=>$b]);
         $timezone=config('app.timezone'); $today=Carbon::now($timezone)->startOfDay();
         $s=$this->queryTable('f9_planning_settings',$this->scope($w,$b),[],[],1)->first();
         $lookback=(int)($s->demand_lookback_days??30); $staleDemand=(int)($s->stale_demand_days??7); $staleStock=(int)($s->stale_stock_days??7);
