@@ -31,10 +31,13 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
     public function activeBusiness(string $w,string $b): bool { return $this->findTable('businesses',['workspace_id'=>$w],['id'=>$b,'status'=>'ACTIVE']) !== null; }
     public function settings(string $w,string $b): object|array
     {
-        return $this->queryTable('f9_planning_settings',$this->scope($w,$b),[],[],1)->first() ?? [
+        $settings=$this->queryTable('f9_planning_settings',$this->scope($w,$b),[],[],1)->first();
+        if($settings===null) return [
             'review_period_days'=>7,'safety_stock_base'=>'0.000000','demand_lookback_days'=>30,
             'stale_demand_days'=>7,'stale_stock_days'=>7,'is_default'=>true
         ];
+        if(isset($settings->safety_stock_base)) $settings->safety_stock_base=number_format((float)$settings->safety_stock_base,6,'.','');
+        return $settings;
     }
     public function saveSettings(string $w,string $b,string $user,array $data): object|array
     {
@@ -110,10 +113,10 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
         $id=(string)Str::uuid();$this->createTableRow('f9_recommendation_snapshots',['id'=>$id,'workspace_id'=>$w,'business_id'=>$b,'planning_item_id'=>$item,'formula_version'=>$result['formula_version'],'readiness_status'=>$result['status'],'suggested_quantity'=>$result['suggested_quantity'],'snapshot_payload'=>json_encode($result,JSON_THROW_ON_ERROR),'generated_by_user_id'=>$u,'generated_at'=>now()]);
         return $this->findTable('f9_recommendation_snapshots',$this->scope($w,$b),['id'=>$id]);
     }
-    public function history(string $w,string $b,string $item): Collection { $this->item($w,$b,$item);return $this->queryTable('f9_recommendation_snapshots',$this->scope($w,$b),[['planning_item_id','=',$item]],[['generated_at','desc']],100); }
+    public function history(string $w,string $b,string $item): Collection { $this->assertItem($w,$b,$item);return $this->queryTable('f9_recommendation_snapshots',$this->scope($w,$b),[['planning_item_id','=',$item]],[['generated_at','desc']],100); }
     public function decision(string $w,string $b,string $u,string $item,string $snapshotId,array $data): object
     {
-        $this->item($w,$b,$item);$snapshot=$this->findTable('f9_recommendation_snapshots',$this->scope($w,$b),['id'=>$snapshotId,'planning_item_id'=>$item]);abort_unless($snapshot,404);
+        $this->assertItem($w,$b,$item);$snapshot=$this->findTable('f9_recommendation_snapshots',$this->scope($w,$b),['id'=>$snapshotId,'planning_item_id'=>$item]);abort_unless($snapshot,404);
         if(in_array($data['decision_type'],['APPROVE_FOR_MANUAL_ORDERING','MARK_ORDERED'],true)&&$snapshot->readiness_status!=='READY')abort(422,'Only a READY recommendation can be approved or marked ordered.');
         $id=(string)Str::uuid();$this->createTableRow('f9_owner_decisions',['id'=>$id,'workspace_id'=>$w,'business_id'=>$b,'planning_item_id'=>$item,'recommendation_snapshot_id'=>$snapshotId,'decision_type'=>$data['decision_type'],'decision_quantity'=>$data['decision_quantity']??null,'reason'=>$data['reason']??null,'actor_user_id'=>$u,'created_at'=>now()]);
         return $this->findTable('f9_owner_decisions',$this->scope($w,$b),['id'=>$id]);
