@@ -38,7 +38,7 @@ final class PlatformBusinessObject {
   $branches=$this->tables->get('branches'); $businesses=$this->tables->get('businesses'); $businessAccess=$this->tables->get('workspace_business_access'); $branchAccess=$this->tables->get('workspace_branch_access');
   $id=(string)Str::uuid(); $code=strtoupper(trim($data['branch_code'])); $name=trim($data['name']);
   $branches->transaction(function() use($branches,$businesses,$businessAccess,$branchAccess,$workspaceId,$userId,$data,$audit,$id,$code,$name):void {
-   if($businesses->find(['workspace_id'=>$workspaceId,'status'=>'ACTIVE'],['id'=>$data['business_id']])===null) abort(404,'Business not found.');
+   if($businesses->find(['workspace_id'=>$workspaceId,'status'=>'ACTIVE'],['id'=>$data['business_id']])===null) throw ValidationException::withMessages(['business_id'=>'The selected business is not available in this workspace.']);
    if($branches->query(['workspace_id'=>$workspaceId,'business_id'=>$data['business_id']],[['branch_code','=',$code]],[],1)->isNotEmpty()) throw ValidationException::withMessages(['branch_code'=>'This branch code is already in use for this business.']);
    $branches->create(['id'=>$id,'workspace_id'=>$workspaceId,'business_id'=>$data['business_id'],'branch_code'=>$code,'name'=>$name,'status'=>'ACTIVE','created_at'=>now()]);
    $businessAccess->upsert(['workspace_id'=>$workspaceId,'user_id'=>$userId,'business_id'=>$data['business_id']],['created_at'=>now()]);

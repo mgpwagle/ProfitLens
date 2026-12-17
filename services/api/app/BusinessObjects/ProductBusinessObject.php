@@ -7,7 +7,7 @@ final class ProductBusinessObject {
  public function __construct(private readonly TableBusinessObjectRegistry $tables) {}
  public function listForWorkspace(string $workspaceId,int $perPage=50): Collection { return $this->tables->get('products')->list(['workspace_id'=>$workspaceId],$perPage); }
  public function getForWorkspace(string $productId,string $workspaceId): ?object { return $this->tables->get('products')->find(['workspace_id'=>$workspaceId],['id'=>$productId]); }
- public function listForBusiness(string $workspaceId,string $businessId): Collection { return $this->tables->get('products')->list(['workspace_id'=>$workspaceId,'business_id'=>$businessId]); }
+ public function listForBusiness(string $workspaceId,string $businessId): Collection { $this->assertBusiness($workspaceId,$businessId); return $this->tables->get('products')->list(['workspace_id'=>$workspaceId,'business_id'=>$businessId]); }
  public function create(array $attributes): bool { return $this->tables->get('products')->create($attributes); }
  public function update(string $productId,string $workspaceId,array $attributes): int { return $this->tables->get('products')->update(['workspace_id'=>$workspaceId],['id'=>$productId],$attributes); }
  private function assertBusiness(string $workspaceId,string $businessId): void { abort_unless($this->tables->get('businesses')->find(['workspace_id'=>$workspaceId,'status'=>'ACTIVE'],['id'=>$businessId])!==null,404); }
@@ -58,7 +58,7 @@ final class ProductBusinessObject {
  public function revokeUnitConversion(string $workspaceId,string $businessId,string $productId,string $conversionId,string $userId,\App\Services\AuditLogger $audit): array {
   $table=$this->tables->get('product_unit_conversions'); $table->transaction(function()use($workspaceId,$businessId,$productId,$conversionId,$userId,$audit,$table):void{
    $this->assertBusiness($workspaceId,$businessId); $row=$table->find(['workspace_id'=>$workspaceId,'business_id'=>$businessId,'product_id'=>$productId,'status'=>'CONFIRMED'],['id'=>$conversionId]); abort_unless($row!==null,404);
-   $table->update(['workspace_id'=>$workspaceId,'status'=>'CONFIRMED'],['id'=>$conversionId],['status'=>'REVOKED','revoked_by_user_id'=>$userId,'revoked_at'=>now()]);
+   $table->update(['workspace_id'=>$workspaceId],['id'=>$conversionId,'status'=>'CONFIRMED'],['status'=>'REVOKED','revoked_by_user_id'=>$userId,'revoked_at'=>now()]);
    $audit->record('PRODUCT_UNIT_CONVERSION_REVOKED',$workspaceId,$userId,['conversion_id'=>$conversionId,'product_id'=>$productId,'business_id'=>$businessId]);
   }); return ['id'=>$conversionId,'status'=>'REVOKED'];
  }
