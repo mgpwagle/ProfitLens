@@ -31,13 +31,15 @@ class ExpenseLeakDetectorController extends Controller
             'category' => ['nullable', 'string', 'in:'.implode(',', self::CATEGORIES)],
             'vendor' => ['nullable', 'string', 'max:200'],
         ]);
-        $query = DB::table('f7_expenses')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('status', 'POSTED');
-        if (! empty($data['from'])) $query->whereDate('expense_date', '>=', $data['from']);
-        if (! empty($data['to'])) $query->whereDate('expense_date', '<=', $data['to']);
-        if (! empty($data['category'])) $query->where('category', $data['category']);
-        if (! empty($data['vendor'])) $query->where('vendor_normalized', mb_strtolower(trim($data['vendor'])));
-        $expenses = $query->orderByDesc('expense_date')->orderByDesc('created_at')->limit(500)->get();
+        $expenses = $bo->expenses($workspaceId, $businessId)
+            ->filter(function ($expense) use ($data): bool {
+                if (($expense->status ?? null) !== 'POSTED') return false;
+                if (!empty($data['from']) && $expense->expense_date < $data['from']) return false;
+                if (!empty($data['to']) && $expense->expense_date > $data['to']) return false;
+                if (!empty($data['category']) && $expense->category !== $data['category']) return false;
+                if (!empty($data['vendor']) && $expense->vendor_normalized !== mb_strtolower(trim($data['vendor']))) return false;
+                return true;
+            })->sortByDesc('expense_date')->sortByDesc('created_at')->take(500)->values();
         $expenses->each(fn ($expense) => $this->formatExpense($expense));
         $currencyGroups = $expenses->groupBy('currency');
         $totalsByCurrency = $currencyGroups->map(fn ($items) => $this->sumMoney($items->pluck('amount')->all()))->all();
@@ -67,7 +69,7 @@ class ExpenseLeakDetectorController extends Controller
             'status' => ['sometimes', 'in:DRAFT,POSTED'],
         ]);
         $id = (string) Str::uuid();
-        DB::table('f7_expenses')->insert([
+        $bo->createExpense([
             'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
             'vendor_name' => filled($data['vendor_name'] ?? null) ? trim($data['vendor_name']) : null,
             'vendor_normalized' => filled($data['vendor_name'] ?? null) ? $this->normalize($data['vendor_name']) : null,
@@ -78,7 +80,7 @@ class ExpenseLeakDetectorController extends Controller
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        return response()->json(['data' => $this->formatExpense(DB::table('f7_expenses')->where('id', $id)->first())], 201);
+        return response()->json(['data' => $this->formatExpense($bo->expense($workspaceId, $businessId, $id))], 201);
     }
 
     public function importCsv(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
