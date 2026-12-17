@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\BusinessObjects\Features\F10DecisionAssistantBusinessObject;
 use App\Services\FeatureEntitlementService;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class DecisionAssistantController extends Controller
 {
