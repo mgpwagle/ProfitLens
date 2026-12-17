@@ -67,12 +67,12 @@ class SupplierPriceController extends Controller
 
         $normalized = $prices->filter(static fn ($price): bool => $price->normalized_unit_price !== null);
         $latestBySupplierTaxBasis = $normalized
-            ->groupBy(static fn ($price): string => $price->supplier_id.'|'.($price->tax_inclusive ? 'IN' : 'EX'))
+            ->groupBy(static fn ($price): string => $price->supplier_id.'|'.($price->tax_inclusive ? 'IN' : 'EX').'|'.$price->currency)
             ->map(static fn ($group) => $group->sortByDesc('observed_at')->first())
             ->values();
 
         $lowestByTaxBasis = $latestBySupplierTaxBasis
-            ->groupBy(static fn ($price): string => $price->tax_inclusive ? 'TAX_INCLUSIVE' : 'TAX_EXCLUSIVE')
+            ->groupBy(static fn ($price): string => ($price->tax_inclusive ? 'TAX_INCLUSIVE' : 'TAX_EXCLUSIVE').'|'.$price->currency)
             ->map(static function ($group): array {
                 $lowest = $group->sortBy(static fn ($price): float => (float) $price->normalized_unit_price)->first();
 
@@ -117,7 +117,7 @@ class SupplierPriceController extends Controller
 
         $outlierFlags = [];
         $outlierGroupsEvaluated = 0;
-        foreach ($latestBySupplierTaxBasis->groupBy(static fn ($price): string => $price->tax_inclusive ? 'TAX_INCLUSIVE' : 'TAX_EXCLUSIVE') as $taxBasis => $group) {
+        foreach ($latestBySupplierTaxBasis->groupBy(static fn ($price): string => ($price->tax_inclusive ? 'TAX_INCLUSIVE' : 'TAX_EXCLUSIVE').'|'.$price->currency) as $taxBasis => $group) {
             if ($group->count() < 5) {
                 continue;
             }
@@ -188,7 +188,8 @@ class SupplierPriceController extends Controller
                 'outlier_method' => 'ROBUST_MAD_THEN_IQR_WITH_ZERO_MAD_FALLBACK',
                 'outlier_groups_evaluated' => $outlierGroupsEvaluated,
                 'outlier_status' => $outlierGroupsEvaluated > 0 ? 'EVALUATED' : 'INSUFFICIENT_DATA',
-                'currency_basis' => $prices->first()->currency ?? null,
+                'currency_basis' => $prices->pluck('currency')->unique()->count() === 1 ? ($prices->first()->currency ?? null) : null,
+                'currencies_present' => $prices->pluck('currency')->unique()->values(),
                 'fx_conversion_applied' => false,
                 'tax_inclusive_and_exclusive_compared_separately' => true,
             ],
