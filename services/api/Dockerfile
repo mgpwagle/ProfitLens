@@ -7,11 +7,11 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-progress
-
+# The optimized classmap includes generated BO/repository files, so source
+# files must exist before Composer scans the classmap.
 COPY . .
-RUN composer dump-autoload --optimize --no-dev --no-scripts \
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-progress \
+    && composer dump-autoload --optimize --no-dev --no-scripts \
     && php artisan package:discover --ansi \
     && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
