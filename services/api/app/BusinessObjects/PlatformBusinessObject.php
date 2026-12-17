@@ -13,6 +13,22 @@ final class PlatformBusinessObject {
   });
   return ['workspace_id'=>$id,'name'=>trim($data['name']),'base_currency'=>$data['base_currency'],'role'=>'OWNER'];
  }
+ public function createBusiness(string $workspaceId,string $userId,array $data,\\App\\Services\\AuditLogger $audit): array {
+  $businesses=$this->tables->get('businesses'); $workspaces=$this->tables->get('workspaces'); $id=(string)Str::uuid(); $code=strtoupper(trim($data['business_code'])); $name=trim($data['legal_name']);
+  $businesses->transaction(function() use($businesses,$workspaces,$workspaceId,$userId,$data,$audit,$id,$code,$name):void {
+   if($workspaces->find(['id'=>$workspaceId,'status'=>'ACTIVE'],['id'])===null) abort(403,'Workspace access denied.');
+   if($businesses->query(['workspace_id'=>$workspaceId],[['business_code','=',$code]],[],1)->isNotEmpty()) throw ValidationException::withMessages(['business_code'=>'This business code is already in use in this workspace.']);
+   $businesses->create(['id'=>$id,'workspace_id'=>$workspaceId,'business_code'=>$code,'legal_name'=>$name,'timezone_name'=>$data['timezone_name'],'status'=>'ACTIVE','created_at'=>now()]);
+   $audit->record('BUSINESS_CREATED',$workspaceId,$userId,['business_id'=>$id,'business_code'=>$code]);
+  });
+  return ['id'=>$id,'business_code'=>$code,'legal_name'=>$name,'timezone_name'=>$data['timezone_name'],'status'=>'ACTIVE'];
+ }
+ public function listBusinesses(string $workspaceId,bool $restricted,string $userId): \\Illuminate\\Support\\Collection {
+  $businesses=$this->tables->get('businesses')->query(['workspace_id'=>$workspaceId],[],[['legal_name','asc']],1000);
+  if(!$restricted) return $businesses->map(fn($r)=>(object)array_intersect_key((array)$r,array_flip(['id','business_code','legal_name','timezone_name','status'])));
+  $allowed=$this->tables->get('workspace_business_access')->query(['workspace_id'=>$workspaceId,'user_id'=>$userId],[],[],2000)->pluck('business_id')->all();
+  return $businesses->whereIn('id',$allowed)->map(fn($r)=>(object)array_intersect_key((array)$r,array_flip(['id','business_code','legal_name','timezone_name','status'])))->values();
+ }
  public function listUnits(string $workspaceId): \Illuminate\Support\Collection {
   return $this->tables->get('units')->query(['workspace_id'=>$workspaceId],[],[['unit_code','asc']],500)->map(fn($row)=>(object)array_intersect_key((array)$row,array_flip(['id','unit_code','display_name','dimension_key'])));
  }
