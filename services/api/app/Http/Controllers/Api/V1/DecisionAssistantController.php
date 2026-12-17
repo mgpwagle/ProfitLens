@@ -37,13 +37,8 @@ class DecisionAssistantController extends Controller
         ],
     ];
 
-    public function context(
-        Request $request,
-        string $businessId,
-        WorkspaceBusinessAccess $access,
-        FeatureEntitlementService $entitlements,
-        F10DecisionAssistantBusinessObject $bo,
-    ) {
+    public function context(Request $request, string $businessId, WorkspaceBusinessAccess $access, FeatureEntitlementService $entitlements, F10DecisionAssistantBusinessObject $bo)
+    {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $membership = $request->attributes->get('workspace_membership');
         abort_unless($access->allows(
