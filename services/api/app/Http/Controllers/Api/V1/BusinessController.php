@@ -1,10 +1,10 @@
 <?php
-namespace App\\Http\\Controllers\\Api\\V1;
-use App\\BusinessObjects\\PlatformBusinessObject;
-use App\\Http\\Controllers\\Controller;
-use App\\Services\\AuditLogger;
-use Illuminate\\Http\\Request;
-use Illuminate\\Validation\\Rule;
+namespace App\Http\Controllers\Api\V1;
+use App\BusinessObjects\PlatformBusinessObject;
+use App\Http\Controllers\Controller;
+use App\Services\AuditLogger;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 class BusinessController extends Controller {
  public function store(Request $request,PlatformBusinessObject $bo,AuditLogger $audit) {
   $workspaceId=(string)$request->attributes->get('workspace_id');
