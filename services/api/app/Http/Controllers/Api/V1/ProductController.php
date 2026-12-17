@@ -25,19 +25,8 @@ class ProductController extends Controller
         abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)
             ->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
 
-        $products = DB::table('products')
-            ->join('units', function ($join): void {
-                $join->on('units.id', '=', 'products.base_unit_id')
-                    ->on('units.workspace_id', '=', 'products.workspace_id');
-            })
-            ->where('products.workspace_id', $workspaceId)
-            ->where('products.business_id', $businessId)
-            ->orderBy('products.name')
-            ->limit(500)
-            ->get([
-                'products.id', 'products.sku', 'products.name', 'products.normalized_name',
-                'products.status', 'products.base_unit_id', 'products.category_id', 'units.unit_code as base_unit_code',
-            ]);
+        $products = app(\\App\\BusinessObjects\\ProductBusinessObject::class)
+            ->listForBusiness($workspaceId, $businessId);
 
         return response()->json(['data' => $products]);
     }
