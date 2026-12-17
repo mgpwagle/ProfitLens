@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api\\V1;
+namespace App\Http\Controllers\Api\V1;
 
-use App\\BusinessObjects\\WorkspaceFileBusinessObject;
-use App\\Http\\Controllers\\Controller;
-use App\\Services\\AuditLogger;
-use App\\Services\\FileSafetyScanner;
-use App\\Services\\FileStorageGuard;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Log;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\ValidationException;
+use App\BusinessObjects\WorkspaceFileBusinessObject;
+use App\Http\Controllers\Controller;
+use App\Services\AuditLogger;
+use App\Services\FileSafetyScanner;
+use App\Services\FileStorageGuard;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class WorkspaceFileController extends Controller
@@ -39,7 +39,7 @@ class WorkspaceFileController extends Controller
         try {
             $header = fgetcsv($stream, null, ',', '"', '');
             abort_if($header === false || $header === [null], 422, 'The CSV file is empty.');
-            if (isset($header[0]) && is_string($header[0])) $header[0] = preg_replace('/^\\xEF\\xBB\\xBF/', '', $header[0]) ?? $header[0];
+            if (isset($header[0]) && is_string($header[0])) $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]) ?? $header[0];
             $columns = array_map(static fn ($value): string => trim((string) $value), $header);
             abort_if(count($columns) > 100, 422, 'The CSV contains too many columns.');
             $normalized = array_map(static fn (string $value): string => mb_strtolower($value), $columns);
@@ -86,7 +86,7 @@ class WorkspaceFileController extends Controller
         $directory = ($infected ? 'quarantine/workspaces/' : 'workspaces/').$workspaceId.'/files';
         $path = $directory.'/'.$fileId.'.'.$extension;
         if (!Storage::disk($disk)->putFileAs($directory, $file, $fileId.'.'.$extension)) return response()->json(['error' => ['code' => 'FILE_STORAGE_UNAVAILABLE', 'message' => 'The file could not be stored. Please retry.']], 503);
-        $name = mb_substr(trim(basename(str_replace('\\', '/', (string) $file->getClientOriginalName()))) ?: 'uploaded-file', 0, 255);
+        $name = mb_substr(trim(basename(str_replace('\', '/', (string) $file->getClientOriginalName()))) ?: 'uploaded-file', 0, 255);
         $mime = (string) ($file->getMimeType() ?: 'application/octet-stream');
         $size = (int) $file->getSize();
         $hash = hash_file('sha256', $file->getRealPath());

@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\BusinessObjects;
+namespace App\BusinessObjects;
 
-use App\\Services\\AuditLogger;
-use Illuminate\\Support\\Collection;
-use Illuminate\\Support\\Str;
+use App\Services\AuditLogger;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 final class WorkspaceFileBusinessObject
 {

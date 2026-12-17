@@ -29,12 +29,12 @@ final class PlatformBusinessObject {
   $allowed=$this->tables->get('workspace_business_access')->query(['workspace_id'=>$workspaceId,'user_id'=>$userId],[],[],2000)->pluck('business_id')->all();
   return $businesses->whereIn('id',$allowed)->map(fn($r)=>(object)array_intersect_key((array)$r,array_flip(['id','business_code','legal_name','timezone_name','status'])))->values();
  }
- public function listBranches(string $workspaceId,string $userId,?string $businessId=null): \\Illuminate\\Support\\Collection {
+ public function listBranches(string $workspaceId,string $userId,?string $businessId=null): \Illuminate\Support\Collection {
   $access=$this->tables->get('workspace_branch_access')->query(['workspace_id'=>$workspaceId,'user_id'=>$userId],[],[],2000)->pluck('branch_id')->all();
   $filters=[['status','=','ACTIVE']]; if($businessId!==null) $filters[]=['business_id','=',$businessId];
   return $this->tables->get('branches')->query(['workspace_id'=>$workspaceId],$filters,[['name','asc']],2000)->whereIn('id',$access)->map(fn($r)=>(object)array_intersect_key((array)$r,array_flip(['id','business_id','branch_code','name','status'])))->values();
  }
- public function createBranch(string $workspaceId,string $userId,array $data,\\App\\Services\\AuditLogger $audit): array {
+ public function createBranch(string $workspaceId,string $userId,array $data,\App\Services\AuditLogger $audit): array {
   $branches=$this->tables->get('branches'); $businesses=$this->tables->get('businesses'); $businessAccess=$this->tables->get('workspace_business_access'); $branchAccess=$this->tables->get('workspace_branch_access');
   $id=(string)Str::uuid(); $code=strtoupper(trim($data['branch_code'])); $name=trim($data['name']);
   $branches->transaction(function() use($branches,$businesses,$businessAccess,$branchAccess,$workspaceId,$userId,$data,$audit,$id,$code,$name):void {
