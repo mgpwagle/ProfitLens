@@ -41,7 +41,8 @@ class DecisionAssistantController extends Controller
         Request $request,
         string $businessId,
         WorkspaceBusinessAccess $access,
-        FeatureEntitlementService $entitlements,\n        F10DecisionAssistantBusinessObject $bo,
+        FeatureEntitlementService $entitlements,
+        F10DecisionAssistantBusinessObject $bo,
     ) {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $membership = $request->attributes->get('workspace_membership');
