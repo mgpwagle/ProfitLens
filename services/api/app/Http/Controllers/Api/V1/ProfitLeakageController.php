@@ -285,7 +285,9 @@ class ProfitLeakageController extends Controller
             // Compare supplier purchase cost with recorded selling price when the
             // sale has no cost snapshot. This catches a negative unit spread without
             // inventing a cost for the sale or treating missing cost as zero.
-            $latestPurchase = $current->sortByDesc('occurred_on')->first();
+            $latestPurchase = $items->where('event_type', 'PURCHASE')
+                ->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end && $o->unit_cost !== null)
+                ->sortByDesc('occurred_on')->first();
             $latestUncostedSale = $items->where('event_type', 'SALE')
                 ->filter(fn ($o) => $o->occurred_on >= $start && $o->occurred_on <= $end
                     && $o->unit_price !== null && $o->unit_cost === null)
