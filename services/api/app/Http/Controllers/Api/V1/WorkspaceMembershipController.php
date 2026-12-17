@@ -23,7 +23,7 @@ class WorkspaceMembershipController extends Controller {
  }
  public function acceptInvitation(Request $request,AuditLogger $audit,WorkspaceMembershipBusinessObject $bo) {
   $data=$request->validate(['invitation_token'=>['required','string','size:64']]); $user=$request->user();
-  if($user->email_verified_at===null) throw ValidationException::withMessages(['invitation_token'=>'Verify your email address before accepting a workspace invitation.']);
+  if(empty($user->email_verified_at)) throw ValidationException::withMessages(['invitation_token'=>'Verify your email address before accepting a workspace invitation.']);
   $accepted=$bo->accept($data['invitation_token'],(string)$user->id,$user->emailAddress(),$audit);
   return response()->json(['data'=>['accepted'=>true]+$accepted]);
  }
