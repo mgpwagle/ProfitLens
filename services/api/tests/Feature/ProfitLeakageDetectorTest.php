@@ -169,6 +169,40 @@ class ProfitLeakageDetectorTest extends TestCase
         $this->assertGreaterThan(0, $dashboard->json('data.data_gaps.missing_unit_cost'));
     }
 
+    public function test_supplier_purchase_baselines_are_independent_and_use_supplier_history_thresholds(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f1-supplier-baseline@example.com');
+        $this->enableF1($workspace);
+        $base = "/api/v1/workspace/businesses/{$business}/profit-leakage";
+
+        foreach ([60, 50, 40] as $days) {
+            foreach (['Supplier A' => 10, 'Supplier B' => 100] as $supplier => $cost) {
+                $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+                    'event_type' => 'PURCHASE', 'occurred_on' => now()->subDays($days)->toDateString(),
+                    'product_name' => 'Coffee Beans', 'supplier_name' => $supplier,
+                    'quantity' => 10, 'unit_cost' => $cost, 'currency' => 'INR',
+                ])->assertCreated();
+            }
+        }
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+            'event_type' => 'PURCHASE', 'occurred_on' => now()->subDays(2)->toDateString(),
+            'product_name' => 'Coffee Beans', 'supplier_name' => 'Supplier B',
+            'quantity' => 10, 'unit_cost' => 150, 'currency' => 'INR',
+        ])->assertCreated();
+
+        $dashboard = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/dashboard?days=30')->assertOk();
+        $alerts = collect($dashboard->json('data.alerts'));
+
+        $this->assertFalse($alerts->contains(fn ($alert) => $alert['type'] === 'PURCHASE_COST_INCREASE'));
+        $supplierAlert = $alerts->first(fn ($alert) => $alert['type'] === 'SUPPLIER_PURCHASE_COST_INCREASE'
+            && $alert['evidence']['supplier'] === 'Supplier B');
+        $this->assertNotNull($supplierAlert);
+        $this->assertEquals(50.0, (float) $supplierAlert['evidence']['change_percent']);
+        $this->assertSame(1.0, (float) $supplierAlert['evidence']['threshold_percent']);
+    }
+
     public function test_supplier_cost_above_selling_price_is_detected_without_sale_cost_snapshot(): void
     {
         [$token, $workspace, $business] = $this->ownerAndBusiness('f1-supplier-spread@example.com');
