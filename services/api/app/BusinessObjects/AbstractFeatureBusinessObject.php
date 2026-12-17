@@ -17,4 +17,6 @@ abstract class AbstractFeatureBusinessObject {
  public function createTableRow(string $name,array $attributes): bool { return $this->table($name)->create($attributes); }
  public function updateTableRow(string $name,array $scope,array $identity,array $attributes): int { return $this->table($name)->update($scope,$identity,$attributes); }
  public function deleteTableRow(string $name,array $scope,array $identity): int { return $this->table($name)->delete($scope,$identity); }
+ public function queryTable(string $name,array $scope,array $filters=[],array $orders=[],int $limit=500): Collection { return $this->table($name)->query($scope,$filters,$orders,$limit); }
+ public function upsertTableRow(string $name,array $identity,array $values): int { if(!in_array($name,$this->ownedTables(),true)) throw new InvalidArgumentException('Feature BO cannot access undeclared table: '.$name); return $this->table($name)->upsert($identity,$values); }
 }
