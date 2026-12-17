@@ -5,8 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use App\Services\WorkspaceBusinessAccess;
+use App\BusinessObjects\Features\F1ProfitLeakageBusinessObject;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Validator;
@@ -16,7 +17,7 @@ class ProfitLeakageController extends Controller
 {
     private const TYPES = ['PURCHASE', 'SALE', 'RETURN', 'WASTAGE', 'STOCK_ADJUSTMENT', 'DISCOUNT'];
 
-    public function index(Request $request, string $businessId, WorkspaceBusinessAccess $access)
+    public function index(Request $request, string $businessId, WorkspaceBusinessAccess $access, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace] = $this->scope($request, $businessId, $access);
         $data = $request->validate([
@@ -25,25 +26,25 @@ class ProfitLeakageController extends Controller
             'event_type' => ['nullable', 'in:'.implode(',', self::TYPES)],
             'product' => ['nullable', 'string', 'max:200'],
         ]);
-        $query = DB::table('f1_observations')->where('workspace_id', $workspace)->where('business_id', $businessId);
-        if (! empty($data['from'])) $query->where('occurred_on', '>=', $data['from']);
-        if (! empty($data['to'])) $query->where('occurred_on', '<=', $data['to']);
-        if (! empty($data['event_type'])) $query->where('event_type', $data['event_type']);
-        if (! empty($data['product'])) $query->where('product_name', $data['product']);
-        return response()->json(['data' => ['observations' => $query->orderByDesc('occurred_on')->limit(500)->get()]]);
+        $filters = [];
+        if (! empty($data['from'])) $filters[] = ['occurred_on', '>=', $data['from']];
+        if (! empty($data['to'])) $filters[] = ['occurred_on', '<=', $data['to']];
+        if (! empty($data['event_type'])) $filters[] = ['event_type', '=', $data['event_type']];
+        if (! empty($data['product'])) $filters[] = ['product_name', '=', $data['product']];
+        return response()->json(['data' => ['observations' => $bo->observations($workspace, $businessId, $filters, [['occurred_on','desc']], 500)]]);
     }
 
-    public function store(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    public function store(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace, $user] = $this->scope($request, $businessId, $access);
         $data = $this->validateObservation($request->all());
         $id = (string) Str::uuid();
-        DB::table('f1_observations')->insert($this->observationRow($id, $workspace, $businessId, $user, $data, 'MANUAL'));
-        $audit->record('f1.observation.created', $workspace, $user, ['business_id' => $businessId, 'observation_id' => $id]);
-        return response()->json(['data' => DB::table('f1_observations')->where('id', $id)->first()], 201);
+        $record = $bo->createObservation($this->observationRow($id, $workspace, $businessId, $user, $data, 'MANUAL'), $audit, $workspace, $user, 'f1.observation.created');
+        
+        return response()->json(['data' => $record], 201);
     }
 
-    public function importCsv(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    public function importCsv(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace, $user] = $this->scope($request, $businessId, $access);
         $file = $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:5120']])['file'];
@@ -85,20 +86,12 @@ class ProfitLeakageController extends Controller
         }
         fclose($handle);
         abort_if($rows === [], 422, 'The CSV file contains no data rows.');
-        $ids = DB::transaction(function () use ($rows, $workspace, $businessId, $user): array {
-            $ids = [];
-            foreach ($rows as $row) {
-                $id = (string) Str::uuid();
-                DB::table('f1_observations')->insert($this->observationRow($id, $workspace, $businessId, $user, $row, 'CSV'));
-                $ids[] = $id;
-            }
-            return $ids;
-        });
-        $audit->record('f1.observations.csv_imported', $workspace, $user, ['business_id' => $businessId, 'count' => count($ids)]);
+        $ids = $bo->importObservations($rows, $workspace, $businessId, $user, 'CSV', $audit, 'f1.observations.csv_imported');
+        
         return response()->json(['data' => ['imported_count' => count($ids), 'observation_ids' => $ids]], 201);
     }
 
-    public function importXlsx(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    public function importXlsx(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace, $user] = $this->scope($request, $businessId, $access);
         $file = $request->validate(['file' => ['required', 'file', 'mimes:xlsx', 'max:5120']])['file'];
@@ -135,23 +128,15 @@ class ProfitLeakageController extends Controller
                 'notes' => 'Imported from XLSX worksheet row '.($index + 2).'; owner review required.',
             ]);
         }
-        $ids = DB::transaction(function () use ($rows, $workspace, $businessId, $user): array {
-            $ids = [];
-            foreach ($rows as $row) {
-                $id = (string) Str::uuid();
-                DB::table('f1_observations')->insert($this->observationRow($id, $workspace, $businessId, $user, $row, 'XLSX'));
-                $ids[] = $id;
-            }
-            return $ids;
-        });
-        $audit->record('f1.observations.xlsx_imported', $workspace, $user, ['business_id' => $businessId, 'count' => count($ids)]);
+        $ids = $bo->importObservations($rows, $workspace, $businessId, $user, 'CSV', $audit, 'f1.observations.csv_imported');
+        
         return response()->json(['data' => ['imported_count' => count($ids), 'observation_ids' => $ids, 'source_type' => 'XLSX']], 201);
     }
 
-    public function settings(Request $request, string $businessId, WorkspaceBusinessAccess $access)
+    public function settings(Request $request, string $businessId, WorkspaceBusinessAccess $access, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace] = $this->scope($request, $businessId, $access);
-        $settings = DB::table('f1_settings')->where('workspace_id', $workspace)->where('business_id', $businessId)->first();
+        $settings = $bo->getSettings($workspace, $businessId);
         return response()->json(['data' => [
             'minimum_samples' => $settings->minimum_samples ?? 3,
             'custom_thresholds' => $settings?->custom_thresholds ? json_decode($settings->custom_thresholds, true) : [],
@@ -160,7 +145,7 @@ class ProfitLeakageController extends Controller
         ]]);
     }
 
-    public function updateSettings(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    public function updateSettings(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace, $user] = $this->scope($request, $businessId, $access);
         $data = $request->validate([
@@ -170,32 +155,26 @@ class ProfitLeakageController extends Controller
             'custom_thresholds.margin_drop_percentage_points' => ['sometimes', 'numeric', 'gt:0', 'max:100'],
             'custom_thresholds.anomaly_amount' => ['sometimes', 'numeric', 'gt:0'],
         ]);
-        $existing = DB::table('f1_settings')->where('workspace_id', $workspace)->where('business_id', $businessId)->first();
+        $existing = $bo->getSettings($workspace, $businessId);
         $thresholds = array_key_exists('custom_thresholds', $data)
             ? $data['custom_thresholds']
             : ($existing?->custom_thresholds ? json_decode($existing->custom_thresholds, true) : []);
-        DB::table('f1_settings')->updateOrInsert(
-            ['workspace_id' => $workspace, 'business_id' => $businessId],
-            ['id' => $existing->id ?? (string) Str::uuid(), 'custom_thresholds' => json_encode($thresholds),
-                'minimum_samples' => $data['minimum_samples'] ?? $existing->minimum_samples ?? 3,
-                'updated_by_user_id' => $user, 'created_at' => $existing->created_at ?? now(), 'updated_at' => now()]
-        );
-        $audit->record('f1.settings.updated', $workspace, $user, ['business_id' => $businessId]);
-        return $this->settings($request, $businessId, $access);
+        $bo->saveSettings($workspace, $businessId, $user, $data, $audit);
+        
+        return $this->settings($request, $businessId, $access, $bo);
     }
 
-    public function dashboard(Request $request, string $businessId, WorkspaceBusinessAccess $access)
+    public function dashboard(Request $request, string $businessId, WorkspaceBusinessAccess $access, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace] = $this->scope($request, $businessId, $access);
         $days = (int) $request->query('days', 30);
         abort_unless(in_array($days, [30, 60, 90], true), 422, 'History days must be 30, 60 or 90.');
-        $all = DB::table('f1_observations')->where('workspace_id', $workspace)->where('business_id', $businessId)
-            ->where('occurred_on', '>=', now()->subDays(365)->toDateString())->orderBy('occurred_on')->get();
-        $settings = DB::table('f1_settings')->where('workspace_id', $workspace)->where('business_id', $businessId)->first();
+        $all = $bo->observations($workspace, $businessId, [['occurred_on', '>=', now()->subDays(365)->toDateString()]], [['occurred_on','asc']], 2000);
+        $settings = $bo->getSettings($workspace, $businessId);
         $custom = $settings?->custom_thresholds ? json_decode($settings->custom_thresholds, true) : [];
         $minimum = (int) ($settings->minimum_samples ?? 3);
         $alerts = $this->detect($all, $days, $minimum, $custom);
-        $actions = DB::table('f1_alert_actions')->where('workspace_id', $workspace)->where('business_id', $businessId)->get()->keyBy('alert_key');
+        $actions = $bo->actions($workspace, $businessId);
         foreach ($alerts as &$alert) {
             $action = $actions->get($alert['id']);
             $alert['workflow_status'] = $action->action ?? 'OPEN';
@@ -215,16 +194,14 @@ class ProfitLeakageController extends Controller
         ]]);
     }
 
-    public function history(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access)
+    public function history(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace] = $this->scope($request, $businessId, $access);
-        $events = DB::table('f1_alert_action_events')
-            ->where('workspace_id', $workspace)->where('business_id', $businessId)->where('alert_key', $alertKey)
-            ->orderByDesc('created_at')->limit(100)->get();
+        $events = $bo->historyEvents($workspace, $businessId, $alertKey);
         return response()->json(['data' => ['events' => $events]]);
     }
 
-    public function action(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    public function action(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace, $user] = $this->scope($request, $businessId, $access);
         $data = $request->validate([
@@ -236,14 +213,12 @@ class ProfitLeakageController extends Controller
         abort_if($data['action'] === 'DISMISSED' && ! filled($data['reason'] ?? null), 422, 'A reason is required when dismissing an alert.');
         if ($data['action'] === 'ASSIGNED') {
             abort_if(empty($data['assigned_to_user_id']), 422, 'Choose a workspace member to assign this alert.');
-            abort_unless(DB::table('workspace_memberships')->where('workspace_id', $workspace)
-                ->where('user_id', $data['assigned_to_user_id'])->where('status', 'ACTIVE')->exists(), 422, 'The assignee is not an active member of this workspace.');
+            abort_unless($bo->isActiveMember($workspace, $data['assigned_to_user_id']), 422, 'The assignee is not an active member of this workspace.');
         }
-        $settings = DB::table('f1_settings')->where('workspace_id', $workspace)->where('business_id', $businessId)->first();
+        $settings = $bo->getSettings($workspace, $businessId);
         $minimum = (int) ($settings->minimum_samples ?? 3);
         $custom = $settings?->custom_thresholds ? json_decode($settings->custom_thresholds, true) : [];
-        $observations = DB::table('f1_observations')->where('workspace_id', $workspace)->where('business_id', $businessId)
-            ->where('occurred_on', '>=', now()->subDays(365)->toDateString())->orderBy('occurred_on')->get();
+        $observations = $bo->observations($workspace, $businessId, [['occurred_on', '>=', now()->subDays(365)->toDateString()]], [['occurred_on','asc']], 2000);
         $valid = collect([30, 60, 90])->flatMap(fn ($days) => $this->detect($observations, $days, $minimum, $custom));
         abort_unless($valid->contains(fn ($alert) => $alert['id'] === $alertKey), 404, 'Profit leakage alert not found.');
         $now = now();
@@ -640,7 +615,7 @@ class ProfitLeakageController extends Controller
         $membership = $request->attributes->get('workspace_membership');
         $user = (string) $request->user()->id;
         abort_unless($access->allows($workspace, $user, (string) $membership->role_key, $businessId), 404);
-        abort_unless(DB::table('businesses')->where('workspace_id', $workspace)->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
+        $bo->assertBusiness($workspace, $businessId);
         return [$workspace, $user];
     }
 }
