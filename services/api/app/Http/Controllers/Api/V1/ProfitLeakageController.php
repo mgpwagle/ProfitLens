@@ -160,7 +160,7 @@ class ProfitLeakageController extends Controller
             : ($existing?->custom_thresholds ? json_decode($existing->custom_thresholds, true) : []);
         $bo->saveSettings($workspace, $businessId, $user, $data, $audit);
         
-        return $this->settings($request, $businessId, $access, $bo);
+        return $this->settings($request, $businessId, $bo);
     }
 
     public function dashboard(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
@@ -593,7 +593,7 @@ class ProfitLeakageController extends Controller
             'created_at' => now(), 'updated_at' => now()];
     }
 
-    private function scope(Request $request, string $businessId): array
+    private function scope(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo): array
     {
         $workspace = (string) $request->attributes->get('workspace_id');
         $membership = $request->attributes->get('workspace_membership');
