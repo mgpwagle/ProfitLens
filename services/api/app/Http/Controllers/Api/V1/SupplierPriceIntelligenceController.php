@@ -65,7 +65,7 @@ class SupplierPriceIntelligenceController extends Controller
         });
 
         $latest = $observations->filter(fn ($r) => $r['normalized_unit_price'] !== null)
-            ->groupBy(fn ($r) => $r['product_id'].'|'.$r['supplier_id'].'|'.$r['tax_basis'])
+            ->groupBy(fn ($r) => $r['product_id'].'|'.$r['supplier_id'].'|'.$r['tax_basis'].'|'.$r['currency'])
             ->map(fn ($g) => $g->last())->values();
 
         $trends = $observations->filter(fn ($r) => $r['normalized_unit_price'] !== null)
@@ -93,7 +93,7 @@ class SupplierPriceIntelligenceController extends Controller
         ])->values();
 
         $outlierAlerts = collect();
-        foreach ($latest->groupBy(fn ($r) => $r['product_id'].'|'.$r['tax_basis']) as $group) {
+        foreach ($latest->groupBy(fn ($r) => $r['product_id'].'|'.$r['tax_basis'].'|'.$r['currency']) as $group) {
             if ($group->count() < 5) continue;
             $values = $group->pluck('normalized_unit_price')->map(fn ($v) => (float) $v)->sort()->values()->all();
             $median = $this->median($values);
