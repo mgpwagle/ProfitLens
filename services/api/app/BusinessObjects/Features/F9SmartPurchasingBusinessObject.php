@@ -31,14 +31,14 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
     public function activeBusiness(string $w,string $b): bool { return $this->findTable('businesses',['workspace_id'=>$w],['id'=>$b,'status'=>'ACTIVE']) !== null; }
     public function settings(string $w,string $b): object|array
     {
-        return $this->findTable('f9_planning_settings',$this->scope($w,$b),[]) ?? [
+        return $this->queryTable('f9_planning_settings',$this->scope($w,$b),[],[],1)->first() ?? [
             'review_period_days'=>7,'safety_stock_base'=>'0.000000','demand_lookback_days'=>30,
             'stale_demand_days'=>7,'stale_stock_days'=>7,'is_default'=>true
         ];
     }
     public function saveSettings(string $w,string $b,string $user,array $data): object|array
     {
-        $scope=$this->scope($w,$b); $existing=$this->findTable('f9_planning_settings',$scope,[]);
+        $scope=$this->scope($w,$b); $existing=$this->queryTable('f9_planning_settings',$scope,[],[],1)->first();
         $values=$data+['updated_by_user_id'=>$user,'updated_at'=>now()];
         if($existing) $this->updateTableRow('f9_planning_settings',$scope,['id'=>$existing->id],$values);
         else $this->createTableRow('f9_planning_settings',$values+['id'=>(string)Str::uuid(),'workspace_id'=>$w,'business_id'=>$b,'created_at'=>now()]);
@@ -71,7 +71,7 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
     public function recommendation(string $w,string $b,string $itemId): array
     {
         $item=$this->item($w,$b,$itemId); $business=$this->findTable('businesses',['workspace_id'=>$w],['id'=>$b]);
-        $timezone=$business->timezone_name ?: config('app.timezone'); $today=Carbon::now($timezone)->startOfDay();
+        $timezone=config('app.timezone'); $today=Carbon::now($timezone)->startOfDay();
         $s=$this->findTable('f9_planning_settings',$this->scope($w,$b),[]);
         $lookback=(int)($s->demand_lookback_days??30); $staleDemand=(int)($s->stale_demand_days??7); $staleStock=(int)($s->stale_stock_days??7);
         $review=(int)($s->review_period_days??7); $safety=$this->micros((string)($s->safety_stock_base??'0')); $cutoff=$today->copy()->subDays($lookback-1);
