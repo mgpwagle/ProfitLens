@@ -72,7 +72,7 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
     {
         $item=$this->item($w,$b,$itemId); $business=$this->findTable('businesses',['workspace_id'=>$w],['id'=>$b]);
         $timezone=config('app.timezone'); $today=Carbon::now($timezone)->startOfDay();
-        $s=$this->findTable('f9_planning_settings',$this->scope($w,$b),[]);
+        $s=$this->queryTable('f9_planning_settings',$this->scope($w,$b),[],[],1)->first();
         $lookback=(int)($s->demand_lookback_days??30); $staleDemand=(int)($s->stale_demand_days??7); $staleStock=(int)($s->stale_stock_days??7);
         $review=(int)($s->review_period_days??7); $safety=$this->micros((string)($s->safety_stock_base??'0')); $cutoff=$today->copy()->subDays($lookback-1);
         $obs=$this->queryTable('f9_demand_observations',$this->scope($w,$b),[['planning_item_id','=',$itemId],['observation_status','=','ACTIVE']], [['period_start','asc']],2000)
