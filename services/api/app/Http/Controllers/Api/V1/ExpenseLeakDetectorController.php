@@ -57,7 +57,7 @@ class ExpenseLeakDetectorController extends Controller
 
     public function store(Request $request, string $businessId, WorkspaceBusinessAccess $access)
     {
-        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access, $bo);
         $data = $request->validate([
             'vendor_name' => ['nullable', 'string', 'max:200'],
             'category' => ['required', 'string', 'in:'.implode(',', self::CATEGORIES)],
@@ -85,7 +85,7 @@ class ExpenseLeakDetectorController extends Controller
 
     public function importCsv(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
     {
-        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access, $bo);
         $file = $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:5120']])['file'];
         $handle = fopen($file->getRealPath(), 'rb');
         abort_if($handle === false, 422, 'The CSV file could not be read.');
@@ -158,7 +158,7 @@ class ExpenseLeakDetectorController extends Controller
 
     public function dashboard(Request $request, string $businessId, WorkspaceBusinessAccess $access)
     {
-        [$workspaceId] = $this->scope($request, $businessId, $access);
+        [$workspaceId] = $this->scope($request, $businessId, $access, $bo);
         $end = now()->subDay()->toDateString();
         $start = now()->subDays(30)->toDateString();
         $previousStart = now()->subDays(60)->toDateString();
@@ -199,10 +199,10 @@ class ExpenseLeakDetectorController extends Controller
         ]]);
     }
 
-    public function alertAction(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    public function alertAction(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
     {
-        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
-        $alert = $this->findAlert($workspaceId, $businessId, $alertKey);
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access, $bo);
+        $alert = $this->findAlert($workspaceId, $businessId, $alertKey, $bo);
         abort_if($alert === null, 404, 'Expense alert not found.');
         $data = $request->validate([
             'action' => ['required', 'in:ACKNOWLEDGED,DISMISSED,CONFIRMED_DUPLICATE'],
@@ -211,14 +211,10 @@ class ExpenseLeakDetectorController extends Controller
         abort_if($data['action'] === 'DISMISSED' && ! filled($data['owner_note'] ?? null), 422,
             'A reason is required when dismissing an expense alert.');
         $now = now();
-        DB::table('f7_expense_alert_actions')->updateOrInsert(
-            ['workspace_id' => $workspaceId, 'business_id' => $businessId, 'alert_key' => $alertKey],
-            [
-                'id' => (string) Str::uuid(), 'action' => $data['action'],
-                'owner_note' => $data['owner_note'] ?? null, 'acted_by_user_id' => $userId,
-                'updated_at' => $now, 'created_at' => $now,
-            ]
-        );
+        $bo->saveAction($workspaceId, $businessId, $alertKey, [
+            'action' => $data['action'], 'owner_note' => $data['owner_note'] ?? null,
+            'acted_by_user_id' => $userId, 'updated_at' => $now,
+        ]);
         $audit->record('f7.expense_alert.'.$data['action'], $workspaceId, $userId, [
             'business_id' => $businessId, 'alert_key' => $alertKey, 'alert_type' => $alert['type'],
         ]);
@@ -226,9 +222,9 @@ class ExpenseLeakDetectorController extends Controller
         return response()->json(['data' => ['alert_id' => $alertKey, 'workflow_status' => $data['action'], 'owner_note' => $data['owner_note'] ?? null]]);
     }
 
-    public function post(Request $request, string $businessId, string $expenseId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    public function post(Request $request, string $businessId, string $expenseId, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
     {
-        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access, $bo);
         $expense = DB::table('f7_expenses')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('id', $expenseId)->first();
         abort_if($expense === null, 404);
@@ -243,9 +239,9 @@ class ExpenseLeakDetectorController extends Controller
         return response()->json(['data' => $this->formatExpense(DB::table('f7_expenses')->where('id', $expenseId)->first())]);
     }
 
-    public function reverse(Request $request, string $businessId, string $expenseId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    public function reverse(Request $request, string $businessId, string $expenseId, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
     {
-        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access, $bo);
         $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:500']]);
         $expense = DB::table('f7_expenses')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('id', $expenseId)->first();
@@ -265,9 +261,9 @@ class ExpenseLeakDetectorController extends Controller
         return response()->json(['data' => $this->formatExpense(DB::table('f7_expenses')->where('id', $expenseId)->first())]);
     }
 
-    public function correct(Request $request, string $businessId, string $expenseId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    public function correct(Request $request, string $businessId, string $expenseId, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
     {
-        [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
+        [$workspaceId, $userId] = $this->scope($request, $businessId, $access, $bo);
         $expense = DB::table('f7_expenses')->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('id', $expenseId)->where('status', 'POSTED')->first();
         abort_if($expense === null, 404);
@@ -422,7 +418,7 @@ class ExpenseLeakDetectorController extends Controller
         return array_values($alerts);
     }
 
-    private function findAlert(string $workspaceId, string $businessId, string $alertKey): ?array
+    private function findAlert(string $workspaceId, string $businessId, string $alertKey, F7ExpenseLeakBusinessObject $bo): ?array
     {
         $expenses = DB::table('f7_expenses')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
             ->where('status', 'POSTED')->where('expense_date', '>=', now()->subDays(395)->toDateString())
