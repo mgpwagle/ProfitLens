@@ -64,8 +64,11 @@ class WorkspaceFileController extends Controller
         $membership = $request->attributes->get('workspace_membership');
         $data = $request->validate(['file' => ['required', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,webp,csv,xls,xlsx'], 'business_id' => ['nullable', 'uuid']]);
         $businessId = $data['business_id'] ?? null;
-        if ($businessId !== null && (!$files->businessExists($workspaceId, $businessId) || !$files->assertBusinessAccess($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $businessId))) {
+        if ($businessId !== null && !$files->businessExists($workspaceId, $businessId)) {
             throw ValidationException::withMessages(['business_id' => 'The selected business is unavailable.']);
+        }
+        if ($businessId !== null && !$files->assertBusinessAccess($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $businessId)) {
+            abort(403, 'You do not have access to the selected business.');
         }
         $file = $data['file'];
         try { $scanResult = $scanner->scan($file->getRealPath()); }
