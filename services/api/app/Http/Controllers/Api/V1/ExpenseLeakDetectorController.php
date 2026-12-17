@@ -21,9 +21,9 @@ class ExpenseLeakDetectorController extends Controller
         'PACKAGING_CONSUMABLES', 'INSURANCE_LICENCES', 'TAXES_STATUTORY_FEES', 'OTHER',
     ];
 
-    public function index(Request $request, string $businessId, WorkspaceBusinessAccess $access)
+    public function index(Request $request, string $businessId, WorkspaceBusinessAccess $access, F7ExpenseLeakBusinessObject $bo)
     {
-        [$workspaceId] = $this->scope($request, $businessId, $access);
+        [$workspaceId] = $this->scope($request, $businessId, $access, $bo);
         $data = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
@@ -80,7 +80,7 @@ class ExpenseLeakDetectorController extends Controller
         return response()->json(['data' => $this->formatExpense(DB::table('f7_expenses')->where('id', $id)->first())], 201);
     }
 
-    public function importCsv(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit)
+    public function importCsv(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
     {
         [$workspaceId, $userId] = $this->scope($request, $businessId, $access);
         $file = $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:5120']])['file'];
@@ -469,13 +469,13 @@ class ExpenseLeakDetectorController extends Controller
         return count($values) % 2 ? (float) $values[$middle] : ((float) $values[$middle - 1] + (float) $values[$middle]) / 2;
     }
 
-    private function scope(Request $request, string $businessId, WorkspaceBusinessAccess $access): array
+    private function scope(Request $request, string $businessId, WorkspaceBusinessAccess $access, F7ExpenseLeakBusinessObject $bo): array
     {
         $workspaceId = (string) $request->attributes->get('workspace_id');
         $membership = $request->attributes->get('workspace_membership');
         $userId = (string) $request->user()->id;
         abort_unless($access->allows($workspaceId, $userId, (string) $membership->role_key, $businessId), 404);
-        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
+        abort_unless($bo->activeBusiness($workspaceId, $businessId), 404);
         return [$workspaceId, $userId];
     }
 }
