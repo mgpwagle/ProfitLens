@@ -2,7 +2,6 @@
 namespace App\BusinessObjects\Features;
 use App\BusinessObjects\AbstractFeatureBusinessObject;
 /** One dedicated feature BO per product feature. */
-final class F2SupplierPriceIntelligenceBusinessObject extends AbstractFeatureBusinessObject { protected function ownedTables(): array { return ["supplier_product_prices","supplier_price_reviews","products","suppliers","units","product_unit_conversions"]; } }
 final class F3CustomerRetentionBusinessObject extends AbstractFeatureBusinessObject { protected function ownedTables(): array { return ["customers","f3_customer_segments","f3_customer_segment_memberships","f3_customer_activity_events","f3_retention_cohorts"]; } }
 final class F4CashFlowBusinessObject extends AbstractFeatureBusinessObject { protected function ownedTables(): array { return ["f4_financial_accounts","f4_cash_transactions","f4_bank_statement_imports","f4_bank_statement_lines","f4_reconciliation_matches","business_payments","business_payment_allocations"]; } }
 final class F5EmployeeProductivityBusinessObject extends AbstractFeatureBusinessObject { protected function ownedTables(): array { return ["f5_staff_profiles","f5_staff_shifts","f5_staff_performance_events","f5_staff_targets"]; } }
