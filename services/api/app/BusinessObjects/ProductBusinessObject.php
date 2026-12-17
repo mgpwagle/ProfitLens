@@ -33,7 +33,7 @@ final class ProductBusinessObject {
   $audit->record('PRODUCT_CATEGORY_CREATED',$workspaceId,$userId,['business_id'=>$businessId,'category_id'=>$id]); return ['id'=>$id,'name'=>$name];
  }
  public function assignCategory(string $workspaceId,string $businessId,string $productId,?string $categoryId,string $userId,\App\Services\AuditLogger $audit): array {
-  $this->assertBusiness($workspaceId,$businessId); $products=$this->tables->get('products'); abort_unless($products->find(['workspace_id'=>$workspaceId,'business_id'=>$businessId],['id'=>$productId])!==null,404);
+  $this->assertBusiness($workspaceId,$businessId); if($categoryId!==null) abort_unless($this->tables->get('product_categories')->find(['workspace_id'=>$workspaceId,'business_id'=>$businessId],['id'=>$categoryId])!==null,422,'The category is not available in this business.'); $products=$this->tables->get('products'); abort_unless($products->find(['workspace_id'=>$workspaceId,'business_id'=>$businessId],['id'=>$productId])!==null,404);
   $products->update(['workspace_id'=>$workspaceId,'business_id'=>$businessId],['id'=>$productId],['category_id'=>$categoryId,'updated_at'=>now()]);
   $audit->record('PRODUCT_CATEGORY_ASSIGNED',$workspaceId,$userId,['business_id'=>$businessId,'product_id'=>$productId,'category_id'=>$categoryId]); return ['product_id'=>$productId,'category_id'=>$categoryId];
  }
@@ -46,7 +46,6 @@ final class ProductBusinessObject {
   $this->assertBusiness($workspaceId,$businessId); $units=$this->tables->get('units'); $conversions=$this->tables->get('product_unit_conversions'); $id=(string)Str::uuid();
   $conversions->transaction(function()use($workspaceId,$businessId,$productId,$userId,$data,$audit,$units,$conversions,$id):void{
    abort_unless($this->tables->get('products')->find(['workspace_id'=>$workspaceId,'business_id'=>$businessId],['id'=>$productId])!==null,404);
-   $found=$units->query(['workspace_id'=>$workspaceId],[['id','in',[$data['from_unit_id'],$data['to_unit_id']]]],[],2);
    $found=$units->list(['workspace_id'=>$workspaceId],2000)->whereIn('id',[$data['from_unit_id'],$data['to_unit_id']])->keyBy('id');
    abort_unless($found->count()===2,422,'Both units must belong to this workspace.');
    abort_unless($found[$data['from_unit_id']]->dimension_key===$found[$data['to_unit_id']]->dimension_key,422,'Units must have the same measurement dimension.');
