@@ -221,22 +221,7 @@ class ProfitLeakageController extends Controller
         $observations = $bo->observations($workspace, $businessId, [['occurred_on', '>=', now()->subDays(365)->toDateString()]], [['occurred_on','asc']], 2000);
         $valid = collect([30, 60, 90])->flatMap(fn ($days) => $this->detect($observations, $days, $minimum, $custom));
         abort_unless($valid->contains(fn ($alert) => $alert['id'] === $alertKey), 404, 'Profit leakage alert not found.');
-        $now = now();
-        DB::table('f1_alert_actions')->updateOrInsert(
-            ['workspace_id' => $workspace, 'business_id' => $businessId, 'alert_key' => $alertKey],
-            ['id' => (string) Str::uuid(), 'action' => $data['action'],
-                'assigned_to_user_id' => $data['assigned_to_user_id'] ?? null,
-                'reason' => $data['reason'] ?? null, 'note' => $data['note'] ?? null,
-                'acted_by_user_id' => $user, 'created_at' => $now, 'updated_at' => $now]
-        );
-        DB::table('f1_alert_action_events')->insert([
-            'id' => (string) Str::uuid(), 'workspace_id' => $workspace, 'business_id' => $businessId,
-            'alert_key' => $alertKey, 'action' => $data['action'],
-            'assigned_to_user_id' => $data['assigned_to_user_id'] ?? null,
-            'reason' => $data['reason'] ?? null, 'note' => $data['note'] ?? null,
-            'acted_by_user_id' => $user, 'created_at' => $now,
-        ]);
-        $audit->record('f1.alert.'.$data['action'], $workspace, $user, ['business_id' => $businessId, 'alert_key' => $alertKey]);
+        $bo->saveAlertAction($workspace, $businessId, $alertKey, $user, $data, $audit);
         return response()->json(['data' => ['alert_key' => $alertKey, 'workflow_status' => $data['action']]]);
     }
 
