@@ -133,24 +133,23 @@ class ExpenseLeakDetectorController extends Controller
         fclose($handle);
         abort_if($rows === [], 422, 'The CSV file contains no expense rows.');
 
-        $ids = DB::transaction(function () use ($rows, $workspaceId, $businessId, $userId): array {
-            $ids = [];
-            foreach ($rows as $row) {
-                $id = (string) Str::uuid();
-                DB::table('f7_expenses')->insert([
-                    'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
-                    'vendor_name' => filled($row['vendor_name'] ?? null) ? trim($row['vendor_name']) : null,
-                    'vendor_normalized' => filled($row['vendor_name'] ?? null) ? $this->normalize($row['vendor_name']) : null,
-                    'category' => $row['category'], 'description' => $row['description'] ?? null,
-                    'expense_date' => $row['expense_date'], 'amount' => $row['amount'],
-                    'currency' => strtoupper($row['currency']), 'reference' => $row['reference'] ?? null,
-                    'status' => 'POSTED', 'source_type' => 'CSV', 'created_by_user_id' => $userId,
-                    'created_at' => now(), 'updated_at' => now(),
-                ]);
-                $ids[] = $id;
-            }
-            return $ids;
-        });
+        $rowsToCreate = [];
+        $ids = [];
+        foreach ($rows as $row) {
+            $id = (string) Str::uuid();
+            $ids[] = $id;
+            $rowsToCreate[] = [
+                'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                'vendor_name' => filled($row['vendor_name'] ?? null) ? trim($row['vendor_name']) : null,
+                'vendor_normalized' => filled($row['vendor_name'] ?? null) ? $this->normalize($row['vendor_name']) : null,
+                'category' => $row['category'], 'description' => $row['description'] ?? null,
+                'expense_date' => $row['expense_date'], 'amount' => $row['amount'],
+                'currency' => strtoupper($row['currency']), 'reference' => $row['reference'] ?? null,
+                'status' => 'POSTED', 'source_type' => 'CSV', 'created_by_user_id' => $userId,
+                'created_at' => now(), 'updated_at' => now(),
+            ];
+        }
+        $bo->createExpenses($rowsToCreate);
         $audit->record('f7.expenses.csv_imported', $workspaceId, $userId, [
             'business_id' => $businessId, 'count' => count($ids), 'expense_ids' => $ids,
         ]);
@@ -164,13 +163,13 @@ class ExpenseLeakDetectorController extends Controller
         $start = now()->subDays(30)->toDateString();
         $previousStart = now()->subDays(60)->toDateString();
         $previousEnd = now()->subDays(31)->toDateString();
-        $expenses = DB::table('f7_expenses')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('status', 'POSTED')
-            ->where('expense_date', '>=', now()->subDays(395)->toDateString())->where('expense_date', '<=', $end)
-            ->orderBy('expense_date')->get();
+        $expenses = $bo->expenses($workspaceId, $businessId)
+            ->filter(fn ($expense) => $expense->status === 'POSTED'
+                && $expense->expense_date >= now()->subDays(395)->toDateString()
+                && $expense->expense_date <= $end)
+            ->sortBy('expense_date')->values();
         $alerts = $this->buildAlerts($workspaceId, $businessId, $expenses, $start, $end, $previousStart, $previousEnd);
-        $actions = DB::table('f7_expense_alert_actions')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->get()->keyBy('alert_key');
+        $actions = $bo->actions($workspaceId, $businessId)->keyBy('alert_key');
         foreach ($alerts as &$alert) {
             $action = $actions->get($alert['id']);
             $alert['workflow_status'] = $action->action ?? 'OPEN';
