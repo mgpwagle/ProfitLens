@@ -54,7 +54,7 @@ class ExpenseLeakDetectorController extends Controller
         ]]);
     }
 
-    public function store(Request $request, string $businessId, WorkspaceBusinessAccess $access)
+    public function store(Request $request, string $businessId, WorkspaceBusinessAccess $access, F7ExpenseLeakBusinessObject $bo)
     {
         [$workspaceId, $userId] = $this->scope($request, $businessId, $access, $bo);
         $data = $request->validate([
@@ -155,7 +155,7 @@ class ExpenseLeakDetectorController extends Controller
         return response()->json(['data' => ['imported_count' => count($ids), 'expense_ids' => $ids]], 201);
     }
 
-    public function dashboard(Request $request, string $businessId, WorkspaceBusinessAccess $access)
+    public function dashboard(Request $request, string $businessId, WorkspaceBusinessAccess $access, F7ExpenseLeakBusinessObject $bo)
     {
         [$workspaceId] = $this->scope($request, $businessId, $access, $bo);
         $end = now()->subDay()->toDateString();
@@ -270,7 +270,7 @@ class ExpenseLeakDetectorController extends Controller
         $updates = $data;
         if (array_key_exists('vendor_name', $data)) {
             $updates['vendor_name'] = filled($data['vendor_name']) ? trim($data['vendor_name']) : null;
-            $updates['vendor_normalized'] = filled($data['vendor_name']) ? $this->normalize($data['vendor_name']) : null;
+            $updates['vendor_normalized'] = filled($data['vendor_name']) ? $bo->normalize($data['vendor_name']) : null;
         }
         if (isset($updates['currency'])) $updates['currency'] = strtoupper($updates['currency']);
         $updates['updated_at'] = now();
