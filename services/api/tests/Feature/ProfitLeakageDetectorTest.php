@@ -119,6 +119,14 @@ class ProfitLeakageDetectorTest extends TestCase
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->postJson($base.'/alerts/'.$alert['id'].'/actions', ['action' => 'RESOLVED'])
             ->assertOk()->assertJsonPath('data.workflow_status', 'RESOLVED');
+        // New evidence must not create a new alert identity or erase the saved workflow.
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)->postJson($base.'/observations', [
+            'event_type' => 'DISCOUNT', 'occurred_on' => now()->subDays(3)->toDateString(),
+            'product_name' => 'Coffee Beans', 'amount' => '25.00', 'currency' => 'INR',
+        ])->assertCreated();
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->getJson($base.'/dashboard?days=30')->assertOk()
+            ->assertJsonPath('data.alerts.0.workflow_status', 'RESOLVED');
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
             ->getJson($base.'/alerts/'.$alert['id'].'/history')
             ->assertOk()->assertJsonCount(3, 'data.events');
