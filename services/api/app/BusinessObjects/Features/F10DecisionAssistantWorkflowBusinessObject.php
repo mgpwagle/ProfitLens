@@ -155,6 +155,11 @@ class F10DecisionAssistantWorkflowBusinessObject extends Controller
         abort_if(now()->parse($from)->diffInDays(now()->parse($to)) > 365, 422, 'The reporting period cannot exceed 366 days.');
 
         $quotaState = $bo->reserveQuota($workspaceId, $businessId, $userId);
+        abort_unless(
+            $quotaState['allowed'] ?? false,
+            (int) ($quotaState['http_status'] ?? 403),
+            (string) ($quotaState['message'] ?? 'F10 quota is unavailable.'),
+        );
 
         $conversationId = $data['conversation_id'] ?? (string) \Illuminate\Support\Str::uuid();
         $question = trim($data['question']);

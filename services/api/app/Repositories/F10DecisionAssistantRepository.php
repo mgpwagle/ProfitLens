@@ -15,12 +15,30 @@ final class F10DecisionAssistantRepository
     }
     public function tableExists(string $table): bool
     {
-        abort_unless(in_array($table,['sales_fulfilments','f7_expenses','f8_complaint_cases'],true),500,'Unsupported F10 evidence source.');
+        if (! in_array($table, ['sales_fulfilments', 'f7_expenses', 'f8_complaint_cases'], true)) {
+            return false;
+        }
+
         return Schema::hasTable($table);
     }
     public function sourceCount(string $table,string $workspaceId,string $businessId,string $dateColumn,string $from,string $to,?string $statusColumn,?string $statusValue): int
     {
-        abort_unless(in_array($table,['sales_fulfilments','f7_expenses','f8_complaint_cases'],true),500,'Unsupported F10 evidence source.');
+        $supportedSources = [
+            'sales_fulfilments' => ['fulfilled_date', 'status'],
+            'f7_expenses' => ['expense_date', 'status'],
+            'f8_complaint_cases' => ['occurred_at', null],
+        ];
+        if (! isset($supportedSources[$table])
+            || $supportedSources[$table][0] !== $dateColumn
+            || $supportedSources[$table][1] !== $statusColumn
+        ) {
+            return 0;
+        }
+
+        if (! Schema::hasTable($table)) {
+            return 0;
+        }
+
         $query=DB::table($table)->where('workspace_id',$workspaceId)->where('business_id',$businessId)
             ->whereDate($dateColumn,'>=',$from)->whereDate($dateColumn,'<=',$to);
         if($statusColumn!==null)$query->where($statusColumn,$statusValue);
@@ -34,16 +52,27 @@ final class F10DecisionAssistantRepository
                 ->where(fn($q)=>$q->whereNull('valid_from')->orWhere('valid_from','<=',now()))
                 ->where(fn($q)=>$q->whereNull('valid_until')->orWhere('valid_until','>',now()))
                 ->lockForUpdate()->first();
-            abort_unless($entitlement,403,'The AI Business Decision Assistant feature is not enabled.');
-            $tier=strtoupper((string)($entitlement->plan_tier??''));
-            abort_unless(in_array($tier,['GROWTH','PRO'],true),403,'An active Growth or Pro F10 plan assignment is required.');
-            abort_unless($entitlement->monthly_quota!==null&&(int)$entitlement->monthly_quota>0,403,'The Growth/Pro monthly F10 quota has not been configured for this workspace.');
-            $quota=(int)$entitlement->monthly_quota;
+            if (! $entitlement) {
+                return ['allowed' => false, 'http_status' => 403, 'message' => 'The AI Business Decision Assistant feature is not enabled.'];
+            }
+
+            $tier = strtoupper((string) ($entitlement->plan_tier ?? ''));
+            if (! in_array($tier, ['GROWTH', 'PRO'], true)) {
+                return ['allowed' => false, 'http_status' => 403, 'message' => 'An active Growth or Pro F10 plan assignment is required.'];
+            }
+
+            if ($entitlement->monthly_quota === null || (int) $entitlement->monthly_quota <= 0) {
+                return ['allowed' => false, 'http_status' => 403, 'message' => 'The Growth/Pro monthly F10 quota has not been configured for this workspace.'];
+            }
+
+            $quota = (int) $entitlement->monthly_quota;
             $used=(int)DB::table('f10_usage_events')->where('workspace_id',$workspaceId)
                 ->where('feature_key','ai_business_decision_assistant')->where('created_at','>=',now()->startOfMonth())->sum('units');
-            abort_if($used >= $quota,429,'The monthly F10 question quota has been reached.');
+            if ($used >= $quota) {
+                return ['allowed' => false, 'http_status' => 429, 'message' => 'The monthly F10 question quota has been reached.'];
+            }
             DB::table('f10_usage_events')->insert(['id'=>(string)Str::uuid(),'workspace_id'=>$workspaceId,'business_id'=>$businessId,'user_id'=>$userId,'feature_key'=>'ai_business_decision_assistant','event_type'=>'QUESTION','units'=>1,'created_at'=>now()]);
-            return ['tier'=>$tier,'quota'=>$quota,'used'=>$used+1];
+            return ['allowed' => true, 'tier' => $tier, 'quota' => $quota, 'used' => $used + 1];
         });
     }
     public function conversation(string $workspaceId,string $businessId,string $id): ?object
