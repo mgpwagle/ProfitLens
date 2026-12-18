@@ -3,8 +3,6 @@
 namespace App\BusinessObjects\Features;
 
 use App\Http\Controllers\Controller;
-
-use App\Http\Controllers\Controller;
 use App\BusinessObjects\Features\F10DecisionAssistantBusinessObject;
 use App\Services\FeatureEntitlementService;
 use App\Services\WorkspaceBusinessAccess;
