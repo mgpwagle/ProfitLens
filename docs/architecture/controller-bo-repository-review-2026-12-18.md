@@ -114,7 +114,7 @@ Do not rename a class and call the migration complete. Confirm the controller in
 | F7ExpenseLeakBusinessObject | No DB/Request/response indicators in scan; table BO abstraction used | Verify all access through table BO/repository; ensure no HTTP exception/authorization policy leakage |
 | F8ComplaintAnalysisBusinessObject | Eloquent and HTTP aborts | Add F8 repository for case/event persistence; domain errors only |
 | F9SmartPurchasingBusinessObject | HTTP aborts; persistence currently via generic table BOs | Add dedicated F9 repository for query-heavy use cases; domain errors only |
-| F10DecisionAssistantBusinessObject | Appears free of direct DB/HTTP dependencies; uses F10DecisionAssistantRepository | Review repository: it currently contains HTTP abort helpers and must contain only persistence/query/transaction behavior |
+| F10DecisionAssistantBusinessObject | Appears free of direct DB/HTTP dependencies; uses F10DecisionAssistantRepository | Repository HTTP abort helpers have been removed; quota denial is returned as persistence/use-case data and mapped to HTTP by the workflow handler. Architecture test added; CI validation remains unconfirmed |
 
 ## 7. Repository layer review
 
@@ -127,8 +127,6 @@ Do not rename a class and call the migration complete. Confirm the controller in
 | WorkspaceAccessRepository | Workspace, membership, business/branch access and entitlement queries | Appropriate persistence role; ensure authorization policy stays in WorkspaceBusinessAccess/domain policy layer. |
 | WorkspaceMembershipRepository | Invitation token lock and member grant deletion | Good domain-specific persistence methods; extend for all membership reads/writes currently handled by generic table BOs or other repositories. |
 | ProductProfitabilityRepository | Query-specific F6 data retrieval | Good direction; ensure it contains only SQL/data access and no HTTP aborts or business policy. |
-| F10DecisionAssistantRepository | F10 queries and persistence | **Must fix:** source scan found HTTP abort helpers in repository. Repositories must not throw HTTP responses or decide business rules. Replace with persistence results/nullable facts; BO/handler interprets them. |
-| AuditLogger | Writes audit events using DB facade | Cross-cutting persistence currently bypasses explicit repository layer. Introduce AuditRepository or make AuditLogger depend on one; keep event redaction in audit service. |
 
 ## 8. Architecture test gaps
 
