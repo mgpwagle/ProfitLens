@@ -2,11 +2,15 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\DB;
+use App\Repositories\AuditRepository;
 use Illuminate\Support\Str;
 
 class AuditLogger
 {
+    public function __construct(private readonly AuditRepository $repository)
+    {
+    }
+
     private function safeMetadata(array $metadata): array
     {
         $safe = [];
@@ -27,7 +31,7 @@ class AuditLogger
 
     public function record(string $eventType, ?string $workspaceId, ?string $actorUserId, array $metadata = []): void
     {
-        DB::table('audit_events')->insert([
+        $this->repository->insert([
             'id' => (string) Str::uuid(),
             'workspace_id' => $workspaceId,
             'actor_user_id' => $actorUserId,
