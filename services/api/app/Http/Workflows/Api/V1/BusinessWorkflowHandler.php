@@ -3,6 +3,8 @@
 namespace App\Http\Workflows\Api\V1;
 
 use App\BusinessObjects\PlatformBusinessObject;
+use App\Domain\Exceptions\PlatformAccessDenied;
+use App\Domain\Exceptions\PlatformBusinessRuleViolation;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 
@@ -18,12 +20,21 @@ final class BusinessWorkflowHandler
         ]);
         $data['business_code'] = strtoupper(trim((string) $data['business_code']));
 
-        return response()->json(['data' => $bo->createBusiness(
-            $workspaceId,
-            (string) $request->user()->id,
-            $data,
-            $audit
-        )], 201);
+        try {
+            $result = $bo->createBusiness($workspaceId, (string) $request->user()->id, $data, $audit);
+        } catch (PlatformAccessDenied $exception) {
+            return response()->json(['error' => ['code' => 'FORBIDDEN', 'message' => $exception->getMessage()]], 403);
+        } catch (PlatformBusinessRuleViolation $exception) {
+            return response()->json([
+                'error' => [
+                    'code' => 'VALIDATION_FAILED',
+                    'message' => 'One or more fields need attention.',
+                    'details' => [$exception->field => [$exception->getMessage()]],
+                ],
+            ], 422);
+        }
+
+        return response()->json(['data' => $result], 201);
     }
 
     public function index(Request $request, PlatformBusinessObject $bo)
