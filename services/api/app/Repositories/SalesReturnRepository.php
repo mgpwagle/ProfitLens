@@ -4,12 +4,25 @@ namespace App\Repositories;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\QueryException;
 
 final class SalesReturnRepository
 {
-    public function transaction(callable $callback): mixed
+    public function transaction(callable $callback, ?string $workspaceId = null, ?string $idempotencyKey = null): mixed
     {
-        return DB::transaction($callback, 3);
+        try {
+            return DB::transaction($callback, 3);
+        } catch (QueryException $exception) {
+            // A concurrent insert may win the unique (workspace_id,idempotency_key)
+            // constraint after our initial lookup. Resolve only if that key now exists.
+            if ($workspaceId !== null && $idempotencyKey !== null) {
+                $existing = $this->findByIdempotencyKey($workspaceId, $idempotencyKey);
+                if ($existing !== null) {
+                    return $existing;
+                }
+            }
+            throw $exception;
+        }
     }
 
     public function activeBusiness(string $workspaceId, string $businessId): bool
