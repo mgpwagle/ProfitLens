@@ -110,7 +110,7 @@ abstract class TableRepository
             throw new InvalidArgumentException('Identity and update attributes are required.');
         }
 
-        $this->assertTenantValues($attributes, $scope, 'update');
+        $tenantScope = $this->mergeTenantIdentity($scope, $identity);\n        $this->assertTenantValues($attributes, $tenantScope, 'update');
 
         foreach ($this->requiredTenantColumns() as $key) {
             unset($attributes[$key]);
@@ -120,7 +120,7 @@ abstract class TableRepository
             unset($attributes['id']);
         }
 
-        return $attributes === [] ? 0 : $this->scoped($scope, 'update')->where($identity)->update($attributes);
+        return $attributes === [] ? 0 : $this->scoped($tenantScope, 'update')->where($identity)->update($attributes);
     }
 
     public function delete(array $scope, array $identity): int
@@ -129,7 +129,7 @@ abstract class TableRepository
             throw new InvalidArgumentException('A table-specific identity is required.');
         }
 
-        return $this->scoped($scope, 'delete')->where($identity)->delete();
+        $tenantScope = $this->mergeTenantIdentity($scope, $identity);\n        $this->assertTenantScope($tenantScope, 'delete');\n\n        return $this->scoped($tenantScope, 'delete')->where($identity)->delete();
     }
 
     public function query(array $scope, array $filters = [], array $orders = [], int $limit = 500): Collection
