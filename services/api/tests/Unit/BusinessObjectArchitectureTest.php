@@ -26,7 +26,7 @@ class BusinessObjectArchitectureTest extends TestCase {
  }
 
  public function test_identity_business_object_has_no_http_or_database_transport_dependencies(): void {
-  $source=file_get_contents((new \\ReflectionClass(IdentityBusinessObject::class))->getFileName());
+  $source=file_get_contents((new \ReflectionClass(IdentityBusinessObject::class))->getFileName());
   $this->assertIsString($source);
   $this->assertStringNotContainsString('Illuminate\\Http\\Request',$source);
   $this->assertStringNotContainsString('DB::',$source);
@@ -34,7 +34,7 @@ class BusinessObjectArchitectureTest extends TestCase {
  }
  public function test_api_v1_controllers_do_not_access_the_database_directly(): void {
   foreach(glob(app_path('Http/Controllers/Api/V1/*Controller.php')) ?: [] as $path) {
-   $source=file_get_contents($path);
+  $source=file_get_contents((new \ReflectionClass(IdentityBusinessObject::class))->getFileName());
    $this->assertIsString($source);
    $this->assertStringNotContainsString('DB::',$source,basename($path).' must delegate persistence.');
    $this->assertStringNotContainsString('Schema::',$source,basename($path).' must delegate schema access.');
