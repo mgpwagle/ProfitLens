@@ -32,7 +32,7 @@ class AuthWorkflowBusinessObject extends Controller
             'password' => ['required', 'string', 'max:200'],
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
-        $result = $identity->login($data, $request, $audit);
+        $result = $identity->login($data, (string) $request->ip(), $audit);
         $user = $result['user'];
         return response()->json(['data' => [
             'token' => $result['token'], 'token_type' => 'Bearer',

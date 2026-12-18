@@ -2,25 +2,23 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\DB;
+use App\Repositories\WorkspaceAccessRepository;
 
 class WorkspaceBusinessAccess
 {
+    public function __construct(private readonly WorkspaceAccessRepository $repository) {}
+
     public function allows(string $workspaceId, string $userId, string $role, ?string $businessId): bool
     {
-        if (in_array(strtoupper($role), ['OWNER', 'ADMIN'], true)) {
-            return true;
-        }
-
         if ($businessId === null || $businessId === '') {
             return false;
         }
 
-        return DB::table('workspace_business_access')
-            ->where('workspace_id', $workspaceId)
-            ->where('user_id', $userId)
-            ->where('business_id', $businessId)
-            ->exists();
+        if (in_array(strtoupper($role), ['OWNER', 'ADMIN'], true)) {
+            return true;
+        }
+
+        return $this->repository->allowsBusiness($workspaceId, $userId, $businessId);
     }
 
     public function allowsBranch(string $workspaceId, string $userId, string $role, string $businessId, string $branchId): bool
@@ -30,11 +28,6 @@ class WorkspaceBusinessAccess
         }
 
         // Branch resources use an explicit allow-list for every role, including owner/admin.
-        return DB::table('workspace_branch_access')
-            ->where('workspace_id', $workspaceId)
-            ->where('user_id', $userId)
-            ->where('business_id', $businessId)
-            ->where('branch_id', $branchId)
-            ->exists();
+        return $this->repository->allowsBranch($workspaceId, $userId, $businessId, $branchId);
     }
 }
