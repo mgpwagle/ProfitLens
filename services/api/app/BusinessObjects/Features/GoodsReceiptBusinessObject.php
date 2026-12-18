@@ -101,6 +101,11 @@ class GoodsReceiptBusinessObject
 
             foreach ($data['lines'] as $index => $line) {
                 $sourceLine = $transactionLines->get($line['transaction_line_id']);
+                if (! empty($sourceLine->product_id) && $sourceLine->product_id !== $line['product_id']) {
+                    throw ValidationException::withMessages([
+                        "lines.{$index}.product_id" => 'The selected product must match the product on the original purchase invoice line.',
+                    ]);
+                }
                 $product = DB::table('products')
                     ->join('units as base_units', function ($join): void {
                         $join->on('base_units.id', '=', 'products.base_unit_id')

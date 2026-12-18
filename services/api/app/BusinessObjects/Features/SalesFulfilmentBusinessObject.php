@@ -84,6 +84,11 @@ class SalesFulfilmentBusinessObject
             $requestedByProduct = [];
             foreach ($data['lines'] as $index => $line) {
                 $sourceLine = $sourceLines->get($line['transaction_line_id']);
+                if (! empty($sourceLine->product_id) && $sourceLine->product_id !== $line['product_id']) {
+                    throw ValidationException::withMessages([
+                        "lines.{$index}.product_id" => 'The selected product must match the product on the original sales invoice line.',
+                    ]);
+                }
                 $product = DB::table('products')
                     ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
                     ->where('id', $line['product_id'])->where('status', 'ACTIVE')
