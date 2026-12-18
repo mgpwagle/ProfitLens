@@ -1,14 +1,13 @@
 <?php
 
-namespace App\BusinessObjects\Features;
+namespace App\Http\Workflows\Api\V1;
 
-use App\Http\Controllers\Controller;
 use App\BusinessObjects\Features\F10DecisionAssistantBusinessObject;
 use App\Services\FeatureEntitlementService;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
 
-class F10DecisionAssistantWorkflowBusinessObject extends Controller
+final class F10DecisionAssistantWorkflowHandler
 {
     private const SOURCES = [
         'product_profitability_analysis' => [

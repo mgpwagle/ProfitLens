@@ -1,48 +1,18 @@
 <?php
-
 namespace App\Http\Controllers\Api\V1;
-
-use App\BusinessObjects\Features\F10DecisionAssistantWorkflowBusinessObject;
 use App\Http\Controllers\Controller;
+use App\Http\Workflows\Api\V1\F10DecisionAssistantWorkflowHandler;
 use App\Services\FeatureEntitlementService;
 use App\Services\WorkspaceBusinessAccess;
-use Illuminate\Http\Request;
-
 use App\BusinessObjects\Features\F10DecisionAssistantBusinessObject;
-
-class DecisionAssistantController extends Controller
+use Illuminate\Http\Request;
+final class DecisionAssistantController extends Controller
 {
-    public function __construct(private readonly F10DecisionAssistantWorkflowBusinessObject $businessObject)
-    {
-    }
-
-    public function context(Request $request, string $businessId, WorkspaceBusinessAccess $access, FeatureEntitlementService $entitlements, F10DecisionAssistantBusinessObject $bo)
-    {
-        return $this->businessObject->context($request, $businessId, $access, $entitlements, $bo);
-    }
-
-    public function ask(Request $request, string $businessId, WorkspaceBusinessAccess $access, FeatureEntitlementService $entitlements, F10DecisionAssistantBusinessObject $bo)
-    {
-        return $this->businessObject->ask($request, $businessId, $access, $entitlements, $bo);
-    }
-
-    public function history(Request $request, string $businessId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
-    {
-        return $this->businessObject->history($request, $businessId, $access, $bo);
-    }
-
-    public function showConversation(Request $request, string $businessId, string $conversationId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
-    {
-        return $this->businessObject->showConversation($request, $businessId, $conversationId, $access, $bo);
-    }
-
-    public function feedback(Request $request, string $businessId, string $messageId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
-    {
-        return $this->businessObject->feedback($request, $businessId, $messageId, $access, $bo);
-    }
-
-    public function decideProposal(Request $request, string $businessId, string $proposalId, WorkspaceBusinessAccess $access, F10DecisionAssistantBusinessObject $bo)
-    {
-        return $this->businessObject->decideProposal($request, $businessId, $proposalId, $access, $bo);
-    }
+ public function __construct(private readonly F10DecisionAssistantWorkflowHandler $handler) {}
+ public function context(Request $r,string $businessId,WorkspaceBusinessAccess $a,FeatureEntitlementService $e,F10DecisionAssistantBusinessObject $bo){return $this->handler->context($r,$businessId,$a,$e,$bo);}
+ public function ask(Request $r,string $businessId,WorkspaceBusinessAccess $a,FeatureEntitlementService $e,F10DecisionAssistantBusinessObject $bo){return $this->handler->ask($r,$businessId,$a,$e,$bo);}
+ public function history(Request $r,string $businessId,WorkspaceBusinessAccess $a,F10DecisionAssistantBusinessObject $bo){return $this->handler->history($r,$businessId,$a,$bo);}
+ public function showConversation(Request $r,string $businessId,string $conversationId,WorkspaceBusinessAccess $a,F10DecisionAssistantBusinessObject $bo){return $this->handler->showConversation($r,$businessId,$conversationId,$a,$bo);}
+ public function feedback(Request $r,string $businessId,string $messageId,WorkspaceBusinessAccess $a,F10DecisionAssistantBusinessObject $bo){return $this->handler->feedback($r,$businessId,$messageId,$a,$bo);}
+ public function decideProposal(Request $r,string $businessId,string $proposalId,WorkspaceBusinessAccess $a,F10DecisionAssistantBusinessObject $bo){return $this->handler->decideProposal($r,$businessId,$proposalId,$a,$bo);}
 }
