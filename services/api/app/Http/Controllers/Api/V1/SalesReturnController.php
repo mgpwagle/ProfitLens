@@ -32,7 +32,7 @@ final class SalesReturnController extends Controller
         ]);
 
         try {
-            $result = $bo->store($context['workspace_id'], $businessId, $transactionId, $context['user_id'], $data, $audit);
+            $result = $bo->store($context['workspace_id'], $businessId, $context['branch_id'], $transactionId, $context['user_id'], $data, $audit);
             return response()->json(['data' => $result['data']], $result['status']);
         } catch (SalesReturnRuleViolation $exception) {
             return $this->domainError($exception);
@@ -50,8 +50,8 @@ final class SalesReturnController extends Controller
         $context = $this->context($request, $businessId, $businessAccess);
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
         try {
-            $result = $bo->reverse($context['workspace_id'], $businessId, $returnId, $context['user_id'], $data['reason'], $audit);
-            return response()->json($result);
+            $result = $bo->reverse($context['workspace_id'], $businessId, $context['branch_id'], $returnId, $context['user_id'], $data['reason'], $audit);
+            return response()->json($result['data'], $result['status']);
         } catch (SalesReturnRuleViolation $exception) {
             return $this->domainError($exception);
         }
@@ -66,7 +66,7 @@ final class SalesReturnController extends Controller
     ) {
         $context = $this->context($request, $businessId, $businessAccess);
         try {
-            return response()->json($bo->index($context['workspace_id'], $businessId, $transactionId));
+            return response()->json($bo->index($context['workspace_id'], $businessId, $context['branch_id'], $transactionId));
         } catch (SalesReturnRuleViolation $exception) {
             return $this->domainError($exception);
         }

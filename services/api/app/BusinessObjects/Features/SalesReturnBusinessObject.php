@@ -13,7 +13,7 @@ final class SalesReturnBusinessObject
 {
     public function __construct(private readonly SalesReturnRepository $repository) {}
 
-    public function store(string $workspaceId, string $businessId, string $transactionId, string $userId, array $data, AuditLogger $audit): array
+    public function store(string $workspaceId, string $businessId, ?string $branchId, string $transactionId, string $userId, array $data, AuditLogger $audit): array
     {
         $returnId = (string) Str::uuid();
         $record = $this->repository->transaction(function () use ($workspaceId, $businessId, $transactionId, $userId, $data, $returnId, $audit): object {
@@ -191,7 +191,7 @@ final class SalesReturnBusinessObject
         ], 'status' => ($record->idempotent_replay ?? false) ? 200 : 201];
     }
 
-    public function reverse(string $workspaceId, string $businessId, string $returnId, string $userId, string $reason, AuditLogger $audit): array
+    public function reverse(string $workspaceId, string $businessId, ?string $branchId, string $returnId, string $userId, string $reason, AuditLogger $audit): array
     {
         return $this->repository->transaction(function () use ($workspaceId, $businessId, $returnId, $userId, $reason, $audit): array {
             $record = $this->repository->findReturnForUpdate($workspaceId, $businessId, $returnId);
@@ -247,7 +247,7 @@ final class SalesReturnBusinessObject
         });
     }
 
-    public function index(string $workspaceId, string $businessId, string $transactionId): array
+    public function index(string $workspaceId, string $businessId, ?string $branchId, string $transactionId): array
     {
         if (! $this->repository->isSale($workspaceId, $businessId, $transactionId)) {
             throw new SalesReturnRuleViolation('The sales invoice was not found.', 404, [], 'NOT_FOUND');
