@@ -24,4 +24,23 @@ class BusinessObjectArchitectureTest extends TestCase {
   $registry=app(FeatureBusinessObjectRegistry::class);
   foreach(ArchitectureMap::featureTables() as $feature=>$tables) $this->assertSame($tables,$registry->get($feature)->tableNames());
  }
+
+ public function test_identity_business_object_has_no_http_or_database_transport_dependencies(): void {
+  $source=file_get_contents((new \\ReflectionClass(IdentityBusinessObject::class))->getFileName());
+  $this->assertIsString($source);
+  $this->assertStringNotContainsString('Illuminate\\\\Http\\\\Request',$source);
+  $this->assertStringNotContainsString('DB::',$source);
+  $this->assertStringNotContainsString('::query()',$source);
+ }
+ public function test_api_v1_controllers_do_not_access_the_database_directly(): void {
+  foreach(glob(app_path('Http/Controllers/Api/V1/*Controller.php')) ?: [] as $path) {
+   $source=file_get_contents($path);
+   $this->assertIsString($source);
+   $this->assertStringNotContainsString('DB::',$source,basename($path).' must delegate persistence.');
+   $this->assertStringNotContainsString('Schema::',$source,basename($path).' must delegate schema access.');
+   $this->assertStringNotContainsString('Rule::unique',$source,basename($path).' must delegate uniqueness rules.');
+   $this->assertStringNotContainsString('->query(',$source,basename($path).' must delegate query construction.');
+  }
+ }
+
 }
