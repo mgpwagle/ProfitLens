@@ -16,10 +16,21 @@ abstract class TableRepository
     private function requiredTenantColumns(): array
     {
         $columns = [];
+        $metadata = collect(Schema::getColumns($this->table()))->keyBy('name');
         foreach (['workspace_id', 'business_id'] as $column) {
-            if (Schema::hasColumn($this->table(), $column)) {
-                $columns[] = $column;
+            if (! $metadata->has($column)) {
+                continue;
             }
+
+            // Some workspace-owned resources (for example, shared file uploads)
+            // intentionally allow a NULL business_id. Workspace scope still
+            // isolates those rows; requiring a business for them breaks valid
+            // workspace-level operations.
+            if ($column === 'business_id' && (bool) ($metadata[$column]['nullable'] ?? false)) {
+                continue;
+            }
+
+            $columns[] = $column;
         }
 
         return $columns;
