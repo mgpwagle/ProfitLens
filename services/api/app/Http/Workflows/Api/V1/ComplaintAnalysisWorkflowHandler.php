@@ -2,11 +2,10 @@
 namespace App\BusinessObjects\Features;
 
 use App\BusinessObjects\Features\F8ComplaintAnalysisBusinessObject;
-use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 
-class ComplaintAnalysisWorkflowBusinessObject extends Controller
+final class ComplaintAnalysisWorkflowHandler
 {
     private const CHANNELS=['IN_PERSON','PHONE','EMAIL','MESSAGING','SOCIAL','WEBSITE','REVIEW_SITE','FEEDBACK_FORM','OTHER'];
     private const CATEGORIES=['PRODUCT_QUALITY','WRONG_ITEM','MISSING_ITEM','PRICING_BILLING','DELIVERY_WAIT','STAFF_SERVICE','CLEANLINESS_SAFETY','AVAILABILITY','REFUND_RETURN','COMMUNICATION','OTHER','UNCLASSIFIED'];
