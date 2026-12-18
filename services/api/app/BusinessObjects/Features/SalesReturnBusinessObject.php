@@ -2,79 +2,57 @@
 
 namespace App\BusinessObjects\Features;
 
-use App\Http\Controllers\Controller;
+use App\Domain\Exceptions\SalesReturnRuleViolation;
+use App\Repositories\SalesReturnRepository;
 use App\Services\AuditLogger;
-use App\Services\WorkspaceBusinessAccess;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
-class SalesReturnBusinessObject
+final class SalesReturnBusinessObject
 {
-    public function store(Request $request, string $businessId, string $transactionId, WorkspaceBusinessAccess $businessAccess, AuditLogger $audit)
+    public function __construct(private readonly SalesReturnRepository $repository) {}
+
+    public function store(string $workspaceId, string $businessId, string $transactionId, string $userId, array $data, AuditLogger $audit): array
     {
-        $workspaceId = (string) $request->attributes->get('workspace_id');
-        $userId = (string) $request->user()->id;
-        $membership = $request->attributes->get('workspace_membership');
-        abort_unless($businessAccess->allows($workspaceId, $userId, (string) $membership->role_key, $businessId), 404);
-        abort_unless(DB::table('businesses')->where('workspace_id', $workspaceId)->where('id', $businessId)->where('status', 'ACTIVE')->exists(), 404);
-
-        $data = $request->validate([
-            'idempotency_key' => ['required', 'uuid'],
-            'return_date' => ['required', 'date_format:Y-m-d'],
-            'reference' => ['nullable', 'string', 'max:100'],
-            'reason' => ['nullable', 'string', 'max:500'],
-            'lines' => ['required', 'array', 'min:1', 'max:500'],
-            'lines.*.fulfilment_line_id' => ['required', 'uuid', 'distinct'],
-            'lines.*.quantity_returned' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
-        ]);
-
         $returnId = (string) Str::uuid();
-        DB::transaction(function () use ($workspaceId, $businessId, $transactionId, $userId, $data, $returnId, $audit): void {
-            $sale = DB::table('business_transactions')->where('workspace_id', $workspaceId)
-                ->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->first();
-            abort_if($sale === null, 404);
-            abort_unless($sale->transaction_type === 'SALE', 422, 'Credit notes can only be created against a sales invoice.');
+        $record = $this->repository->transaction(function () use ($workspaceId, $businessId, $transactionId, $userId, $data, $returnId, $audit): object {
+            $sale = $this->repository->lockSale($workspaceId, $businessId, $transactionId);
+            if ($sale === null) {
+                throw new SalesReturnRuleViolation('The sales invoice was not found.', 404, [], 'NOT_FOUND');
+            }
+            if ($sale->transaction_type !== 'SALE') {
+                throw new SalesReturnRuleViolation('Credit notes can only be created against a sales invoice.', 422, ['transaction' => ['Credit notes can only be created against a sales invoice.']], 'VALIDATION_FAILED');
+            }
 
-            $existing = DB::table('sales_returns')->where('workspace_id', $workspaceId)
-                ->where('idempotency_key', $data['idempotency_key'])->first();
+            $existing = $this->repository->findByIdempotencyKey($workspaceId, $data['idempotency_key']);
             if ($existing !== null) {
                 if ($existing->business_id !== $businessId || $existing->sales_transaction_id !== $transactionId) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'This idempotency key belongs to another sales return.']);
+                    throw new SalesReturnRuleViolation(
+                        'This idempotency key belongs to another sales return.',
+                        422,
+                        ['idempotency_key' => ['This idempotency key belongs to another sales return.']],
+                        'VALIDATION_FAILED'
+                    );
                 }
-                return;
+                return $existing;
             }
 
-            $lineIds = collect($data['lines'])->pluck('fulfilment_line_id');
-            $fulfilmentLines = DB::table('sales_fulfilment_lines')
-                ->join('sales_fulfilments', function ($join): void {
-                    $join->on('sales_fulfilments.id', '=', 'sales_fulfilment_lines.fulfilment_id')
-                        ->on('sales_fulfilments.workspace_id', '=', 'sales_fulfilment_lines.workspace_id');
-                })
-                ->where('sales_fulfilment_lines.workspace_id', $workspaceId)
-                ->where('sales_fulfilments.business_id', $businessId)
-                ->where('sales_fulfilments.sales_transaction_id', $transactionId)
-                ->where('sales_fulfilments.status', 'POSTED')
-                ->whereIn('sales_fulfilment_lines.id', $lineIds)
-                ->orderBy('sales_fulfilment_lines.id')->lockForUpdate()
-                ->get([
-                    'sales_fulfilment_lines.*',
-                    'sales_fulfilments.id as parent_fulfilment_id',
-                    'sales_fulfilments.status as fulfilment_status',
-                ])->keyBy('id');
+            $lineIds = array_column($data['lines'], 'fulfilment_line_id');
+            $fulfilmentLines = $this->repository->lockPostedFulfilmentLines($workspaceId, $businessId, $transactionId, $lineIds);
             if ($fulfilmentLines->count() !== count($data['lines'])) {
-                throw ValidationException::withMessages(['lines' => 'Each return line must reference a posted fulfilment belonging to this sales invoice.']);
+                throw new SalesReturnRuleViolation(
+                    'Each return line must reference a posted fulfilment belonging to this sales invoice.',
+                    422,
+                    ['lines' => ['Each return line must reference a posted fulfilment belonging to this sales invoice.']],
+                    'VALIDATION_FAILED'
+                );
             }
 
-            $sourceIds = $fulfilmentLines->pluck('source_transaction_line_id')->unique();
-            $sourceLines = DB::table('business_transaction_lines')->where('workspace_id', $workspaceId)
-                ->where('transaction_id', $transactionId)->whereIn('id', $sourceIds)->get()->keyBy('id');
-            $productIds = $fulfilmentLines->pluck('product_id')->unique()->sort()->values();
-            DB::table('products')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
-                ->whereIn('id', $productIds)->orderBy('id')->lockForUpdate()->get(['id']);
+            $sourceIds = $fulfilmentLines->pluck('source_transaction_line_id')->unique()->values()->all();
+            $sourceLines = $this->repository->sourceTransactionLines($workspaceId, $transactionId, $sourceIds);
+            $productIds = $fulfilmentLines->pluck('product_id')->unique()->sort()->values()->all();
+            $this->repository->lockProducts($workspaceId, $businessId, $productIds);
 
             $prepared = [];
             $creditSubtotal = BigDecimal::zero();
@@ -82,34 +60,33 @@ class SalesReturnBusinessObject
             foreach ($data['lines'] as $index => $input) {
                 $fulfilledLine = $fulfilmentLines->get($input['fulfilment_line_id']);
                 $source = $sourceLines->get($fulfilledLine->source_transaction_line_id);
-                abort_if($source === null, 409, 'The original invoice line is missing.');
+                if ($source === null) {
+                    throw new SalesReturnRuleViolation('The original invoice line is missing.', 409);
+                }
+
                 $quantity = BigDecimal::of((string) $input['quantity_returned']);
                 $fulfilledQuantity = BigDecimal::of((string) $fulfilledLine->quantity_fulfilled);
-                $postedReturnLines = DB::table('sales_return_lines')
-                    ->join('sales_returns', function ($join): void {
-                        $join->on('sales_returns.id', '=', 'sales_return_lines.sales_return_id')
-                            ->on('sales_returns.workspace_id', '=', 'sales_return_lines.workspace_id');
-                    })
-                    ->where('sales_return_lines.workspace_id', $workspaceId)
-                    ->where('sales_return_lines.source_fulfilment_line_id', $fulfilledLine->id)
-                    ->where('sales_returns.status', 'POSTED');
-                $alreadyReturned = BigDecimal::of((string) (clone $postedReturnLines)->sum('sales_return_lines.quantity_returned'));
-                $alreadyReturnedCogs = BigDecimal::of((string) (clone $postedReturnLines)->sum('sales_return_lines.cogs_reversed'));
+                $returned = $this->repository->returnedQuantities($workspaceId, (string) $fulfilledLine->id);
+                $alreadyReturned = BigDecimal::of($returned->quantity);
+                $alreadyReturnedCogs = BigDecimal::of($returned->cogs);
                 $remainingReturnQty = $fulfilledQuantity->minus($alreadyReturned);
                 if ($quantity->isGreaterThan($remainingReturnQty)) {
-                    throw ValidationException::withMessages([
-                        "lines.{$index}.quantity_returned" => 'Returned quantity exceeds the quantity actually fulfilled and not already returned.',
-                    ]);
+                    throw new SalesReturnRuleViolation(
+                        'Returned quantity exceeds the quantity actually fulfilled and not already returned.',
+                        422,
+                        ["lines.{$index}.quantity_returned" => ['Returned quantity exceeds the quantity actually fulfilled and not already returned.']],
+                        'VALIDATION_FAILED'
+                    );
                 }
 
                 $basePerSalesUnit = BigDecimal::of((string) $fulfilledLine->quantity_base)
                     ->dividedBy($fulfilledQuantity, 8, RoundingMode::HALF_UP);
                 $baseQuantity = $quantity->multipliedBy($basePerSalesUnit)->toScale(4, RoundingMode::HALF_UP);
-
                 $invoiceQuantity = BigDecimal::of((string) $source->quantity);
                 if ($invoiceQuantity->isLessThanOrEqualTo(BigDecimal::zero())) {
-                    throw ValidationException::withMessages(['lines' => 'The source invoice line has an invalid quantity.']);
+                    throw new SalesReturnRuleViolation('The source invoice line has an invalid quantity.', 422, ['lines' => ['The source invoice line has an invalid quantity.']], 'VALIDATION_FAILED');
                 }
+
                 $lineValue = BigDecimal::of((string) $source->line_total);
                 $lineTax = BigDecimal::of((string) $source->tax_amount);
                 $discountShare = BigDecimal::zero();
@@ -118,13 +95,13 @@ class SalesReturnBusinessObject
                         ->multipliedBy($lineValue)
                         ->dividedBy((string) $sale->subtotal, 8, RoundingMode::HALF_UP);
                 }
-                $netLineValue = $lineValue->minus($discountShare);
-                $creditNet = $netLineValue->multipliedBy($quantity)
+                $creditNet = $lineValue->minus($discountShare)->multipliedBy($quantity)
                     ->dividedBy($invoiceQuantity, 2, RoundingMode::HALF_UP);
                 $creditTaxLine = $lineTax->multipliedBy($quantity)
                     ->dividedBy($invoiceQuantity, 2, RoundingMode::HALF_UP);
                 $creditSubtotal = $creditSubtotal->plus($creditNet);
                 $creditTax = $creditTax->plus($creditTaxLine);
+
                 $cogsToReverse = ($fulfilledLine->cost_status ?? 'UNAVAILABLE') === 'VERIFIED'
                     ? ($quantity->isEqualTo($remainingReturnQty)
                         ? BigDecimal::of((string) $fulfilledLine->cogs_total)->minus($alreadyReturnedCogs)
@@ -132,11 +109,12 @@ class SalesReturnBusinessObject
                             ->multipliedBy($baseQuantity)
                             ->dividedBy(BigDecimal::of((string) $fulfilledLine->quantity_base), 2, RoundingMode::HALF_UP))
                     : null;
+
                 $prepared[] = [
                     'cogs_to_reverse' => $cogsToReverse,
                     'source' => $source,
                     'fulfilled' => $fulfilledLine,
-                    'product_id' => $fulfilledLine->product_id,
+                    'product_id' => (string) $fulfilledLine->product_id,
                     'quantity' => $quantity->toScale(4, RoundingMode::HALF_UP),
                     'base_quantity' => $baseQuantity,
                     'credit_subtotal' => $creditNet,
@@ -146,7 +124,7 @@ class SalesReturnBusinessObject
             }
 
             $creditTotal = $creditSubtotal->plus($creditTax);
-            DB::table('sales_returns')->insert([
+            $this->repository->createReturn([
                 'id' => $returnId, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
                 'sales_transaction_id' => $transactionId, 'idempotency_key' => $data['idempotency_key'],
                 'return_date' => $data['return_date'], 'reference' => $data['reference'] ?? null,
@@ -159,8 +137,8 @@ class SalesReturnBusinessObject
 
             foreach ($prepared as $line) {
                 $lineId = (string) Str::uuid();
-                $returnCost = $line['cogs_to_reverse'];
-                DB::table('sales_return_lines')->insert([
+                $cost = $line['cogs_to_reverse'];
+                $this->repository->createReturnLine([
                     'id' => $lineId, 'workspace_id' => $workspaceId, 'sales_return_id' => $returnId,
                     'source_fulfilment_line_id' => $line['fulfilled']->id,
                     'source_transaction_line_id' => $line['source']->id, 'product_id' => $line['product_id'],
@@ -169,80 +147,86 @@ class SalesReturnBusinessObject
                     'credit_subtotal' => $line['credit_subtotal']->toScale(2, RoundingMode::HALF_UP)->__toString(),
                     'credit_tax_amount' => $line['credit_tax']->toScale(2, RoundingMode::HALF_UP)->__toString(),
                     'credit_total' => $line['credit_total']->toScale(2, RoundingMode::HALF_UP)->__toString(),
-                    'cogs_reversed' => $returnCost?->__toString(),
-                    'cost_status' => $returnCost === null ? 'UNAVAILABLE' : 'VERIFIED',
+                    'cogs_reversed' => $cost?->__toString(),
+                    'cost_status' => $cost === null ? 'UNAVAILABLE' : 'VERIFIED',
                     'created_at' => now(),
                 ]);
-                DB::table('inventory_movements')->insert([
+                $this->repository->createInventoryMovement([
                     'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId, 'business_id' => $businessId,
                     'product_id' => $line['product_id'], 'goods_receipt_line_id' => null,
                     'sales_fulfilment_line_id' => null, 'sales_return_line_id' => $lineId,
                     'reversal_of_movement_id' => null, 'movement_type' => 'SALES_RETURN',
                     'quantity_delta' => $line['base_quantity']->__toString(),
                     'unit_cost_base' => $line['fulfilled']->unit_cost_base ?? null,
-                    'extended_cost' => $returnCost?->__toString(),
-                    'cost_status' => $returnCost === null ? 'UNAVAILABLE' : 'VERIFIED',
+                    'extended_cost' => $cost?->__toString(),
+                    'cost_status' => $cost === null ? 'UNAVAILABLE' : 'VERIFIED',
                     'movement_date' => $data['return_date'], 'created_by_user_id' => $userId, 'created_at' => now(),
                 ]);
             }
 
             $audit->record('SALES_RETURN_POSTED', $workspaceId, $userId, [
                 'business_id' => $businessId, 'sales_transaction_id' => $transactionId,
-                'sales_return_id' => $returnId, 'credit_total' => $creditTotal->toScale(2, RoundingMode::HALF_UP)->__toString(),
+                'sales_return_id' => $returnId,
+                'credit_total' => $creditTotal->toScale(2, RoundingMode::HALF_UP)->__toString(),
                 'line_count' => count($prepared),
             ]);
+
+            return (object) [
+                'id' => $returnId, 'status' => 'POSTED', 'sales_transaction_id' => $transactionId,
+                'return_date' => $data['return_date'],
+                'credit_subtotal' => $creditSubtotal->toScale(2, RoundingMode::HALF_UP)->__toString(),
+                'credit_tax_total' => $creditTax->toScale(2, RoundingMode::HALF_UP)->__toString(),
+                'credit_total' => $creditTotal->toScale(2, RoundingMode::HALF_UP)->__toString(),
+                'idempotent_replay' => false,
+            ];
         });
 
-        $record = DB::table('sales_returns')->where('workspace_id', $workspaceId)
-            ->where('idempotency_key', $data['idempotency_key'])->first();
-        return response()->json(['data' => [
+        $currency = $this->repository->transactionCurrency($workspaceId, $businessId, $transactionId);
+        return ['data' => [
             'id' => $record->id, 'status' => $record->status,
             'sales_transaction_id' => $record->sales_transaction_id,
-            'return_date' => $record->return_date, 'currency' => DB::table('business_transactions')
-                ->where('workspace_id', $workspaceId)->where('id', $transactionId)->value('currency'),
+            'return_date' => $record->return_date, 'currency' => $currency,
             'credit_subtotal' => $record->credit_subtotal, 'credit_tax_total' => $record->credit_tax_total,
-            'credit_total' => $record->credit_total, 'idempotent_replay' => $record->id !== $returnId,
-        ]], $record->id === $returnId ? 201 : 200);
+            'credit_total' => $record->credit_total, 'idempotent_replay' => (bool) ($record->idempotent_replay ?? true),
+        ], 'status' => ($record->idempotent_replay ?? false) ? 200 : 201];
     }
 
-    public function reverse(Request $request, string $businessId, string $returnId, WorkspaceBusinessAccess $businessAccess, AuditLogger $audit)
+    public function reverse(string $workspaceId, string $businessId, string $returnId, string $userId, string $reason, AuditLogger $audit): array
     {
-        $workspaceId = (string) $request->attributes->get('workspace_id');
-        $userId = (string) $request->user()->id;
-        $membership = $request->attributes->get('workspace_membership');
-        abort_unless($businessAccess->allows($workspaceId, $userId, (string) $membership->role_key, $businessId), 404);
-        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
-
-        $result = DB::transaction(function () use ($workspaceId, $businessId, $returnId, $userId, $data, $audit): array {
-            $record = DB::table('sales_returns')->where('workspace_id', $workspaceId)
-                ->where('business_id', $businessId)->where('id', $returnId)->lockForUpdate()->first();
-            abort_if($record === null, 404);
-            if ($record->status === 'REVERSED') {
-                return ['id' => $returnId, 'status' => 'REVERSED', 'already_reversed' => true];
+        return $this->repository->transaction(function () use ($workspaceId, $businessId, $returnId, $userId, $reason, $audit): array {
+            $record = $this->repository->findReturnForUpdate($workspaceId, $businessId, $returnId);
+            if ($record === null) {
+                throw new SalesReturnRuleViolation('The sales return was not found.', 404, [], 'NOT_FOUND');
             }
-            abort_unless($record->status === 'POSTED', 409, 'Only a posted sales return can be reversed.');
-            $activeCreditApplications = DB::table('business_payment_allocations')->where('workspace_id', $workspaceId)
-                ->where('business_id', $businessId)->where('sales_return_id', $returnId)->where('status', 'POSTED')->exists();
-            abort_unless(!$activeCreditApplications, 409,
-                'Reverse active credit-note applications and refunds before reversing this sales return.');
+            if ($record->status === 'REVERSED') {
+                return ['data' => ['id' => $returnId, 'status' => 'REVERSED', 'already_reversed' => true], 'status' => 200];
+            }
+            if ($record->status !== 'POSTED') {
+                throw new SalesReturnRuleViolation('Only a posted sales return can be reversed.', 409);
+            }
+            if ($this->repository->hasPostedCreditApplications($workspaceId, $businessId, $returnId)) {
+                throw new SalesReturnRuleViolation('Reverse active credit-note applications and refunds before reversing this sales return.', 409);
+            }
 
-            $lines = DB::table('sales_return_lines')->where('workspace_id', $workspaceId)
-                ->where('sales_return_id', $returnId)->get();
-            $productIds = $lines->pluck('product_id')->unique()->sort()->values();
-            DB::table('products')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
-                ->whereIn('id', $productIds)->orderBy('id')->lockForUpdate()->get(['id']);
+            $lines = $this->repository->returnLines($workspaceId, $returnId);
+            $productIds = $lines->pluck('product_id')->unique()->sort()->values()->all();
+            $this->repository->lockProducts($workspaceId, $businessId, $productIds);
             foreach ($lines as $line) {
-                $movement = DB::table('inventory_movements')->where('workspace_id', $workspaceId)
-                    ->where('sales_return_line_id', $line->id)->first();
-                abort_if($movement === null, 409, 'The original return stock movement is missing.');
-                $onHand = BigDecimal::of((string) DB::table('inventory_movements')
-                    ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
-                    ->where('product_id', $line->product_id)->sum('quantity_delta'));
+                $movement = $this->repository->movementForReturnLine($workspaceId, (string) $line->id);
+                if ($movement === null) {
+                    throw new SalesReturnRuleViolation('The original return stock movement is missing.', 409);
+                }
+                $onHand = BigDecimal::of($this->repository->onHandQuantity($workspaceId, $businessId, (string) $line->product_id));
                 $quantity = BigDecimal::of((string) $movement->quantity_delta);
                 if ($onHand->isLessThan($quantity)) {
-                    throw ValidationException::withMessages(['return' => 'This return cannot be reversed because some returned stock has already been consumed or adjusted.']);
+                    throw new SalesReturnRuleViolation(
+                        'This return cannot be reversed because some returned stock has already been consumed or adjusted.',
+                        422,
+                        ['return' => ['This return cannot be reversed because some returned stock has already been consumed or adjusted.']],
+                        'VALIDATION_FAILED'
+                    );
                 }
-                DB::table('inventory_movements')->insert([
+                $this->repository->createInventoryMovement([
                     'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId, 'business_id' => $businessId,
                     'product_id' => $line->product_id, 'goods_receipt_line_id' => null,
                     'sales_fulfilment_line_id' => null, 'sales_return_line_id' => null,
@@ -254,28 +238,20 @@ class SalesReturnBusinessObject
                     'movement_date' => now()->toDateString(), 'created_by_user_id' => $userId, 'created_at' => now(),
                 ]);
             }
-            DB::table('sales_returns')->where('workspace_id', $workspaceId)->where('id', $returnId)->update([
-                'status' => 'REVERSED', 'reversed_by_user_id' => $userId,
-                'reversed_at' => now(), 'reversal_reason' => $data['reason'],
-            ]);
+
+            $this->repository->markReversed($workspaceId, $businessId, $returnId, $userId, $reason);
             $audit->record('SALES_RETURN_REVERSED', $workspaceId, $userId, [
-                'business_id' => $businessId, 'sales_return_id' => $returnId, 'reason' => $data['reason'],
+                'business_id' => $businessId, 'sales_return_id' => $returnId, 'reason' => $reason,
             ]);
-            return ['id' => $returnId, 'status' => 'REVERSED', 'already_reversed' => false];
+            return ['data' => ['id' => $returnId, 'status' => 'REVERSED', 'already_reversed' => false], 'status' => 200];
         });
-        return response()->json(['data' => $result]);
     }
 
-    public function index(Request $request, string $businessId, string $transactionId, WorkspaceBusinessAccess $businessAccess)
+    public function index(string $workspaceId, string $businessId, string $transactionId): array
     {
-        $workspaceId = (string) $request->attributes->get('workspace_id');
-        $membership = $request->attributes->get('workspace_membership');
-        abort_unless($businessAccess->allows($workspaceId, (string) $request->user()->id, (string) $membership->role_key, $businessId), 404);
-        abort_unless(DB::table('business_transactions')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('id', $transactionId)->where('transaction_type', 'SALE')->exists(), 404);
-        $returns = DB::table('sales_returns')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('sales_transaction_id', $transactionId)
-            ->orderByDesc('return_date')->orderByDesc('created_at')->get();
-        return response()->json(['data' => $returns]);
+        if (! $this->repository->isSale($workspaceId, $businessId, $transactionId)) {
+            throw new SalesReturnRuleViolation('The sales invoice was not found.', 404, [], 'NOT_FOUND');
+        }
+        return ['data' => $this->repository->listForTransaction($workspaceId, $businessId, $transactionId)];
     }
 }
