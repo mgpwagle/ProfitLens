@@ -238,6 +238,16 @@ class ProductProfitabilityTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_sales_return_cannot_cross_workspace_boundary(): void
+    {
+        [$tokenA, $workspaceA, $businessA] = $this->ownerAndBusiness('sales-return-tenant-a@example.com');
+        [$tokenB, $workspaceB] = $this->ownerAndBusiness('sales-return-tenant-b@example.com');
+
+        $this->withToken($tokenB)->withHeader('X-Workspace-ID', $workspaceB)
+            ->getJson("/api/v1/workspace/businesses/{$businessA}/transactions/".Str::uuid()."/returns")
+            ->assertNotFound();
+    }
+
     public function test_sales_return_cannot_be_reversed_after_credit_note_is_applied(): void
     {
         [$token, $workspace, $business, $userId, $sale, $fulfilmentLine] =

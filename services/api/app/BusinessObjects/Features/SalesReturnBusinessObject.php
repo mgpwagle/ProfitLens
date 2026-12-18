@@ -8,6 +8,7 @@ use App\Services\AuditLogger;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Str;
+use Illuminate\Database\QueryException;
 
 final class SalesReturnBusinessObject
 {
@@ -16,7 +17,8 @@ final class SalesReturnBusinessObject
     public function store(string $workspaceId, string $businessId, ?string $branchId, string $transactionId, string $userId, array $data, AuditLogger $audit): array
     {
         $returnId = (string) Str::uuid();
-        $record = $this->repository->transaction(function () use ($workspaceId, $businessId, $transactionId, $userId, $data, $returnId, $audit): object {
+        try {
+            $record = $this->repository->transaction(function () use ($workspaceId, $businessId, $transactionId, $userId, $data, $returnId, $audit): object {
             $sale = $this->repository->lockSale($workspaceId, $businessId, $transactionId);
             if ($sale === null) {
                 throw new SalesReturnRuleViolation('The sales invoice was not found.', 404, [], 'NOT_FOUND');
@@ -179,7 +181,25 @@ final class SalesReturnBusinessObject
                 'credit_total' => $creditTotal->toScale(2, RoundingMode::HALF_UP)->__toString(),
                 'idempotent_replay' => false,
             ];
-        });
+            });
+        } catch (QueryException $exception) {
+            // The workspace/idempotency unique index is the concurrency backstop.
+            // Resolve a raced insert as a replay or a cross-business collision.
+            $existing = $this->repository->findByIdempotencyKey($workspaceId, $data['idempotency_key']);
+            if ($existing === null) {
+                throw $exception;
+            }
+            if ($existing->business_id !== $businessId || $existing->sales_transaction_id !== $transactionId) {
+                throw new SalesReturnRuleViolation(
+                    'This idempotency key belongs to another sales return.',
+                    422,
+                    ['idempotency_key' => ['This idempotency key belongs to another sales return.']],
+                    'VALIDATION_FAILED'
+                );
+            }
+            $record = $existing;
+            $record->idempotent_replay = true;
+        }
 
         $currency = $this->repository->transactionCurrency($workspaceId, $businessId, $transactionId);
         return ['data' => [
