@@ -16,7 +16,7 @@ final class SalesReturnBusinessObject
     public function store(string $workspaceId, string $businessId, ?string $branchId, string $transactionId, string $userId, array $data, AuditLogger $audit): array
     {
         $returnId = (string) Str::uuid();
-        try {\n            $record = $this->repository->transaction(function () use ($workspaceId, $businessId, $transactionId, $userId, $data, $returnId, $audit): object {
+        $record = $this->repository->transaction(function () use ($workspaceId, $businessId, $transactionId, $userId, $data, $returnId, $audit): object {
             $sale = $this->repository->lockSale($workspaceId, $businessId, $transactionId);
             if ($sale === null) {
                 throw new SalesReturnRuleViolation('The sales invoice was not found.', 404, [], 'NOT_FOUND');
