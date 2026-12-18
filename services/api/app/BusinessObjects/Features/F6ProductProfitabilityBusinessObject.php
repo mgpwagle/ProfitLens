@@ -25,14 +25,14 @@ final class F6ProductProfitabilityBusinessObject extends AbstractFeatureBusiness
 
     public function report(string $workspaceId, string $businessId, string $from, string $to, BigDecimal $threshold): array
     {
-        $lines = $bo->fulfilmentLines($workspaceId, $businessId, $from, $to);
+        $lines = $this->fulfilmentLines($workspaceId, $businessId, $from, $to);
 
         if ($lines->pluck('currency')->unique()->count() > 1) {
             abort(422, 'A business profitability report cannot combine different currencies.');
         }
 
         $fulfilmentLineIds = $lines->pluck('fulfilment_line_id')->map(fn ($id) => (string) $id)->all();
-        $returns = $bo->returnLines($workspaceId, $businessId, $fulfilmentLineIds);
+        $returns = $this->returnLines($workspaceId, $businessId, $fulfilmentLineIds);
 
         $returnsByLine = [];
         foreach ($returns as $return) {
