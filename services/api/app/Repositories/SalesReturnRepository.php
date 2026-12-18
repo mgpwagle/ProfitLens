@@ -64,10 +64,11 @@ final class SalesReturnRepository
             ])->keyBy('id');
     }
 
-    public function sourceTransactionLines(string $workspaceId, string $transactionId, array $sourceIds): Collection
+    public function lockSourceTransactionLines(string $workspaceId, string $transactionId, array $sourceIds): Collection
     {
         return DB::table('business_transaction_lines')->where('workspace_id', $workspaceId)
-            ->where('transaction_id', $transactionId)->whereIn('id', $sourceIds)->get()->keyBy('id');
+            ->where('transaction_id', $transactionId)->whereIn('id', $sourceIds)
+            ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
     }
 
     public function lockProducts(string $workspaceId, string $businessId, array $productIds): void
@@ -133,10 +134,13 @@ final class SalesReturnRepository
             ->where('sales_return_line_id', $lineId)->first();
     }
 
-    public function onHandQuantity(string $workspaceId, string $businessId, string $productId): string
+    public function onHandQuantities(string $workspaceId, string $businessId, array $productIds): Collection
     {
-        return (string) DB::table('inventory_movements')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('product_id', $productId)->sum('quantity_delta');
+        if ($productIds === []) return collect();
+        return DB::table('inventory_movements')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->whereIn('product_id', $productIds)
+            ->select('product_id')->selectRaw('COALESCE(SUM(quantity_delta), 0) as quantity_on_hand')
+            ->groupBy('product_id')->get()->keyBy('product_id');
     }
 
     public function markReversed(string $workspaceId, string $businessId, string $returnId, string $userId, string $reason): void

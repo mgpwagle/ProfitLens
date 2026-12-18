@@ -5,9 +5,17 @@ namespace App\BusinessObjects\Features;
 use App\Repositories\F7ExpenseLeakRepository;
 use Illuminate\Support\Collection;
 
-final class F7ExpenseLeakBusinessObject
+final class F7ExpenseLeakBusinessObject extends \\App\\BusinessObjects\\AbstractFeatureBusinessObject
 {
-    public function __construct(private readonly F7ExpenseLeakRepository $repository) {}
+    public function __construct(\\App\\BusinessObjects\\TableBusinessObjectRegistry $tables, private readonly F7ExpenseLeakRepository $repository)
+    {
+        parent::__construct($tables);
+    }
+
+    protected function ownedTables(): array
+    {
+        return \\App\\BusinessObjects\\ArchitectureMap::featureTables()['F7'];
+    }
     private function scope(string $w,string $b): array { return ['workspace_id'=>$w,'business_id'=>$b]; }
     public function activeBusiness(string $w,string $b): bool { return $this->repository->activeBusiness($w, $b); }
     public function expenses(string $w,string $b,int $limit=2000): Collection { return $this->repository->expenses($w, $b, $limit); }

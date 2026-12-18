@@ -50,7 +50,7 @@ final class SalesReturnBusinessObject
             }
 
             $sourceIds = $fulfilmentLines->pluck('source_transaction_line_id')->unique()->values()->all();
-            $sourceLines = $this->repository->sourceTransactionLines($workspaceId, $transactionId, $sourceIds);
+            $sourceLines = $this->repository->lockSourceTransactionLines($workspaceId, $transactionId, $sourceIds);
             $productIds = $fulfilmentLines->pluck('product_id')->unique()->sort()->values()->all();
             $this->repository->lockProducts($workspaceId, $businessId, $productIds);
 
@@ -222,12 +222,18 @@ final class SalesReturnBusinessObject
             $lines = $this->repository->returnLines($workspaceId, $returnId);
             $productIds = $lines->pluck('product_id')->unique()->sort()->values()->all();
             $this->repository->lockProducts($workspaceId, $businessId, $productIds);
+            $onHandRows = $this->repository->onHandQuantities($workspaceId, $businessId, $productIds);
+            $remainingOnHand = [];
+            foreach ($productIds as $productId) {
+                $remainingOnHand[$productId] = BigDecimal::of((string) ($onHandRows->get($productId)->quantity_on_hand ?? '0'));
+            }
             foreach ($lines as $line) {
                 $movement = $this->repository->movementForReturnLine($workspaceId, (string) $line->id);
                 if ($movement === null) {
                     throw new SalesReturnRuleViolation('The original return stock movement is missing.', 409);
                 }
-                $onHand = BigDecimal::of($this->repository->onHandQuantity($workspaceId, $businessId, (string) $line->product_id));
+                $productId = (string) $line->product_id;
+                $onHand = $remainingOnHand[$productId] ?? BigDecimal::zero();
                 $quantity = BigDecimal::of((string) $movement->quantity_delta);
                 if ($onHand->isLessThan($quantity)) {
                     throw new SalesReturnRuleViolation(
@@ -237,6 +243,7 @@ final class SalesReturnBusinessObject
                         'VALIDATION_FAILED'
                     );
                 }
+                $remainingOnHand[$productId] = $onHand->minus($quantity);
                 $this->repository->createInventoryMovement([
                     'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId, 'business_id' => $businessId,
                     'product_id' => $line->product_id, 'goods_receipt_line_id' => null,

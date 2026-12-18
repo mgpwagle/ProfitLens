@@ -51,7 +51,7 @@ final class SalesReturnController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
         try {
             $result = $bo->reverse($context['workspace_id'], $businessId, $context['branch_id'], $returnId, $context['user_id'], $data['reason'], $audit);
-            return response()->json($result['data'], $result['status']);
+            return response()->json(['data' => $result['data']], $result['status']);
         } catch (SalesReturnRuleViolation $exception) {
             return $this->domainError($exception);
         }
