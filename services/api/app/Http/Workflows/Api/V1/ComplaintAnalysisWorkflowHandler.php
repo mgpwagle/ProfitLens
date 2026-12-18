@@ -1,5 +1,5 @@
 <?php
-namespace App\BusinessObjects\Features;
+namespace App\Http\Workflows\Api\V1;
 
 use App\BusinessObjects\Features\F8ComplaintAnalysisBusinessObject;
 use App\Services\AuditLogger;
