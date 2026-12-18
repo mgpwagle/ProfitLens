@@ -4,7 +4,6 @@ namespace App\Http\Workflows\Api\V1;
 
 use App\BusinessObjects\Features\F1ProfitLeakageBusinessObject;
 use App\Services\AuditLogger;
-use App\BusinessObjects\Features\F1ProfitLeakageBusinessObject;
 use Illuminate\Http\Request;
 
 use Illuminate\Support\Facades\Log;
@@ -155,9 +154,6 @@ class F1ProfitLeakageWorkflowHandler
             'custom_thresholds.anomaly_amount' => ['sometimes', 'numeric', 'gt:0'],
         ]);
         $existing = $bo->getSettings($workspace, $businessId);
-        $thresholds = array_key_exists('custom_thresholds', $data)
-            ? $data['custom_thresholds']
-            : ($existing?->custom_thresholds ? json_decode($existing->custom_thresholds, true) : []);
         $bo->saveSettings($workspace, $businessId, $user, $data, $audit);
         
         return $this->settings($request, $businessId, $bo);
