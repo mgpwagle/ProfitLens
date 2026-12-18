@@ -3,17 +3,17 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\BusinessObjects\PlatformBusinessObject;
+use App\Http\Controllers\Controller;
+use App\Http\Workflows\Api\V1\WorkspaceWorkflowHandler;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
-use App\BusinessObjects\Features\WorkspaceWorkflowBusinessObject;
-use App\Http\Controllers\Controller;
 
 class WorkspaceController extends Controller
 {
-    public function __construct(private readonly WorkspaceWorkflowBusinessObject $businessObject) {}
+    public function __construct(private readonly WorkspaceWorkflowHandler $handler) {}
 
-    public function store(Request $request,PlatformBusinessObject $bo,AuditLogger $audit)
+    public function store(Request $request, PlatformBusinessObject $businessObject, AuditLogger $audit)
     {
-        return $this->businessObject->store($request, $bo, $audit);
+        return $this->handler->store($request, $businessObject, $audit);
     }
 }
