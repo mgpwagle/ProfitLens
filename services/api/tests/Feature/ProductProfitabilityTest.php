@@ -195,6 +195,141 @@ class ProductProfitabilityTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_sales_return_partial_replay_over_return_and_cross_business_idempotency_are_enforced(): void
+    {
+        [$token, $workspace, $business, $userId, $sale, $fulfilmentLine, $productId] =
+            $this->salesReturnFixture('sales-return-replay@example.com');
+
+        $key = (string) Str::uuid();
+        $payload = [
+            'idempotency_key' => $key,
+            'return_date' => '2026-12-12',
+            'lines' => [['fulfilment_line_id' => $fulfilmentLine, 'quantity_returned' => '1.0000']],
+        ];
+        $first = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$sale}/returns", $payload)
+            ->assertCreated()->assertJsonPath('data.idempotent_replay', false);
+        $returnId = $first->json('data.id');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$sale}/returns", $payload)
+            ->assertOk()->assertJsonPath('data.id', $returnId)
+            ->assertJsonPath('data.idempotent_replay', true);
+        $this->assertSame(1, DB::table('sales_return_lines')->where('workspace_id', $workspace)
+            ->where('sales_return_id', $returnId)->count());
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$sale}/returns", [
+                'idempotency_key' => (string) Str::uuid(),
+                'return_date' => '2026-12-12',
+                'lines' => [['fulfilment_line_id' => $fulfilmentLine, 'quantity_returned' => '1.0001']],
+            ])->assertUnprocessable();
+
+        $secondBusiness = (string) Str::uuid();
+        DB::table('businesses')->insert([
+            'id' => $secondBusiness, 'workspace_id' => $workspace, 'business_code' => 'SECOND',
+            'legal_name' => 'Second Return Business', 'timezone_name' => 'Asia/Kolkata',
+            'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+        $otherSale = $this->createApprovedInvoice($token, $workspace, $secondBusiness, 'SALES_INVOICE',
+            'Other Customer', 'RETURN-COLLISION-001', '100.00', '1.0000', '100.0000', '100.00');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$secondBusiness}/transactions/{$otherSale}/returns", $payload)
+            ->assertUnprocessable();
+    }
+
+    public function test_sales_return_cannot_be_reversed_after_credit_note_is_applied(): void
+    {
+        [$token, $workspace, $business, $userId, $sale, $fulfilmentLine] =
+            $this->salesReturnFixture('sales-return-credit@example.com');
+        $posted = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$sale}/returns", [
+                'idempotency_key' => (string) Str::uuid(), 'return_date' => '2026-12-12',
+                'lines' => [['fulfilment_line_id' => $fulfilmentLine, 'quantity_returned' => '1.0000']],
+            ])->assertCreated();
+        $returnId = $posted->json('data.id');
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/returns/{$returnId}/apply-credit", [
+                'amount' => '10.00', 'idempotency_key' => (string) Str::uuid(),
+            ])->assertOk();
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/returns/{$returnId}/reverse", [
+                'reason' => 'Attempt reversal after credit application',
+            ])->assertStatus(409);
+    }
+
+    public function test_sales_return_cannot_be_reversed_after_returned_stock_is_consumed(): void
+    {
+        [$token, $workspace, $business, $userId, $sale, $fulfilmentLine, $productId] =
+            $this->salesReturnFixture('sales-return-stock@example.com');
+        $posted = $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$sale}/returns", [
+                'idempotency_key' => (string) Str::uuid(), 'return_date' => '2026-12-12',
+                'lines' => [['fulfilment_line_id' => $fulfilmentLine, 'quantity_returned' => '1.0000']],
+            ])->assertCreated();
+        $returnId = $posted->json('data.id');
+
+        $laterSale = $this->createApprovedInvoice($token, $workspace, $business, 'SALES_INVOICE',
+            'Later Customer', 'RETURN-STOCK-CONSUME-001', '900.00', '9.0000', '100.0000', '900.00');
+        $laterLine = (string) DB::table('business_transaction_lines')->where('workspace_id', $workspace)
+            ->where('transaction_id', $laterSale)->value('id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$laterSale}/fulfilments", [
+                'idempotency_key' => (string) Str::uuid(), 'fulfilled_date' => '2026-12-13',
+                'lines' => [['transaction_line_id' => $laterLine, 'product_id' => $productId, 'quantity_fulfilled' => '9.0000']],
+            ])->assertCreated();
+
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/returns/{$returnId}/reverse", [
+                'reason' => 'Attempt reversal after stock consumption',
+            ])->assertUnprocessable();
+    }
+
+    /** @return array{string,string,string,string,string,string,string} */
+    private function salesReturnFixture(string $email): array
+    {
+        Storage::fake('private');
+        [$token, $workspace, $business, $userId] = $this->ownerAndBusiness($email);
+        $unitId = (string) Str::uuid();
+        DB::table('units')->insert([
+            'id' => $unitId, 'workspace_id' => $workspace, 'unit_code' => 'EA',
+            'display_name' => 'Each', 'dimension_key' => 'COUNT',
+            'created_by_user_id' => $userId, 'created_at' => now(),
+        ]);
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/products", [
+                'sku' => 'RETURN-ITEM', 'name' => 'Return Test Item', 'base_unit_id' => $unitId,
+            ])->assertCreated();
+        $productId = (string) DB::table('products')->where('workspace_id', $workspace)
+            ->where('business_id', $business)->where('sku', 'RETURN-ITEM')->value('id');
+
+        $purchase = $this->createApprovedInvoice($token, $workspace, $business, 'PURCHASE_INVOICE',
+            'Return Supplier', 'RETURN-P-001', '100.00', '10.0000', '10.0000', '100.00');
+        $purchaseLine = (string) DB::table('business_transaction_lines')->where('workspace_id', $workspace)
+            ->where('transaction_id', $purchase)->value('id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$purchase}/goods-receipts", [
+                'idempotency_key' => (string) Str::uuid(), 'received_date' => '2026-12-10',
+                'lines' => [['transaction_line_id' => $purchaseLine, 'product_id' => $productId, 'quantity_received' => '10.0000']],
+            ])->assertCreated();
+
+        $sale = $this->createApprovedInvoice($token, $workspace, $business, 'SALES_INVOICE',
+            'Return Customer', 'RETURN-S-001', '200.00', '2.0000', '100.0000', '200.00');
+        $saleLine = (string) DB::table('business_transaction_lines')->where('workspace_id', $workspace)
+            ->where('transaction_id', $sale)->value('id');
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspace)
+            ->postJson("/api/v1/workspace/businesses/{$business}/transactions/{$sale}/fulfilments", [
+                'idempotency_key' => (string) Str::uuid(), 'fulfilled_date' => '2026-12-11',
+                'lines' => [['transaction_line_id' => $saleLine, 'product_id' => $productId, 'quantity_fulfilled' => '2.0000']],
+            ])->assertCreated();
+        $fulfilmentLine = (string) DB::table('sales_fulfilment_lines')->where('workspace_id', $workspace)
+            ->where('source_transaction_line_id', $saleLine)->value('id');
+
+        return [$token, $workspace, $business, (string) $userId, $sale, $fulfilmentLine, $productId];
+    }
+
     private function enableFeature(string $workspace): void
     {
         DB::table('workspace_feature_entitlements')->insert([
