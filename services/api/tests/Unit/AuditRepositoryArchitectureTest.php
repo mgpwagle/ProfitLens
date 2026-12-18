@@ -28,7 +28,8 @@ class AuditRepositoryArchitectureTest extends TestCase
 
                 return ($metadata['safe'] ?? null) === 'kept'
                     && ! array_key_exists('password', $metadata)
-                    && ! array_key_exists('nested', $metadata) === false;
+                    && ($metadata['nested']['count'] ?? null) === 2
+                    && ! array_key_exists('token', $metadata['nested'] ?? []);
             }));
 
         app()->instance(AuditRepository::class, $repository);
