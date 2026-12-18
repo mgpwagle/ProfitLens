@@ -1,11 +1,12 @@
 <?php
 namespace App\BusinessObjects;
+use App\Repositories\WorkspaceMembershipRepository;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
 final class WorkspaceMembershipBusinessObject {
- public function __construct(private readonly TableBusinessObjectRegistry $tables) {}
+ public function __construct(private readonly TableBusinessObjectRegistry $tables, private readonly WorkspaceMembershipRepository $repository) {}
  private function emailHash(string $email): string { $key=(string)config('identity.email_lookup_key'); abort_if(strlen($key)<32,500,'Identity lookup key is not configured.'); return hash_hmac('sha256',mb_strtolower(trim($email)),$key); }
  public function members(string $workspaceId): Collection {
   $members=$this->tables->get('workspace_memberships')->query(['workspace_id'=>$workspaceId,'status'=>'ACTIVE'],[],[],2000)->whereNull('revoked_at');
@@ -25,8 +26,7 @@ final class WorkspaceMembershipBusinessObject {
  public function accept(string $token,string $userId,string $email,\App\Services\AuditLogger $audit): array {
   $invitations=$this->tables->get('workspace_invitations'); $members=$this->tables->get('workspace_memberships'); $hash=hash('sha256',$token); $invite=null;
   $invitations->transaction(function()use($invitations,$members,$hash,$userId,$email,$audit,&$invite):void {
-   $matches=$invitations->query(['token_hash'=>$hash,'status'=>'PENDING'],[['expires_at','>',now()]],[],1)->whereNull('revoked_at');
-   $invite=$matches->first();
+   $invite=$this->repository->lockPendingInvitationByTokenHash($hash);
    if(!$invite||!hash_equals($invite->invited_email_lookup_hash,$this->emailHash($email))) throw ValidationException::withMessages(['invitation_token'=>'This invitation is invalid, expired or belongs to another account.']);
    $membership=$members->find(['workspace_id'=>$invite->workspace_id],['user_id'=>$userId]);
    if($membership) $members->update(['workspace_id'=>$invite->workspace_id],['user_id'=>$userId],['role_key'=>$invite->role_key,'status'=>'ACTIVE','revoked_at'=>null]);
@@ -44,7 +44,7 @@ final class WorkspaceMembershipBusinessObject {
  public function revokeMember(string $workspaceId,string $targetId,string $actorId,\App\Services\AuditLogger $audit): void {
   $members=$this->tables->get('workspace_memberships'); $target=$members->find(['workspace_id'=>$workspaceId,'status'=>'ACTIVE'],['user_id'=>$targetId]); abort_unless($target&&!$target->revoked_at,404); abort_if($target->role_key==='OWNER',409,'Workspace owner must transfer ownership before leaving.');
   $business=$this->tables->get('workspace_business_access'); $branch=$this->tables->get('workspace_branch_access');
-  $members->transaction(function()use($members,$business,$branch,$workspaceId,$targetId,$actorId,$audit):void{$members->update(['workspace_id'=>$workspaceId],['user_id'=>$targetId],['status'=>'REVOKED','revoked_at'=>now()]);$business->delete(['workspace_id'=>$workspaceId,'user_id'=>$targetId],['user_id'=>$targetId]);$branch->delete(['workspace_id'=>$workspaceId,'user_id'=>$targetId],['user_id'=>$targetId]);$audit->record('WORKSPACE_MEMBER_REVOKED',$workspaceId,$actorId,['member_user_id'=>$targetId]);});
+  $members->transaction(function()use($members,$business,$branch,$workspaceId,$targetId,$actorId,$audit):void{$members->update(['workspace_id'=>$workspaceId],['user_id'=>$targetId],['status'=>'REVOKED','revoked_at'=>now()]);$this->repository->deleteBusinessAndBranchAccess($workspaceId,$targetId);$audit->record('WORKSPACE_MEMBER_REVOKED',$workspaceId,$actorId,['member_user_id'=>$targetId]);});
  }
  public function revokeInvitation(string $workspaceId,string $invitationId,string $actorId,\App\Services\AuditLogger $audit): bool {
   $table=$this->tables->get('workspace_invitations'); $changed=$table->update(['workspace_id'=>$workspaceId],['id'=>$invitationId,'status'=>'PENDING'],['status'=>'REVOKED','revoked_at'=>now()]);

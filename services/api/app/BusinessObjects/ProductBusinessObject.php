@@ -58,7 +58,7 @@ final class ProductBusinessObject {
  public function revokeUnitConversion(string $workspaceId,string $businessId,string $productId,string $conversionId,string $userId,\App\Services\AuditLogger $audit): array {
   $table=$this->tables->get('product_unit_conversions'); $table->transaction(function()use($workspaceId,$businessId,$productId,$conversionId,$userId,$audit,$table):void{
    $this->assertBusiness($workspaceId,$businessId); $row=$table->find(['workspace_id'=>$workspaceId,'business_id'=>$businessId,'product_id'=>$productId,'status'=>'CONFIRMED'],['id'=>$conversionId]); abort_unless($row!==null,404);
-   $table->update(['workspace_id'=>$workspaceId],['id'=>$conversionId,'status'=>'CONFIRMED'],['status'=>'REVOKED','revoked_by_user_id'=>$userId,'revoked_at'=>now()]);
+   $table->update(['workspace_id'=>$workspaceId,'business_id'=>$businessId],['id'=>$conversionId,'status'=>'CONFIRMED'],['status'=>'REVOKED','revoked_by_user_id'=>$userId,'revoked_at'=>now()]);
    $audit->record('PRODUCT_UNIT_CONVERSION_REVOKED',$workspaceId,$userId,['conversion_id'=>$conversionId,'product_id'=>$productId,'business_id'=>$businessId]);
   }); return ['id'=>$conversionId,'status'=>'REVOKED'];
  }
