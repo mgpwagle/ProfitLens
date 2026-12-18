@@ -12,6 +12,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
+use App\BusinessObjects\Features\F7ExpenseLeakBusinessObject;
+
 class ExpenseLeakDetectorController extends Controller
 {
     public function __construct(private readonly F7ExpenseLeakWorkflowBusinessObject $businessObject)

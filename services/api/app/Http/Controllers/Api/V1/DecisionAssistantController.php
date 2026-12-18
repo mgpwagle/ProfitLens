@@ -8,6 +8,8 @@ use App\Services\FeatureEntitlementService;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
 
+use App\BusinessObjects\Features\F10DecisionAssistantBusinessObject;
+
 class DecisionAssistantController extends Controller
 {
     public function __construct(private readonly F10DecisionAssistantWorkflowBusinessObject $businessObject)

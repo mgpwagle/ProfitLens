@@ -5,6 +5,17 @@ namespace App\Http\Controllers\Api\V1;
 use App\BusinessObjects\Features\WorkspaceFileWorkflowBusinessObject;
 use App\Http\Controllers\Controller;
 
+use App\BusinessObjects\WorkspaceFileBusinessObject;
+use App\Services\AuditLogger;
+use App\Services\FileSafetyScanner;
+use App\Services\FileStorageGuard;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
 class WorkspaceFileController extends Controller
 {
     public function __construct(private readonly WorkspaceFileWorkflowBusinessObject $businessObject) {}
