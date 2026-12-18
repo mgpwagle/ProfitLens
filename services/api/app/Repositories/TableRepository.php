@@ -1,27 +1,185 @@
 <?php
+
 namespace App\Repositories;
+
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
-abstract class TableRepository {
- abstract protected function table(): string;
- protected function scoped(array $scope): Builder {
-  if($scope===[]) throw new InvalidArgumentException('An explicit table scope is required.');
-  foreach(array_keys($scope) as $column) if(!is_string($column)||!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/',$column)) throw new InvalidArgumentException('Invalid scope column.');
-  return DB::table($this->table())->where($scope);
- }
- public function transaction(callable $callback): mixed { return DB::transaction($callback); }
- public function list(array $scope,int $limit=500): Collection { return $this->scoped($scope)->limit(max(1,min($limit,2000)))->get(); }
- public function find(array $scope,array $identity): ?object { if($identity===[]) throw new InvalidArgumentException('A table-specific identity is required.'); return $this->scoped($scope)->where($identity)->first(); }
- public function insert(array $attributes): bool { if($attributes===[]) throw new InvalidArgumentException('Insert attributes are required.'); return DB::table($this->table())->insert($attributes); }
- public function update(array $scope,array $identity,array $attributes): int { if($identity===[]||$attributes===[]) throw new InvalidArgumentException('Identity and update attributes are required.'); foreach(array_keys($scope) as $key) unset($attributes[$key]); if(array_key_exists('id',$identity)) unset($attributes['id']); return $attributes===[]?0:$this->scoped($scope)->where($identity)->update($attributes); }
- public function delete(array $scope,array $identity): int { if($identity===[]) throw new InvalidArgumentException('A table-specific identity is required.'); return $this->scoped($scope)->where($identity)->delete(); }
- public function query(array $scope,array $filters=[],array $orders=[],int $limit=500): Collection {
-  $query=$this->scoped($scope);
-  foreach($filters as $filter) { if(!is_array($filter)||count($filter)!==3) throw new InvalidArgumentException('Filters must be [column, operator, value].'); [$column,$operator,$value]=$filter; if(!is_string($column)||!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/',$column)||!in_array(strtolower((string)$operator),['=','!=','<>','>','>=','<','<=','like'],true)) throw new InvalidArgumentException('Invalid filter.'); $query->where($column,$operator,$value); }
-  foreach($orders as $order) { if(!is_array($order)||count($order)!==2) throw new InvalidArgumentException('Orders must be [column, direction].'); [$column,$direction]=$order; if(!is_string($column)||!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/',$column)||!in_array(strtolower((string)$direction),['asc','desc'],true)) throw new InvalidArgumentException('Invalid order clause.'); $query->orderBy($column,$direction); }
-  return $query->limit(max(1,min($limit,2000)))->get();
- }
- public function upsert(array $identity,array $values): int { if($identity===[]||$values===[]) throw new InvalidArgumentException('Upsert identity and values are required.'); return DB::table($this->table())->updateOrInsert($identity,$values)?1:0; }
+
+abstract class TableRepository
+{
+    abstract protected function table(): string;
+
+    /**
+     * Tenant keys are derived from the actual table schema. This makes tenant
+     * scope mandatory at the persistence boundary rather than relying on each
+     * caller to remember which columns a table owns.
+     *
+     * @return list<string>
+     */
+    private function requiredTenantColumns(): array
+    {
+        $table = $this->table();
+        $columns = [];
+
+        foreach (['workspace_id', 'business_id'] as $column) {
+            if (Schema::hasColumn($table, $column)) {
+                $columns[] = $column;
+            }
+        }
+
+        return $columns;
+    }
+
+    private function assertTenantScope(array $scope, string $operation): void
+    {
+        foreach ($this->requiredTenantColumns() as $column) {
+            if (! array_key_exists($column, $scope) || $scope[$column] === null || $scope[$column] === '') {
+                throw new InvalidArgumentException(
+                    "The {$operation} operation on [{$this->table()}] requires [{$column}] tenant scope."
+                );
+            }
+        }
+    }
+
+    private function assertTenantValues(array $values, array $scope, string $operation): void
+    {
+        $this->assertTenantScope($scope, $operation);
+
+        foreach ($this->requiredTenantColumns() as $column) {
+            if (array_key_exists($column, $values) && (string) $values[$column] !== (string) $scope[$column]) {
+                throw new InvalidArgumentException(
+                    "The {$operation} operation cannot change tenant key [{$column}] on [{$this->table()}]."
+                );
+            }
+        }
+    }
+
+    protected function scoped(array $scope): Builder
+    {
+        if ($scope === []) {
+            throw new InvalidArgumentException('An explicit table scope is required.');
+        }
+
+        foreach (array_keys($scope) as $column) {
+            if (! is_string($column) || ! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $column)) {
+                throw new InvalidArgumentException('Invalid scope column.');
+            }
+        }
+
+        $this->assertTenantScope($scope, 'read');
+
+        return DB::table($this->table())->where($scope);
+    }
+
+    public function transaction(callable $callback): mixed
+    {
+        return DB::transaction($callback);
+    }
+
+    public function list(array $scope, int $limit = 500): Collection
+    {
+        return $this->scoped($scope)->limit(max(1, min($limit, 2000)))->get();
+    }
+
+    public function find(array $scope, array $identity): ?object
+    {
+        if ($identity === []) {
+            throw new InvalidArgumentException('A table-specific identity is required.');
+        }
+
+        return $this->scoped($scope)->where($identity)->first();
+    }
+
+    public function insert(array $attributes): bool
+    {
+        if ($attributes === []) {
+            throw new InvalidArgumentException('Insert attributes are required.');
+        }
+
+        $this->assertTenantScope($attributes, 'insert');
+
+        return DB::table($this->table())->insert($attributes);
+    }
+
+    public function update(array $scope, array $identity, array $attributes): int
+    {
+        if ($identity === [] || $attributes === []) {
+            throw new InvalidArgumentException('Identity and update attributes are required.');
+        }
+
+        $this->assertTenantValues($attributes, $scope, 'update');
+
+        foreach ($this->requiredTenantColumns() as $key) {
+            unset($attributes[$key]);
+        }
+
+        if (array_key_exists('id', $identity)) {
+            unset($attributes['id']);
+        }
+
+        return $attributes === [] ? 0 : $this->scoped($scope)->where($identity)->update($attributes);
+    }
+
+    public function delete(array $scope, array $identity): int
+    {
+        if ($identity === []) {
+            throw new InvalidArgumentException('A table-specific identity is required.');
+        }
+
+        return $this->scoped($scope)->where($identity)->delete();
+    }
+
+    public function query(array $scope, array $filters = [], array $orders = [], int $limit = 500): Collection
+    {
+        $query = $this->scoped($scope);
+
+        foreach ($filters as $filter) {
+            if (! is_array($filter) || count($filter) !== 3) {
+                throw new InvalidArgumentException('Filters must be [column, operator, value].');
+            }
+
+            [$column, $operator, $value] = $filter;
+            if (! is_string($column)
+                || ! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $column)
+                || ! in_array(strtolower((string) $operator), ['=', '!=', '<>', '>', '>=', '<', '<=', 'like'], true)) {
+                throw new InvalidArgumentException('Invalid filter.');
+            }
+
+            $query->where($column, $operator, $value);
+        }
+
+        foreach ($orders as $order) {
+            if (! is_array($order) || count($order) !== 2) {
+                throw new InvalidArgumentException('Orders must be [column, direction].');
+            }
+
+            [$column, $direction] = $order;
+            if (! is_string($column)
+                || ! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $column)
+                || ! in_array(strtolower((string) $direction), ['asc', 'desc'], true)) {
+                throw new InvalidArgumentException('Invalid order clause.');
+            }
+
+            $query->orderBy($column, $direction);
+        }
+
+        return $query->limit(max(1, min($limit, 2000)))->get();
+    }
+
+    public function upsert(array $identity, array $values): int
+    {
+        if ($identity === [] || $values === []) {
+            throw new InvalidArgumentException('Upsert identity and values are required.');
+        }
+
+        // Tenant keys must be part of the match identity, never merely values
+        // that could overwrite a row belonging to another workspace/business.
+        $this->assertTenantScope($identity, 'upsert');
+        $this->assertTenantValues($values, $identity, 'upsert');
+
+        return DB::table($this->table())->updateOrInsert($identity, $values) ? 1 : 0;
+    }
 }
