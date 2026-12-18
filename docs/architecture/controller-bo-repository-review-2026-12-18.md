@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-18  
 **Reviewed branch:** `main`  
-**Reviewed commit:** `d1b8652739052c0d945a2192b54a1acb580d2b3f`  
+**Reviewed commit:** `bdfd829eaa5aeed2786eea03044a9caaf5ff9434`  
 **Scope:** API V1 controllers, Business Objects, workflow BOs/handler, repositories, registries, architecture tests and tenant-scope tests.
 
 ## 1. Executive verdict
@@ -214,3 +214,44 @@ A component is complete only when all of the following are true:
 
 ---
 **Final verdict: architecture migration remains open. Use this document as the fix register; do not treat it as an approval or completion certificate.**
+
+
+## 11. Enforceable layer contracts and migration acceptance gate
+
+The target architecture in Section 2 is normative for all API V1 features. Apply these rules to new code and every migration; do not treat them as guidance that can be waived by adding a wrapper.
+
+### Controller / HTTP handler contract
+- Extract authenticated user, workspace, membership and route identifiers from the HTTP request.
+- Validate request shape and transport-level constraints before invoking the BO.
+- Invoke authorization services and pass the resulting explicit actor/scope context to the BO.
+- Pass validated scalar/array command data; never pass the Illuminate Request object into a BO.
+- Map typed domain errors/results to the existing API status, headers and response body. Preserve existing route contracts unless an explicitly approved API change is required.
+- No SQL, query builder, Eloquent persistence, transaction orchestration or business calculations.
+
+### Business Object contract
+- Be framework-independent at the transport and persistence boundaries.
+- Accept explicit actor/scope identifiers and validated command data, not Request or HTTP objects.
+- Orchestrate use cases and own eligibility, policy-independent business rules, calculations and state transitions.
+- Consume repository facts and decide their business meaning. For example, compare requested return quantity with fulfilled quantity less posted returns; the repository only supplies the fulfilment rows and aggregate facts.
+- Raise typed domain errors/results. Do not use HTTP status codes, validation/HTTP exceptions, abort helpers, response helpers, Controller inheritance, DB/Schema facades, Eloquent models or query builders.
+
+### Repository contract
+- Expose domain-specific persistence operations with explicit tenant/business scope in their inputs.
+- Own query construction, joins, aggregates, row locks, writes, transaction boundaries and database concurrency primitives.
+- Return persistence facts/records; do not decide eligibility, calculate credits/COGS, enforce business policy, map errors to HTTP or select status codes.
+- Do not use generic TableRepository wrappers as a substitute for domain repositories for transactional workflows.
+
+### Shared infrastructure contract
+- Authorization, audit, storage, entitlement and similar cross-cutting services must be injected through explicit interfaces/contracts.
+- Keep each service limited to its cross-cutting responsibility. A service must not become a hidden repository for unrelated domain tables or produce HTTP responses.
+
+### Vertical migration is complete only when all gates pass
+1. The controller/handler owns request extraction, validation, authorization invocation and HTTP mapping; it passes explicit validated inputs to the BO.
+2. The BO contains no HTTP, framework request, database facade, schema facade, Eloquent or query-builder dependency.
+3. The dedicated repository owns every database read/write, lock, aggregate query and transaction for that use case; repository methods expose facts rather than business decisions.
+4. Existing route, response, permission, audit, accounting and idempotency behavior is preserved.
+5. Tests cover success, invalid business states, duplicate/replay behavior, concurrency/locking, and cross-workspace/business/branch isolation as applicable.
+6. Static architecture tests enforce the boundaries above, including negative assertions against forbidden imports/calls.
+7. Targeted tests, MySQL integration tests and required CI jobs pass on the exact commit being certified.
+
+**Current implementation status:** the SalesReturn source rechecked on `main` at this review update still violates the BO and controller contracts: its BO accepts `Request`, calls `DB::`, performs HTTP validation/abort/response work, and its controller passes the raw request through. No SalesReturn vertical migration is certified by this document update. The other five transactional components and the workflow/shared-BO findings remain open until each is re-inspected and passes the same gates.
