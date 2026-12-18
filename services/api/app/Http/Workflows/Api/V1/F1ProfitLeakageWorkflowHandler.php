@@ -1,8 +1,8 @@
 <?php
 
-namespace App\BusinessObjects\Features;
+namespace App\Http\Workflows\Api\V1;
 
-use App\Http\Controllers\Controller;
+use App\BusinessObjects\Features\F1ProfitLeakageBusinessObject;
 use App\Services\AuditLogger;
 use App\BusinessObjects\Features\F1ProfitLeakageBusinessObject;
 use Illuminate\Http\Request;
@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
-class F1ProfitLeakageWorkflowBusinessObject extends Controller
+class F1ProfitLeakageWorkflowHandler
 {
     private const TYPES = ['PURCHASE', 'SALE', 'RETURN', 'WASTAGE', 'STOCK_ADJUSTMENT', 'DISCOUNT'];
 

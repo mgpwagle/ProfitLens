@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\BusinessObjects\Features\F1ProfitLeakageWorkflowBusinessObject;
+use App\Http\Workflows\Api\V1\F1ProfitLeakageWorkflowHandler;
 use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use App\BusinessObjects\Features\F1ProfitLeakageBusinessObject;
@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 class ProfitLeakageController extends Controller
 {
-    public function __construct(private readonly F1ProfitLeakageWorkflowBusinessObject $businessObject)
+    public function __construct(private readonly F1ProfitLeakageWorkflowHandler $businessObject)
     {
     }
 
