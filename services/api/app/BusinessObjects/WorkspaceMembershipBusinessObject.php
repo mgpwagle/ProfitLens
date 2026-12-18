@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\BusinessObjects;
+namespace App\BusinessObjects;
 
-use App\\Repositories\\WorkspaceMembershipRepository;
-use App\\Services\\AuditLogger;
-use Illuminate\\Support\\Collection;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\ValidationException;
+use App\Repositories\WorkspaceMembershipRepository;
+use App\Services\AuditLogger;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 final class WorkspaceMembershipBusinessObject
 {

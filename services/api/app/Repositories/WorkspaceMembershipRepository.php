@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Repositories;
+namespace App\Repositories;
 
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 
 final class WorkspaceMembershipRepository
 {
