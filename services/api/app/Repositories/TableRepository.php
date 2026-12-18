@@ -12,20 +12,12 @@ abstract class TableRepository
 {
     abstract protected function table(): string;
 
-    /**
-     * Tenant keys are derived from the actual table schema. This makes tenant
-     * scope mandatory at the persistence boundary rather than relying on each
-     * caller to remember which columns a table owns.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     private function requiredTenantColumns(): array
     {
-        $table = $this->table();
         $columns = [];
-
         foreach (['workspace_id', 'business_id'] as $column) {
-            if (Schema::hasColumn($table, $column)) {
+            if (Schema::hasColumn($this->table(), $column)) {
                 $columns[] = $column;
             }
         }
@@ -36,7 +28,12 @@ abstract class TableRepository
     private function assertTenantScope(array $scope, string $operation): void
     {
         foreach ($this->requiredTenantColumns() as $column) {
-            if ($column === 'business_id' && $operation === 'read') {\n                continue;\n            }\n            if (! array_key_exists($column, $scope) || $scope[$column] === null || $scope[$column] === '') {
+            // Workspace-level access/catalogue reads intentionally span businesses.
+            if ($column === 'business_id' && $operation === 'read') {
+                continue;
+            }
+
+            if (! array_key_exists($column, $scope) || $scope[$column] === null || $scope[$column] === '') {
                 throw new InvalidArgumentException(
                     "The {$operation} operation on [{$this->table()}] requires [{$column}] tenant scope."
                 );
@@ -57,7 +54,23 @@ abstract class TableRepository
         }
     }
 
-    protected function scoped(array $scope): Builder
+    private function mergeTenantIdentity(array $scope, array $identity): array
+    {
+        foreach ($this->requiredTenantColumns() as $column) {
+            if (array_key_exists($column, $scope) && array_key_exists($column, $identity)
+                && (string) $scope[$column] !== (string) $identity[$column]) {
+                throw new InvalidArgumentException("Conflicting tenant identity [{$column}] for [{$this->table()}].");
+            }
+
+            if (! array_key_exists($column, $scope) && array_key_exists($column, $identity)) {
+                $scope[$column] = $identity[$column];
+            }
+        }
+
+        return $scope;
+    }
+
+    protected function scoped(array $scope, string $operation = 'read'): Builder
     {
         if ($scope === []) {
             throw new InvalidArgumentException('An explicit table scope is required.');
@@ -110,7 +123,8 @@ abstract class TableRepository
             throw new InvalidArgumentException('Identity and update attributes are required.');
         }
 
-        $tenantScope = $this->mergeTenantIdentity($scope, $identity);\n        $this->assertTenantValues($attributes, $tenantScope, 'update');
+        $tenantScope = $this->mergeTenantIdentity($scope, $identity);
+        $this->assertTenantValues($attributes, $tenantScope, 'update');
 
         foreach ($this->requiredTenantColumns() as $key) {
             unset($attributes[$key]);
@@ -129,7 +143,9 @@ abstract class TableRepository
             throw new InvalidArgumentException('A table-specific identity is required.');
         }
 
-        $tenantScope = $this->mergeTenantIdentity($scope, $identity);\n        $this->assertTenantScope($tenantScope, 'delete');\n\n        return $this->scoped($tenantScope, 'delete')->where($identity)->delete();
+        $tenantScope = $this->mergeTenantIdentity($scope, $identity);
+
+        return $this->scoped($tenantScope, 'delete')->where($identity)->delete();
     }
 
     public function query(array $scope, array $filters = [], array $orders = [], int $limit = 500): Collection
@@ -175,8 +191,6 @@ abstract class TableRepository
             throw new InvalidArgumentException('Upsert identity and values are required.');
         }
 
-        // Tenant keys must be part of the match identity, never merely values
-        // that could overwrite a row belonging to another workspace/business.
         $this->assertTenantScope($identity, 'upsert');
         $this->assertTenantValues($values, $identity, 'upsert');
 
