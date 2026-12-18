@@ -2,23 +2,21 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\BusinessObjects\PlatformBusinessObject;
-use App\Services\AuditLogger;
-use Illuminate\Http\Request;
-use App\BusinessObjects\Features\BusinessWorkflowBusinessObject;
 use App\Http\Controllers\Controller;
+use App\Http\Workflows\Api\V1\BusinessWorkflowHandler;
+use Illuminate\Http\Request;
 
 class BusinessController extends Controller
 {
-    public function __construct(private readonly BusinessWorkflowBusinessObject $businessObject) {}
+    public function __construct(private readonly BusinessWorkflowHandler $handler) {}
 
-    public function store(Request $request,PlatformBusinessObject $bo,AuditLogger $audit)
+    public function store(Request $request)
     {
-        return $this->businessObject->store($request, $bo, $audit);
+        return $this->handler->store($request);
     }
 
-    public function index(Request $request,PlatformBusinessObject $bo)
+    public function index(Request $request)
     {
-        return $this->businessObject->index($request, $bo);
+        return $this->handler->index($request);
     }
 }
