@@ -14,6 +14,12 @@ class WorkspaceBusinessAccess
             return false;
         }
 
+        // Authorization must never grant access to a business outside the
+        // selected workspace, including for workspace owners and admins.
+        if (! $this->repository->activeBusinessBelongsToWorkspace($workspaceId, $businessId)) {
+            return false;
+        }
+
         if (in_array(strtoupper($role), ['OWNER', 'ADMIN'], true)) {
             return true;
         }

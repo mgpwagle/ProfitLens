@@ -20,6 +20,12 @@ final class WorkspaceAccessRepository
             ->whereNull('revoked_at')->first();
     }
 
+    public function activeBusinessBelongsToWorkspace(string $workspaceId, string $businessId): bool
+    {
+        return DB::table('businesses')->where('workspace_id', $workspaceId)
+            ->where('id', $businessId)->where('status', 'ACTIVE')->exists();
+    }
+
     public function allowsBusiness(string $workspaceId, string $userId, string $businessId): bool
     {
         return DB::table('workspace_business_access')->where('workspace_id', $workspaceId)
