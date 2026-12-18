@@ -1,62 +1,20 @@
 <?php
-
 namespace App\Http\Controllers\Api\V1;
-
-use App\BusinessObjects\Features\F7ExpenseLeakWorkflowBusinessObject;
+use App\BusinessObjects\Features\F7ExpenseLeakBusinessObject;
 use App\Http\Controllers\Controller;
-use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
+use App\Http\Workflows\Api\V1\F7ExpenseLeakWorkflowHandler;
 use App\Services\AuditLogger;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
-
-use App\BusinessObjects\Features\F7ExpenseLeakBusinessObject;
-
-class ExpenseLeakDetectorController extends Controller
+final class ExpenseLeakDetectorController extends Controller
 {
-    public function __construct(private readonly F7ExpenseLeakWorkflowBusinessObject $businessObject)
-    {
-    }
-
-    public function index(Request $request, string $businessId, WorkspaceBusinessAccess $access, F7ExpenseLeakBusinessObject $bo)
-    {
-        return $this->businessObject->index($request, $businessId, $access, $bo);
-    }
-
-    public function store(Request $request, string $businessId, WorkspaceBusinessAccess $access, F7ExpenseLeakBusinessObject $bo)
-    {
-        return $this->businessObject->store($request, $businessId, $access, $bo);
-    }
-
-    public function importCsv(Request $request, string $businessId, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
-    {
-        return $this->businessObject->importCsv($request, $businessId, $access, $audit, $bo);
-    }
-
-    public function dashboard(Request $request, string $businessId, WorkspaceBusinessAccess $access, F7ExpenseLeakBusinessObject $bo)
-    {
-        return $this->businessObject->dashboard($request, $businessId, $access, $bo);
-    }
-
-    public function alertAction(Request $request, string $businessId, string $alertKey, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
-    {
-        return $this->businessObject->alertAction($request, $businessId, $alertKey, $access, $audit, $bo);
-    }
-
-    public function post(Request $request, string $businessId, string $expenseId, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
-    {
-        return $this->businessObject->post($request, $businessId, $expenseId, $access, $audit, $bo);
-    }
-
-    public function reverse(Request $request, string $businessId, string $expenseId, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
-    {
-        return $this->businessObject->reverse($request, $businessId, $expenseId, $access, $audit, $bo);
-    }
-
-    public function correct(Request $request, string $businessId, string $expenseId, WorkspaceBusinessAccess $access, AuditLogger $audit, F7ExpenseLeakBusinessObject $bo)
-    {
-        return $this->businessObject->correct($request, $businessId, $expenseId, $access, $audit, $bo);
-    }
+ public function __construct(private readonly F7ExpenseLeakWorkflowHandler $handler) {}
+ public function index(Request $r,string $businessId,WorkspaceBusinessAccess $a,F7ExpenseLeakBusinessObject $bo){return $this->handler->index($r,$businessId,$a,$bo);}
+ public function store(Request $r,string $businessId,WorkspaceBusinessAccess $a,F7ExpenseLeakBusinessObject $bo){return $this->handler->store($r,$businessId,$a,$bo);}
+ public function importCsv(Request $r,string $businessId,WorkspaceBusinessAccess $a,AuditLogger $audit,F7ExpenseLeakBusinessObject $bo){return $this->handler->importCsv($r,$businessId,$a,$audit,$bo);}
+ public function dashboard(Request $r,string $businessId,WorkspaceBusinessAccess $a,F7ExpenseLeakBusinessObject $bo){return $this->handler->dashboard($r,$businessId,$a,$bo);}
+ public function alertAction(Request $r,string $businessId,string $alertKey,WorkspaceBusinessAccess $a,AuditLogger $audit,F7ExpenseLeakBusinessObject $bo){return $this->handler->alertAction($r,$businessId,$alertKey,$a,$audit,$bo);}
+ public function post(Request $r,string $businessId,string $expenseId,WorkspaceBusinessAccess $a,AuditLogger $audit,F7ExpenseLeakBusinessObject $bo){return $this->handler->post($r,$businessId,$expenseId,$a,$audit,$bo);}
+ public function reverse(Request $r,string $businessId,string $expenseId,WorkspaceBusinessAccess $a,AuditLogger $audit,F7ExpenseLeakBusinessObject $bo){return $this->handler->reverse($r,$businessId,$expenseId,$a,$audit,$bo);}
+ public function correct(Request $r,string $businessId,string $expenseId,WorkspaceBusinessAccess $a,AuditLogger $audit,F7ExpenseLeakBusinessObject $bo){return $this->handler->correct($r,$businessId,$expenseId,$a,$audit,$bo);}
 }

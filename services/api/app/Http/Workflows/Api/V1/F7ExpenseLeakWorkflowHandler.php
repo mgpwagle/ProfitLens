@@ -1,8 +1,7 @@
 <?php
 
-namespace App\BusinessObjects\Features;
+namespace App\Http\Workflows\Api\V1;
 
-use App\Http\Controllers\Controller;
 use App\BusinessObjects\Features\F7ExpenseLeakBusinessObject;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -12,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
-class F7ExpenseLeakWorkflowBusinessObject extends Controller
+final class F7ExpenseLeakWorkflowHandler
 {
     private const CATEGORIES = [
         'RENT_PREMISES', 'UTILITIES', 'PAYROLL_STAFF', 'TRANSPORT_DELIVERY',
