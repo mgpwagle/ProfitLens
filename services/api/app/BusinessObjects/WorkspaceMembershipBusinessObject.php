@@ -43,8 +43,7 @@ final class WorkspaceMembershipBusinessObject {
  }
  public function revokeMember(string $workspaceId,string $targetId,string $actorId,\App\Services\AuditLogger $audit): void {
   $members=$this->tables->get('workspace_memberships'); $target=$members->find(['workspace_id'=>$workspaceId,'status'=>'ACTIVE'],['user_id'=>$targetId]); abort_unless($target&&!$target->revoked_at,404); abort_if($target->role_key==='OWNER',409,'Workspace owner must transfer ownership before leaving.');
-  $business=$this->tables->get('workspace_business_access'); $branch=$this->tables->get('workspace_branch_access');
-  $members->transaction(function()use($members,$business,$branch,$workspaceId,$targetId,$actorId,$audit):void{$members->update(['workspace_id'=>$workspaceId],['user_id'=>$targetId],['status'=>'REVOKED','revoked_at'=>now()]);$this->repository->deleteBusinessAndBranchAccess($workspaceId,$targetId);$audit->record('WORKSPACE_MEMBER_REVOKED',$workspaceId,$actorId,['member_user_id'=>$targetId]);});
+  $members->transaction(function()use($members,$workspaceId,$targetId,$actorId,$audit):void{$members->update(['workspace_id'=>$workspaceId],['user_id'=>$targetId],['status'=>'REVOKED','revoked_at'=>now()]);$this->repository->deleteBusinessAndBranchAccess($workspaceId,$targetId);$audit->record('WORKSPACE_MEMBER_REVOKED',$workspaceId,$actorId,['member_user_id'=>$targetId]);});
  }
  public function revokeInvitation(string $workspaceId,string $invitationId,string $actorId,\App\Services\AuditLogger $audit): bool {
   $table=$this->tables->get('workspace_invitations'); $changed=$table->update(['workspace_id'=>$workspaceId],['id'=>$invitationId,'status'=>'PENDING'],['status'=>'REVOKED','revoked_at'=>now()]);
