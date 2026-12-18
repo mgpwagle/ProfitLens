@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\BusinessObjects\Features\F6ProductProfitabilityBusinessObject;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
+use Brick\Math\BigDecimal;
 
 class ProductProfitabilityWorkflowBusinessObject extends Controller
 {
