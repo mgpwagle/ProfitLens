@@ -35,7 +35,7 @@ final class F10DecisionAssistantBusinessObject extends AbstractFeatureBusinessOb
             if (! $entitlements->allows($workspaceId, 'expense_leak_detector') || ! $this->tableExists('f7_expenses')) {
                 return $this->abstain('Expense records are unavailable or the Expense Leak Detector feature is not enabled.', $from, $to);
             }
-            $rows = $bo->expenseSummary($workspaceId, $businessId, $from, $to);
+            $rows = $this->expenseSummary($workspaceId, $businessId, $from, $to);
             if ($rows->isEmpty()) return $this->abstain('There are no posted expense records in the selected period.', $from, $to);
             if ($rows->count() > 1) return $this->abstain('Expenses use multiple currencies. I will not combine different currencies into one total.', $from, $to);
             $row = $rows->first();
@@ -55,10 +55,10 @@ final class F10DecisionAssistantBusinessObject extends AbstractFeatureBusinessOb
 
         if (preg_match('/\\b(complaint|complaints|customer issue|customer issues)\\b/', $question)) {
             if ($tier !== 'PRO') return $this->abstain('Complaint analytics is part of the Pro F10 allowance. Growth currently includes posted-expense questions.', $from, $to);
-            if (! $entitlements->allows($workspaceId, 'customer_complaint_analysis') || ! $bo->tableExists('f8_complaint_cases')) {
+            if (! $entitlements->allows($workspaceId, 'customer_complaint_analysis') || ! $this->tableExists('f8_complaint_cases')) {
                 return $this->abstain('Complaint records are unavailable or the Customer Complaint Analysis feature is not enabled.', $from, $to);
             }
-            $rows = $bo->complaintSummary($workspaceId, $businessId, $from, $to);
+            $rows = $this->complaintSummary($workspaceId, $businessId, $from, $to);
             $count = (int) $rows->sum('record_count');
             if ($count === 0) return $this->abstain('There are no complaint records in the selected period.', $from, $to);
             $breakdown = $rows->map(fn ($row) => ['status' => $row->status, 'count' => (int) $row->record_count])->values()->all();
