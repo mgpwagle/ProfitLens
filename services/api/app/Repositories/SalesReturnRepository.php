@@ -76,7 +76,7 @@ final class SalesReturnRepository
 
         return (object) [
             'quantity' => (string) (clone $query)->sum('sales_return_lines.quantity_returned'),
-            'cogs' => (string) (clone $query)->sum('sales_return_lines.cogs_reversed'),
+            'cogs' => (string) ((clone $query)->sum('sales_return_lines.cogs_reversed') ?? '0'),
         ];
     }
 
