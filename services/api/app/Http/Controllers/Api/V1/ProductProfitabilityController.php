@@ -5,8 +5,6 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\BusinessObjects\Features\F6ProductProfitabilityBusinessObject;
 use App\Services\WorkspaceBusinessAccess;
-use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 use Illuminate\Http\Request;
 
 class ProductProfitabilityController extends Controller
