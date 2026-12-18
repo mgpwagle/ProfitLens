@@ -166,7 +166,7 @@ class DecisionAssistantController extends Controller
         }
 
         $normalized = mb_strtolower($question);
-        $answer = $bo->answerDeterministically($normalized, $workspaceId, $businessId, $from, $to, $quotaState['tier'], $bo, $entitlements);
+        $answer = $bo->answerDeterministically($normalized, $workspaceId, $businessId, $from, $to, $quotaState['tier'], $entitlements);
         $userMessageId = (string) \Illuminate\Support\Str::uuid();
         $assistantMessageId = (string) \Illuminate\Support\Str::uuid();
         $bo->persistAnswer($workspaceId, $businessId, $userId, $conversationId, $question, $answer, $userMessageId, $assistantMessageId);
