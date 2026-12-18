@@ -125,7 +125,7 @@ Do not rename a class and call the migration complete. Confirm the controller in
 | QueryRepository + Repository contract | Generic workspace-scoped CRUD contract | Avoid using as a universal repository abstraction for domain workflows; consider limiting to simple table resources. |
 | IdentityRepository | User/session/workspace identity persistence | Generally appropriate repository ownership; keep authentication/business policy in Identity BO/service, not SQL repository. |
 | WorkspaceAccessRepository | Workspace, membership, business/branch access and entitlement queries | Appropriate persistence role; ensure authorization policy stays in WorkspaceBusinessAccess/domain policy layer. |
-| WorkspaceMembershipRepository | Invitation token lock and member grant deletion | Good domain-specific persistence methods; extend for all membership reads/writes currently handled by generic table BOs or other repositories. |
+| WorkspaceMembershipRepository | Invitation token lock, member/grant reads and writes, invitation persistence, workspace-scoped transaction execution | Membership BO now delegates membership/invitation persistence to this repository instead of generic table BOs. Remaining HTTP abort/domain-error cleanup is tracked under shared BO cleanup; CI validation for this change is pending. |
 | ProductProfitabilityRepository | Query-specific F6 data retrieval | Good direction; ensure it contains only SQL/data access and no HTTP aborts or business policy. |
 
 ## 8. Architecture test gaps
