@@ -28,7 +28,7 @@ class BusinessObjectArchitectureTest extends TestCase {
  public function test_identity_business_object_has_no_http_or_database_transport_dependencies(): void {
   $source=file_get_contents((new \\ReflectionClass(IdentityBusinessObject::class))->getFileName());
   $this->assertIsString($source);
-  $this->assertStringNotContainsString('Illuminate\\\\Http\\\\Request',$source);
+  $this->assertStringNotContainsString('Illuminate\\Http\\Request',$source);
   $this->assertStringNotContainsString('DB::',$source);
   $this->assertStringNotContainsString('::query()',$source);
  }
