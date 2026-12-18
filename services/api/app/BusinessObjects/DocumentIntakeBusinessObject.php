@@ -3,8 +3,6 @@
 namespace App\BusinessObjects;
 
 use App\Http\Controllers\Controller;
-
-use App\Http\Controllers\Controller;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use App\Services\AuditLogger;
