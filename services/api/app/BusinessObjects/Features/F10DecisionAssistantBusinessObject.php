@@ -29,10 +29,10 @@ final class F10DecisionAssistantBusinessObject extends AbstractFeatureBusinessOb
     public function proposal(string $w,string $b,string $p): ?object { return $this->repository->proposal($w,$b,$p); }
     public function decideProposal(string $w,string $b,string $p,array $d): int { return $this->repository->decideProposal($w,$b,$p,$d); }
 
-    public function answerDeterministically(string $question, string $workspaceId, string $businessId, string $from, string $to, string $tier, F10DecisionAssistantBusinessObject $bo, FeatureEntitlementService $entitlements): array
+    public function answerDeterministically(string $question, string $workspaceId, string $businessId, string $from, string $to, string $tier, FeatureEntitlementService $entitlements): array
     {
         if (preg_match('/\\b(expense|expenses|spend|spending|costs)\\b/', $question)) {
-            if (! $entitlements->allows($workspaceId, 'expense_leak_detector') || ! $bo->tableExists('f7_expenses')) {
+            if (! $entitlements->allows($workspaceId, 'expense_leak_detector') || ! $this->tableExists('f7_expenses')) {
                 return $this->abstain('Expense records are unavailable or the Expense Leak Detector feature is not enabled.', $from, $to);
             }
             $rows = $bo->expenseSummary($workspaceId, $businessId, $from, $to);
@@ -55,7 +55,7 @@ final class F10DecisionAssistantBusinessObject extends AbstractFeatureBusinessOb
 
         if (preg_match('/\\b(complaint|complaints|customer issue|customer issues)\\b/', $question)) {
             if ($tier !== 'PRO') return $this->abstain('Complaint analytics is part of the Pro F10 allowance. Growth currently includes posted-expense questions.', $from, $to);
-            if (! app(FeatureEntitlementService::class)->allows($workspaceId, 'customer_complaint_analysis') || ! $bo->tableExists('f8_complaint_cases')) {
+            if (! $entitlements->allows($workspaceId, 'customer_complaint_analysis') || ! $bo->tableExists('f8_complaint_cases')) {
                 return $this->abstain('Complaint records are unavailable or the Customer Complaint Analysis feature is not enabled.', $from, $to);
             }
             $rows = $bo->complaintSummary($workspaceId, $businessId, $from, $to);
