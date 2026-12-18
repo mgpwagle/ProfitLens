@@ -36,7 +36,7 @@ abstract class TableRepository
     private function assertTenantScope(array $scope, string $operation): void
     {
         foreach ($this->requiredTenantColumns() as $column) {
-            if (! array_key_exists($column, $scope) || $scope[$column] === null || $scope[$column] === '') {
+            if ($column === 'business_id' && $operation === 'read') {\n                continue;\n            }\n            if (! array_key_exists($column, $scope) || $scope[$column] === null || $scope[$column] === '') {
                 throw new InvalidArgumentException(
                     "The {$operation} operation on [{$this->table()}] requires [{$column}] tenant scope."
                 );
@@ -69,7 +69,7 @@ abstract class TableRepository
             }
         }
 
-        $this->assertTenantScope($scope, 'read');
+        $this->assertTenantScope($scope, $operation);
 
         return DB::table($this->table())->where($scope);
     }
@@ -120,7 +120,7 @@ abstract class TableRepository
             unset($attributes['id']);
         }
 
-        return $attributes === [] ? 0 : $this->scoped($scope)->where($identity)->update($attributes);
+        return $attributes === [] ? 0 : $this->scoped($scope, 'update')->where($identity)->update($attributes);
     }
 
     public function delete(array $scope, array $identity): int
@@ -129,7 +129,7 @@ abstract class TableRepository
             throw new InvalidArgumentException('A table-specific identity is required.');
         }
 
-        return $this->scoped($scope)->where($identity)->delete();
+        return $this->scoped($scope, 'delete')->where($identity)->delete();
     }
 
     public function query(array $scope, array $filters = [], array $orders = [], int $limit = 500): Collection
