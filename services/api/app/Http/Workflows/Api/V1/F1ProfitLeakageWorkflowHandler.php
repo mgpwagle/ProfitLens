@@ -153,7 +153,6 @@ class F1ProfitLeakageWorkflowHandler
             'custom_thresholds.margin_drop_percentage_points' => ['sometimes', 'numeric', 'gt:0', 'max:100'],
             'custom_thresholds.anomaly_amount' => ['sometimes', 'numeric', 'gt:0'],
         ]);
-        $existing = $bo->getSettings($workspace, $businessId);
         $bo->saveSettings($workspace, $businessId, $user, $data, $audit);
         
         return $this->settings($request, $businessId, $bo);
