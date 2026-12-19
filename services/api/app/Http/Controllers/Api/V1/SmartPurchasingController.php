@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\BusinessObjects\Features\F9SmartPurchasingWorkflowBusinessObject;
+use App\Http\Workflows\Api\V1\F9SmartPurchasingWorkflowHandler;
 use App\Http\Controllers\Controller;
 
 use App\BusinessObjects\Features\F9SmartPurchasingBusinessObject;
@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Validator;
 
 class SmartPurchasingController extends Controller
 {
-    public function __construct(private readonly F9SmartPurchasingWorkflowBusinessObject $businessObject) {}
+    public function __construct(private readonly F9SmartPurchasingWorkflowHandler $businessObject) {}
 
     public function settings(Request $request,string $businessId,WorkspaceBusinessAccess $access,F9SmartPurchasingBusinessObject $bo)
     {
