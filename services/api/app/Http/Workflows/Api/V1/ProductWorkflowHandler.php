@@ -1,12 +1,11 @@
 <?php
-namespace App\BusinessObjects\Features;
+namespace App\Http\Workflows\Api\V1;
 use App\BusinessObjects\ProductBusinessObject;
-use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-class ProductWorkflowBusinessObject extends Controller {
+final class ProductWorkflowHandler {
  private function authorizeBusiness(Request $request,string $businessId,WorkspaceBusinessAccess $access): string {
   $workspaceId=(string)$request->attributes->get('workspace_id'); $membership=$request->attributes->get('workspace_membership');
   abort_unless($access->allows($workspaceId,(string)$request->user()->id,(string)$membership->role_key,$businessId),404); return $workspaceId;

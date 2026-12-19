@@ -7,12 +7,12 @@ use App\Services\AuditLogger;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use App\BusinessObjects\Features\ProductWorkflowBusinessObject;
+use App\Http\Workflows\Api\V1\ProductWorkflowHandler;
 use App\Http\Controllers\Controller;
 
 class ProductController extends Controller
 {
-    public function __construct(private readonly ProductWorkflowBusinessObject $businessObject) {}
+    public function __construct(private readonly ProductWorkflowHandler $businessObject) {}
 
     public function index(Request $request,string $businessId,WorkspaceBusinessAccess $access,ProductBusinessObject $bo)
     {
