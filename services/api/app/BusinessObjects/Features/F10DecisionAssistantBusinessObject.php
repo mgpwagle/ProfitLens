@@ -2,13 +2,24 @@
 
 namespace App\BusinessObjects\Features;
 
+use App\BusinessObjects\AbstractFeatureBusinessObject;
+use App\BusinessObjects\ArchitectureMap;
+use App\BusinessObjects\TableBusinessObjectRegistry;
 use App\Repositories\F10DecisionAssistantRepository;
 use Illuminate\Support\Collection;
 use App\Services\FeatureEntitlementService;
 
-final class F10DecisionAssistantBusinessObject
+final class F10DecisionAssistantBusinessObject extends AbstractFeatureBusinessObject
 {
-    public function __construct(private readonly F10DecisionAssistantRepository $repository) {}
+    public function __construct(TableBusinessObjectRegistry $tables, private readonly F10DecisionAssistantRepository $repository)
+    {
+        parent::__construct($tables);
+    }
+
+    protected function ownedTables(): array
+    {
+        return ArchitectureMap::featureTables()['F10'];
+    }
     public function activeBusiness(string $w,string $b): bool { return $this->repository->activeBusiness($w,$b); }
     public function tableExists(string $t): bool { return $this->repository->tableExists($t); }
     public function sourceCount(string $t,string $w,string $b,string $d,string $f,string $to,?string $sc,?string $sv): int { return $this->repository->sourceCount($t,$w,$b,$d,$f,$to,$sc,$sv); }
