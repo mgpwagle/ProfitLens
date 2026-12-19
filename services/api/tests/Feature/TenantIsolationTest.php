@@ -96,6 +96,12 @@ class TenantIsolationTest extends TestCase
         $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceB)
             ->getJson('/api/v1/workspace/businesses')->assertForbidden();
 
+        // A valid workspace-A session must not gain access by substituting a
+        // business ID owned by workspace B in the resource URL.
+        $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceA)
+            ->getJson('/api/v1/workspace/businesses/'.$businessB.'/products')
+            ->assertForbidden();
+
         $this->withToken($tokenB)->withHeader('X-Workspace-ID', $workspaceB)
             ->getJson('/api/v1/workspace/businesses')
             ->assertOk()->assertJsonCount(1, 'data')
