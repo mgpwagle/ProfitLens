@@ -12,12 +12,12 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
 use Illuminate\Validation\Rule;
-use App\BusinessObjects\Features\WorkspaceMembershipWorkflowBusinessObject;
+use App\Http\Workflows\Api\V1\WorkspaceMembershipWorkflowHandler;
 use App\Http\Controllers\Controller;
 
 class WorkspaceMembershipController extends Controller
 {
-    public function __construct(private readonly WorkspaceMembershipWorkflowBusinessObject $businessObject) {}
+    public function __construct(private readonly WorkspaceMembershipWorkflowHandler $businessObject) {}
 
     public function members(Request $request,WorkspaceMembershipBusinessObject $bo)
     {

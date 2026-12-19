@@ -1,7 +1,6 @@
 <?php
-namespace App\BusinessObjects\Features;
+namespace App\Http\Workflows\Api\V1;
 use App\BusinessObjects\WorkspaceMembershipBusinessObject;
-use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use App\Mail\AccountSecurityMail;
 use Illuminate\Http\Request;
@@ -11,7 +10,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
 use Illuminate\Validation\Rule;
-class WorkspaceMembershipWorkflowBusinessObject extends Controller {
+final class WorkspaceMembershipWorkflowHandler {
  public function members(Request $request,WorkspaceMembershipBusinessObject $bo) { return response()->json(['data'=>$bo->members((string)$request->attributes->get('workspace_id'))]); }
  public function invite(Request $request,AuditLogger $audit,WorkspaceMembershipBusinessObject $bo) {
   $data=$request->validate(['email'=>['required','email:rfc','max:254'],'role_key'=>['required',Rule::in(['ADMIN','MANAGER','ACCOUNTANT','INVENTORY_OPERATOR','VIEWER'])]]);
