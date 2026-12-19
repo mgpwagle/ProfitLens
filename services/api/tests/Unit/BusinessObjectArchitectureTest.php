@@ -44,4 +44,31 @@ class BusinessObjectArchitectureTest extends TestCase {
   }
  }
 
+
+ public function test_domain_business_objects_do_not_depend_on_http_or_persistence_infrastructure(): void {
+  $root=app_path('BusinessObjects');
+  $iterator=new \\RecursiveIteratorIterator(new \\RecursiveDirectoryIterator($root, \\FilesystemIterator::SKIP_DOTS));
+  $forbidden=[
+   'HTTP Request' => '/(?:use|new)\\s+Illuminate\\\\Http\\\\Request|\\\\Illuminate\\\\Http\\\\Request/',
+   'HTTP controller inheritance' => '/extends\\s+(?:\\\\?App\\\\Http\\\\Controllers\\\\Controller|Controller)\\b/',
+   'HTTP response generation' => '/\\bresponse\\s*\\(/',
+   'HTTP abort handling' => '/\\babort\\s*\\(/',
+   'database facade' => '/\\bDB\\s*::/',
+   'schema facade' => '/\\bSchema\\s*::/',
+   'Eloquent model dependency' => '/Illuminate\\\\Database\\\\Eloquent\\\\Model/',
+   'query builder dependency' => '/(?:Illuminate\\\\Database\\\\(?:Query\\\\Builder|Eloquent\\\\Builder)|::query\\s*\\()/',
+  ];
+  foreach($iterator as $file) {
+   if(!$file->isFile() || $file->getExtension()!=='php') continue;
+   $path=$file->getPathname();
+   // Table BOs are persistence adapters by design; they are not domain BOs.
+   if(str_contains($path, DIRECTORY_SEPARATOR.'Tables'.DIRECTORY_SEPARATOR)) continue;
+   $source=file_get_contents($path);
+   $this->assertIsString($source);
+   foreach($forbidden as $label=>$pattern) {
+    $this->assertDoesNotMatchRegularExpression($pattern,$source,basename($path).' contains forbidden '.$label.' dependency.');
+   }
+  }
+ }
+
 }
