@@ -59,6 +59,7 @@ class BusinessObjectArchitectureTest extends TestCase {
    'database facade' => ['regex'=>'/\\bDB\\s*::/'],
    'schema facade' => ['regex'=>'/\\bSchema\\s*::/'],
   ];
+  $violations=[];
   foreach($iterator as $file) {
    if(!$file->isFile() || $file->getExtension()!=='php') continue;
    $path=$file->getPathname();
@@ -67,9 +68,10 @@ class BusinessObjectArchitectureTest extends TestCase {
    $this->assertIsString($source);
    foreach($forbidden as $label=>$rule) {
     $found=isset($rule['needle']) ? str_contains($source,$rule['needle']) : preg_match($rule['regex'],$source)===1;
-    $this->assertFalse($found,basename($path).' contains forbidden '.$label.' dependency.');
+    if($found) $violations[]=str_replace($root.DIRECTORY_SEPARATOR,'',$path).' contains forbidden '.$label.' dependency';
    }
   }
+  $this->assertSame([], $violations, "Business object architecture violations:\\n".implode("\\n",$violations));
  }
 
 }
