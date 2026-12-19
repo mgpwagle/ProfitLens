@@ -1,14 +1,13 @@
 <?php
 
-namespace App\BusinessObjects\Features;
+namespace App\Http\Workflows\Api\V1;
 
 use App\BusinessObjects\Features\SupplierPriceBusinessObject;
-use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
 
-class SupplierPriceWorkflowBusinessObject extends Controller
+final class SupplierPriceWorkflowHandler
 {
     public function history(Request $request, string $businessId, string $productId, WorkspaceBusinessAccess $access, SupplierPriceBusinessObject $prices)
     {
