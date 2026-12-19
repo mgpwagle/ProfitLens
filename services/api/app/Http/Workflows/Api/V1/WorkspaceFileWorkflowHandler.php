@@ -1,9 +1,8 @@
 <?php
 
-namespace App\BusinessObjects\Features;
+namespace App\Http\Workflows\Api\V1;
 
 use App\BusinessObjects\WorkspaceFileBusinessObject;
-use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
 use App\Services\FileSafetyScanner;
 use App\Services\FileStorageGuard;
@@ -14,7 +13,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
-class WorkspaceFileWorkflowBusinessObject extends Controller
+final class WorkspaceFileWorkflowHandler
 {
     public function index(Request $request, WorkspaceFileBusinessObject $files)
     {

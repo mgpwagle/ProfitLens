@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\BusinessObjects\Features\WorkspaceFileWorkflowBusinessObject;
+use App\Http\Workflows\Api\V1\WorkspaceFileWorkflowHandler;
 use App\Http\Controllers\Controller;
 
 use App\BusinessObjects\WorkspaceFileBusinessObject;
@@ -18,7 +18,7 @@ use Throwable;
 
 class WorkspaceFileController extends Controller
 {
-    public function __construct(private readonly WorkspaceFileWorkflowBusinessObject $businessObject) {}
+    public function __construct(private readonly WorkspaceFileWorkflowHandler $businessObject) {}
 
     public function index(Request $request, WorkspaceFileBusinessObject $files)
     {
