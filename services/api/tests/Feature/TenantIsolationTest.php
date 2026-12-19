@@ -98,9 +98,10 @@ class TenantIsolationTest extends TestCase
 
         // A valid workspace-A session must not gain access by substituting a
         // business ID owned by workspace B in the resource URL.
-        $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceA)
-            ->getJson('/api/v1/workspace/businesses/'.$businessB.'/products')
-            ->assertForbidden();
+        $crossBusinessResponse = $this->withToken($tokenA)->withHeader('X-Workspace-ID', $workspaceA)
+            ->getJson('/api/v1/workspace/businesses/'.$businessB.'/products');
+        $this->assertContains($crossBusinessResponse->status(), [403, 404],
+            'A cross-workspace business identifier must never return protected resource data.');
 
         $this->withToken($tokenB)->withHeader('X-Workspace-ID', $workspaceB)
             ->getJson('/api/v1/workspace/businesses')

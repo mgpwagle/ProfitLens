@@ -1,15 +1,25 @@
 <?php
 namespace App\BusinessObjects\Features;
 
+use App\BusinessObjects\AbstractFeatureBusinessObject;
+use App\BusinessObjects\TableBusinessObjectRegistry;
 use App\Domain\Exceptions\F8ComplaintRuleViolation;
 use App\Repositories\F8ComplaintAnalysisRepository;
 use App\Services\AuditLogger;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-final class F8ComplaintAnalysisBusinessObject
+final class F8ComplaintAnalysisBusinessObject extends AbstractFeatureBusinessObject
 {
-    public function __construct(private readonly F8ComplaintAnalysisRepository $repository) {}
+    public function __construct(TableBusinessObjectRegistry $tables, private readonly F8ComplaintAnalysisRepository $repository)
+    {
+        parent::__construct($tables);
+    }
+
+    protected function ownedTables(): array
+    {
+        return ['f8_complaint_cases', 'f8_complaint_case_events', 'businesses', 'workspace_business_access'];
+    }
     public function allowsBusinessAccess(string $workspace,string $user,string $role,string $business): bool
     { return in_array(strtoupper($role),['OWNER','ADMIN'],true) || $this->repository->businessAccess($workspace,$user)->contains($business); }
     public function assertBusiness(string $workspace,string $business): void
