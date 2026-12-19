@@ -47,7 +47,7 @@ class BusinessObjectArchitectureTest extends TestCase {
 
  public function test_domain_business_objects_do_not_depend_on_http_or_persistence_infrastructure(): void {
   $root=app_path('BusinessObjects');
-  $iterator=new \\RecursiveIteratorIterator(new \\RecursiveDirectoryIterator($root, \\FilesystemIterator::SKIP_DOTS));
+  $iterator=new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
   $backslash=chr(92);
   $forbidden=[
    'HTTP Request' => ['needle'=>'Illuminate'.$backslash.'Http'.$backslash.'Request'],
