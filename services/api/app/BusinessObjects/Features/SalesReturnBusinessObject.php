@@ -25,7 +25,7 @@ final class SalesReturnBusinessObject
                 throw new SalesReturnRuleViolation('Credit notes can only be created against a sales invoice.', 422, ['transaction' => ['Credit notes can only be created against a sales invoice.']], 'VALIDATION_FAILED');
             }
 
-            $existing = $this->repository->findByIdempotencyKey($workspaceId, $data['idempotency_key']);
+            $existing = $this->repository->lockByIdempotencyKey($workspaceId, $data['idempotency_key']);
             if ($existing !== null) {
                 if ($existing->business_id !== $businessId || $existing->sales_transaction_id !== $transactionId) {
                     throw new SalesReturnRuleViolation(
