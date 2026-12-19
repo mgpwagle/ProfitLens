@@ -35,7 +35,6 @@ class TenantIsolationTest extends TestCase
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspaceId)
             ->getJson('/api/v1/workspace/context')->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/workspaces')->assertOk()->assertJsonCount(0, 'data');
-        $this->withToken($token)->getJson('/api/v1/workspaces')->assertOk()->assertJsonCount(0, 'data');
 
         DB::table('workspace_memberships')->insert([
             'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId,
@@ -125,9 +124,20 @@ class TenantIsolationTest extends TestCase
             'base_currency' => 'INR', 'created_at' => now(), 'updated_at' => now(),
         ]);
         $userId = DB::table('users')->where('email_lookup_hash', hash_hmac('sha256', 'revoked@example.com', (string) config('identity.email_lookup_key')))->value('id');
+        $membershipId = (string) Str::uuid();
         DB::table('workspace_memberships')->insert([
-            'id' => (string) Str::uuid(), 'workspace_id' => $workspaceId, 'user_id' => $userId,
-            'role_key' => 'OWNER', 'status' => 'REVOKED', 'created_at' => now(), 'revoked_at' => now(),
+            'id' => $membershipId, 'workspace_id' => $workspaceId, 'user_id' => $userId,
+            'role_key' => 'OWNER', 'status' => 'ACTIVE', 'created_at' => now(),
+        ]);
+
+        // Membership revocation must take effect immediately for an already
+        // authenticated session, not only for memberships revoked at login.
+        $this->withToken($token)->withHeader('X-Workspace-ID', $workspaceId)
+            ->getJson('/api/v1/workspace/context')->assertOk()
+            ->assertJsonPath('data.workspace_id', $workspaceId);
+
+        DB::table('workspace_memberships')->where('id', $membershipId)->update([
+            'status' => 'REVOKED', 'revoked_at' => now(),
         ]);
 
         $this->withToken($token)->withHeader('X-Workspace-ID', $workspaceId)
