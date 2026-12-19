@@ -38,6 +38,12 @@ final class SalesReturnRepository
             ->lockForUpdate()->first();
     }
 
+    public function lockByIdempotencyKey(string $workspaceId, string $key): ?object
+    {
+        return DB::table('sales_returns')->where('workspace_id', $workspaceId)
+            ->where('idempotency_key', $key)->lockForUpdate()->first();
+    }
+
     public function findByIdempotencyKey(string $workspaceId, string $key): ?object
     {
         return DB::table('sales_returns')->where('workspace_id', $workspaceId)
