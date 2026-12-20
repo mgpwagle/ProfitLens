@@ -29,7 +29,7 @@ final class GoodsReceiptController extends Controller
     public function reverse(Request $request,string $businessId,string $receiptId,WorkspaceBusinessAccess $access,AuditLogger $audit,GoodsReceiptBusinessObject $bo)
     {
         $ctx=$this->context($request,$businessId,$access); $data=$request->validate(['reason'=>['required','string','min:5','max:500']]);
-        try { $result=$bo->reverse($ctx['workspace_id'],$businessId,$receiptId,$ctx['user_id'],$data['reason'],$audit); return response()->json($result['data'],$result['status']); }
+        try { $result=$bo->reverse($ctx['workspace_id'],$businessId,$receiptId,$ctx['user_id'],$data['reason'],$audit); return response()->json(['data'=>$result['data']],$result['status']); }
         catch(GoodsReceiptRuleViolation $e) { return $this->domainError($e); }
     }
     public function movements(Request $request,string $businessId,WorkspaceBusinessAccess $access,GoodsReceiptBusinessObject $bo)
