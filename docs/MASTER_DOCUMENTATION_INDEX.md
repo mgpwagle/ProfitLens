@@ -1,89 +1,62 @@
-# ProfitLens — Master Documentation Index
+# ProfitLens Documentation Index
 
-**Canonical index:** this file is the navigation entry point for project documentation.  
-**Repository:** `mgpwagle/ProfitLens`  
-**Last updated:** 9 December 2026
+This is the single entry point for maintained project documentation. Keep canonical requirements, product specifications, architecture/design references, operational runbooks and setup guides. Do not create new status logs or duplicate planning documents; update the master pending-work register instead.
 
-## Current project state
-
-- G0 requirements direction: owner-approved.
-- G1: Account & Workspace screen direction approved; the full G1 exit checklist remains incomplete. The owner explicitly authorized G3 to start, with remaining UX/browser/device/accessibility work carried forward before feature release/pilot.
-- G2 architecture: owner-approved on 7 December 2026. Technical, legal, security, accounting and operational validation gaps remain explicitly tracked.
-- G3 platform foundation: started and authorized. TENANT-02 corrected-code CI passed; OPS-01 encrypted MySQL backup/restore hosted CI passed with production recovery decisions still open; OPS-02 observability implementation is in progress. The first catalogue and F2 supplier-price foundation is implemented but remains in CI/review; all ten feature modules and ledger workflows remain incomplete. See [G3 execution plan](G3_EXECUTION_PLAN_v1.0.md), [MySQL backup/restore runbook](operations/MYSQL_BACKUP_RESTORE.md) and [Observability runbook](operations/OBSERVABILITY.md).
-
-## Project operating context
-
-- [Continuous Execution & Blocker Log](CONTINUOUS_EXECUTION_LOG.md) — current owner directive, delivery sequence, verified evidence and owner questions.\n- [Project Context & Change Log](PROJECT_CONTEXT_LOG.md) — fast-scan project brief, architecture/product invariants, repository map, milestone snapshot, implementation notes and mandatory per-change logging protocol. Read this first at the start of each work session.
-
-## Product and planning
-
-- [Business Requirements Document v1.1](BRD_v1.1.md) — product vision, ten features, shared workflows and business rules.
-- [Project Plan v1.0](PROJECT_PLAN_v1.0.md) — overall phases and milestones.
-- [Implementation Plan v1.1](IMPLEMENTATION_PLAN_v1.1.md) — P0–P10 delivery sequence.
-- [Master Task Backlog v1.0](TASK_BACKLOG_v1.0.md) — stable task IDs, priorities, dependencies and status.
-- [G1 Execution Status](G1_EXECUTION_STATUS.md) — prototype milestone and outstanding UX verification.
-- [G2 Execution Status](G2_EXECUTION_STATUS.md) — owner approval, CI evidence and carry-forward risks.
-- [G3 Execution Plan v1.0](G3_EXECUTION_PLAN_v1.0.md) — platform foundation slices and exit criteria.
-
-## Operations\n\n- [Observability and Queue Operations](operations/OBSERVABILITY.md) — request correlation, JSON logs, queue health signals and production alerting gaps.\n- [MySQL Backup and Restore](operations/MYSQL_BACKUP_RESTORE.md) — encrypted backup/restore procedure and recovery limitations.\n\n## Architecture and engineering
-
-- [Architecture Pack README](architecture/README.md) — architecture artefact catalogue.
-- [G2 Closure Pack v4](architecture/G2_REMEDIATION_CLOSURE_PACK_v4.md) — remediation dispositions and remaining conditions.
-- [Canonical MySQL schema draft](architecture/G2_MYSQL_CANONICAL_SCHEMA_DRAFT_v2.sql) — design/CI reference, not a deployable migration.
-- [OpenAPI 3.1 contract](architecture/openapi-v1.yaml) — API contract baseline.
-- [Catalogue and Supplier Price API Contract v1](architecture/API_CATALOGUE_AND_SUPPLIER_PRICE_CONTRACT_v1.md) — units, products, suppliers/customers, confirmed conversions, supplier price history and evidence rules.
-- [Transactional invariants and tests](architecture/G2_TRANSACTIONAL_INVARIANTS_AND_TESTS_v2.md) — financial/inventory consistency requirements.
-- [RBAC permission matrix](architecture/G2_RBAC_PERMISSION_MATRIX_v1.yaml) — route-level policy reference.
-- [Privacy data inventory](architecture/G2_PRIVACY_DATA_INVENTORY_v1.md) — data classes and legal/provider controls.
-- [Outbox/inbox contract](architecture/G2_OUTBOX_INBOX_CONTRACT_v1.md) — delivery/retry/replay semantics.
-- [OCR evaluation protocol](architecture/G2_OCR_EVALUATION_PROTOCOL_v1.md) — benchmark and confidence requirements.
-- [Workload/SLO model](architecture/G2_WORKLOAD_SLO_MODEL_v1.md) — sizing hypotheses, not measured capacity.
-
-## Requirements and account/business platform
-
+## Product requirements and specifications
+- [Business Requirements Document](BRD_v1.1.md)
 - [Account, business, feature and prompt requirements](requirements/ACCOUNT_BUSINESS_FEATURE_PROMPT_REQUIREMENTS_v1.md)
-- [Account/business/feature/prompt SQL extension v4](architecture/G2_ACCOUNT_BUSINESS_FEATURE_PROMPT_EXTENSION_v4.sql) — schema extension draft; not yet a Laravel migration.
+- [Implementation Plan](IMPLEMENTATION_PLAN_v1.1.md)
+- [F6 Product Profitability](F6_PRODUCT_PROFITABILITY_SPEC.md)
+- [F7 Expense Leak Detector](F7_EXPENSE_LEAK_DETECTOR.md)
+- [F8 Customer Complaint Analysis](F8_CUSTOMER_COMPLAINT_ANALYSIS.md)
+- [F9 Smart Purchasing Assistant](F9_SMART_PURCHASING_ASSISTANT.md)
+- [F10 AI Business Decision Assistant](F10_AI_BUSINESS_DECISION_ASSISTANT.md)
 
-## Operations and runbooks
+## Architecture and design
+- [Architecture index](architecture/README.md)
+- [Architecture blueprint](architecture/G2_ARCHITECTURE_BLUEPRINT_v1.md)
+- [Database physical design](architecture/G2_DATABASE_PHYSICAL_DESIGN_v1.md)
+- [Data model / ERD](architecture/G2_DATA_MODEL_ERD_v1.md)
+- [API contracts](architecture/G2_API_CONTRACTS_v1.md)
+- [API schemas](architecture/G2_API_SCHEMAS_v1.md)
+- [Catalogue and supplier-price API contract](architecture/API_CATALOGUE_AND_SUPPLIER_PRICE_CONTRACT_v1.md)
+- [Ledger invariants](architecture/G2_LEDGER_INVARIANTS_v1.md)
+- [Transactional invariants and tests](architecture/G2_TRANSACTIONAL_INVARIANTS_AND_TESTS_v2.md)
+- [Security and tenancy](architecture/G2_SECURITY_TENANCY_v1.md)
+- [Threat model and test matrix](architecture/G2_THREAT_MODEL_AND_TEST_MATRIX_v1.md)
+- [Privacy data inventory](architecture/G2_PRIVACY_DATA_INVENTORY_v1.md)
+- [Provider abstraction contract](architecture/PROVIDER_ABSTRACTION_CONTRACT_v1.md)
+- [Document extraction provider contract](DOCUMENT_EXTRACTION_PROVIDER_CONTRACT.md)
+- [Outbox/inbox contract](architecture/G2_OUTBOX_INBOX_CONTRACT_v1.md)
+- [State machines and sequences](architecture/G2_STATE_MACHINES_AND_SEQUENCES_v1.md)
+- [Workspace lifecycle](architecture/G2_WORKSPACE_LIFECYCLE_v1.md)
+- [OCR evaluation protocol](architecture/G2_OCR_EVALUATION_PROTOCOL_v1.md)
+- [Metric registry and traceability](architecture/G2_METRIC_REGISTRY_AND_TRACEABILITY_v1.md)
+- [Capacity and operations design](architecture/G2_CAPACITY_AND_OPERATIONS_v1.md)
+- [Workload/SLO model](architecture/G2_WORKLOAD_SLO_MODEL_v1.md)
+- [Architecture decision records](decisions/README.md)
 
-- [MySQL backup and restore](operations/MYSQL_BACKUP_RESTORE.md) — encrypted logical database backup, isolated restore procedure, verification and recovery limitations.
-- [Private file storage operations](operations/FILE_STORAGE_OPERATIONS.md)
+## Engineering and operations
+- [API conventions](api/API_CONVENTIONS_v1.md)
+- [Authorization matrix](security/G3_B03_AUTHORIZATION_MATRIX.md)
+- [BO/repository layer rules](../services/api/docs/architecture/BO_REPOSITORY_LAYER.md)
+- [Table/BO/feature BO architecture](../services/api/docs/architecture/TABLE_BO_FEATURE_BO_ARCHITECTURE.md)
+- [File storage operations](operations/FILE_STORAGE_OPERATIONS.md)
+- [Private file storage](operations/PRIVATE_FILE_STORAGE.md)
+- [MySQL backup and restore](operations/MYSQL_BACKUP_RESTORE.md)
+- [Observability](operations/OBSERVABILITY.md)
 - [Queue operations](operations/QUEUE_OPERATIONS.md)
+- [Master pending-work register](MASTER_PENDING_WORK_REGISTER_v1.0.md)
 
-## Reviews
-
-- [G1 revalidation](reviews/G1_REVALIDATION_ARCHITECT_100_PERSONA_v1.md)
-- [G2 architecture self-review](reviews/G2_ARCHITECTURE_SELF_REVIEW_v1.md)
-- [G2 ten-role architecture review](reviews/G2_TEN_ROLE_ARCHITECTURE_REVIEW_v1.md)
-- [G2 expert-lens re-review round 4](reviews/G2_EXPERT_LENS_REREVIEW_ROUND4_v1.md)
-- [G2 remediation closure review evidence](architecture/G2_REMEDIATION_CLOSURE_PACK_v4.md)
-
-## UX prototype
-
-- [Clickable prototype entry point](mockui/index.html)
-- [Mock UI README](mockui/README.md)
-
-## Repository-level setup
-
-- [README](../README.md)
+## Setup and entry points
+- [Repository README](../README.md)
 - [Developer setup](../SETUP.md)
+- [API README](../services/api/README.md)
+- [Mobile app README](../apps/mobile/README.md)
+- [Clickable prototype README](mockui/README.md)
 
-## Document governance
-
-1. This index is the single navigation entry point; add new canonical documents here.
-2. Prefer updating a current canonical document over creating another numbered variant.
-3. Keep historical reviews as history, but mark superseded design drafts clearly.
-4. Every task marked DONE must link to code/test/CI evidence.
-5. Never describe simulated AI reviewer lenses as independent agents or human sign-off.
-6. Never describe design SQL or a clean-schema CI import as a production migration or upgrade/rollback proof.
-
-- [G3 P1 ten-lens architect review — 8 Dec 2026](reviews/G3_P1_TEN_LENS_ARCHITECT_REVIEW_2026-12-08.md) — conditional foundation pass, findings and remediation order; internal assisted review, not independent external sign-off.
-
-
-## Provider abstraction and integration contracts
-
-- [Provider Abstraction Architecture Contract v1.0](architecture/PROVIDER_ABSTRACTION_CONTRACT_v1.md) — owner-approved vendor-neutral AI/model gateway and payment gateway requirements, database-managed configuration, secure secrets, provider-independent subscriptions, routing/fallback, safety and acceptance tests.
-
-## Current code review and restart
-
-- [ProfitLens codebase review and restart plan — 14 Dec 2026](reviews/PROFITLENS_CODEBASE_REVIEW_AND_RESTART_PLAN_2026-12-14.md) — initial repository inventory, current CI failures, conservative Markdown cleanup decision, feature-by-feature review sequence and evidence-based pending task list. This is a plan/baseline, not a completed code audit.
+## Documentation rules
+1. Update an existing canonical document instead of creating another version or progress log.
+2. Record open work in the master pending-work register.
+3. Keep requirements, design contracts and runbooks; remove superseded reviews, duplicate plans and historical execution logs.
+4. A task is complete only with code, test and CI evidence.
