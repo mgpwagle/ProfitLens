@@ -23,7 +23,7 @@ final class GoodsReceiptController extends Controller
     {
         $ctx=$this->context($request,$businessId,$access);
         $data=$request->validate(['idempotency_key'=>['required','uuid'],'received_date'=>['required','date_format:Y-m-d'],'reference'=>['nullable','string','max:100'],'lines'=>['required','array','min:1','max:500'],'lines.*.transaction_line_id'=>['required','uuid','distinct'],'lines.*.product_id'=>['required','uuid'],'lines.*.quantity_received'=>['required','numeric','gt:0','decimal:0,4']]);
-        try { $result=$bo->store($ctx['workspace_id'],$businessId,$transactionId,$ctx['user_id'],$data,$audit); return response()->json($result['data'],$result['status']); }
+        try { $result=$bo->store($ctx['workspace_id'],$businessId,$transactionId,$ctx['user_id'],$data,$audit); return response()->json(['data'=>$result['data']],$result['status']); }
         catch(GoodsReceiptRuleViolation $e) { return $this->domainError($e); }
     }
     public function reverse(Request $request,string $businessId,string $receiptId,WorkspaceBusinessAccess $access,AuditLogger $audit,GoodsReceiptBusinessObject $bo)
