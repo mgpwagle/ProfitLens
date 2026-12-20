@@ -5,6 +5,7 @@ namespace App\BusinessObjects\Features;
 use App\BusinessObjects\AbstractFeatureBusinessObject;
 use App\BusinessObjects\TableBusinessObjectRegistry;
 use App\Repositories\ProductProfitabilityRepository;
+use App\Domain\Exceptions\DomainRuleViolation;
 use Illuminate\Support\Collection;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -28,7 +29,7 @@ final class F6ProductProfitabilityBusinessObject extends AbstractFeatureBusiness
         $lines = $this->fulfilmentLines($workspaceId, $businessId, $from, $to);
 
         if ($lines->pluck('currency')->unique()->count() > 1) {
-            abort(422, 'A business profitability report cannot combine different currencies.');
+            throw new DomainRuleViolation('A business profitability report cannot combine different currencies.', 422, 'MIXED_CURRENCIES');
         }
 
         $fulfilmentLineIds = $lines->pluck('fulfilment_line_id')->map(fn ($id) => (string) $id)->all();
@@ -60,7 +61,7 @@ final class F6ProductProfitabilityBusinessObject extends AbstractFeatureBusiness
                 'fulfilment_count' => 0,
             ];
             if ($totals[$key]['currency'] !== $line->currency) {
-                abort(422, 'A business profitability report cannot combine different currencies.');
+                throw new DomainRuleViolation('A business profitability report cannot combine different currencies.', 422, 'MIXED_CURRENCIES');
             }
             $orderedQty = BigDecimal::of((string) $line->ordered_quantity);
             if ($orderedQty->isLessThanOrEqualTo(BigDecimal::zero())) {

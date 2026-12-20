@@ -2,6 +2,7 @@
 
 use App\Console\Commands\QueueHealthCommand;
 use App\Domain\Exceptions\F8ComplaintRuleViolation;
+use App\Domain\Exceptions\DomainRuleViolation;
 use App\Http\Middleware\ApiRequestContext;
 use App\Http\Middleware\ApiSecurityHeaders;
 use App\Console\Commands\PublishOutboxCommand;
@@ -73,6 +74,11 @@ return Application::configure(basePath: dirname(__DIR__))
             Log::withoutContext();
 
             return $response;
+        });
+
+        $exceptions->render(function (DomainRuleViolation $exception, Request $request) {
+            if (! $request->is('api/*')) { return null; }
+            return response()->json(['error' => ['code' => $exception->errorCode, 'message' => $exception->getMessage()]], $exception->httpHint);
         });
 
         $exceptions->render(function (F8ComplaintRuleViolation $exception, Request $request) {
