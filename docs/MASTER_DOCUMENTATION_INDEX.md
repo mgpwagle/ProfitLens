@@ -34,7 +34,6 @@ This is the single entry point for maintained project documentation. Keep canoni
 - [Metric registry and traceability](architecture/G2_METRIC_REGISTRY_AND_TRACEABILITY_v1.md)
 - [Capacity and operations design](architecture/G2_CAPACITY_AND_OPERATIONS_v1.md)
 - [Workload/SLO model](architecture/G2_WORKLOAD_SLO_MODEL_v1.md)
-- [Architecture decision records](decisions/README.md)
 
 ## Engineering and operations
 - [API conventions](api/API_CONVENTIONS_v1.md)
