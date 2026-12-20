@@ -3,6 +3,7 @@
 namespace App\BusinessObjects\Features;
 
 use App\BusinessObjects\AbstractFeatureBusinessObject;
+use App\Domain\Exceptions\DomainRuleViolation;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -22,10 +23,14 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
     }
 
     private function scope(string $workspaceId,string $businessId): array { return ['workspace_id'=>$workspaceId,'business_id'=>$businessId]; }
+    private function requireDomain(bool $condition, string $message, int $status, string $code): void
+    {
+        if (! $condition) { throw new DomainRuleViolation($message, $status, $code); }
+    }
     public function assertItem(string $w,string $b,string $id): object
     {
         $item=$this->findTable('f9_planning_items',$this->scope($w,$b),['id'=>$id,'active'=>true]);
-        abort_unless($item,404);
+        $this->requireDomain($item !== null, 'Planning item not found.', 404, 'NOT_FOUND');
         return $item;
     }
     public function activeBusiness(string $w,string $b): bool { return $this->findTable('businesses',['workspace_id'=>$w],['id'=>$b,'status'=>'ACTIVE']) !== null; }
@@ -50,7 +55,7 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
     public function items(string $w,string $b): Collection { return $this->queryTable('f9_planning_items',$this->scope($w,$b),[['active','=',true]],[['name','asc']],500); }
     public function createItem(string $w,string $b,string $u,array $d): object
     {
-        if(isset($d['sku']) && $this->queryTable('f9_planning_items',$this->scope($w,$b),[['sku','=',$d['sku']]],[],1)->isNotEmpty()) abort(409,'SKU already exists in this business.');
+        if(isset($d['sku']) && $this->queryTable('f9_planning_items',$this->scope($w,$b),[['sku','=',$d['sku']]],[],1)->isNotEmpty()) throw new DomainRuleViolation('SKU already exists in this business.', 409, 'CONFLICT');
         $id=(string)Str::uuid();
         $this->createTableRow('f9_planning_items',['id'=>$id,'workspace_id'=>$w,'business_id'=>$b,'name'=>$d['name'],'sku'=>$d['sku']??null,'base_unit'=>$d['base_unit'],'conversion_to_base'=>$d['conversion_to_base']??'1','external_product_reference'=>$d['external_product_reference']??null,'active'=>true,'created_by_user_id'=>$u,'created_at'=>now(),'updated_at'=>now()]);
         return $this->findTable('f9_planning_items',$this->scope($w,$b),['id'=>$id]);
@@ -59,7 +64,7 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
     {
         $this->assertItem($w,$b,$itemId);
         $source=$data['source_reference']??null;
-        if($source!==null && $this->queryTable($table,$this->scope($w,$b),[['source_type','=',$data['source_type']??'MANUAL'],['source_reference','=',$source]],[],1)->isNotEmpty()) abort(409,'Source reference already exists.');
+        if($source!==null && $this->queryTable($table,$this->scope($w,$b),[['source_type','=',$data['source_type']??'MANUAL'],['source_reference','=',$source]],[],1)->isNotEmpty()) throw new DomainRuleViolation('Source reference already exists.', 409, 'CONFLICT');
         $id=(string)Str::uuid(); $common=['id'=>$id,'workspace_id'=>$w,'business_id'=>$b,'planning_item_id'=>$itemId,'created_by_user_id'=>$u,'created_at'=>now()];
         $defaults=match($table) {
             'f9_demand_observations'=>['quantity_base'=>$data['quantity_base'],'observation_status'=>$data['observation_status']??'ACTIVE','period_start'=>$data['period_start'],'period_end'=>$data['period_end'],'source_type'=>$data['source_type']??'MANUAL','source_reference'=>$source,'observed_at'=>$data['observed_at']??now()],
@@ -116,8 +121,8 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
     public function history(string $w,string $b,string $item): Collection { $this->assertItem($w,$b,$item);return $this->queryTable('f9_recommendation_snapshots',$this->scope($w,$b),[['planning_item_id','=',$item]],[['generated_at','desc']],100); }
     public function decision(string $w,string $b,string $u,string $item,string $snapshotId,array $data): object
     {
-        $this->assertItem($w,$b,$item);$snapshot=$this->findTable('f9_recommendation_snapshots',$this->scope($w,$b),['id'=>$snapshotId,'planning_item_id'=>$item]);abort_unless($snapshot,404);
-        if(in_array($data['decision_type'],['APPROVE_FOR_MANUAL_ORDERING','MARK_ORDERED'],true)&&$snapshot->readiness_status!=='READY')abort(422,'Only a READY recommendation can be approved or marked ordered.');
+        $this->assertItem($w,$b,$item);$snapshot=$this->findTable('f9_recommendation_snapshots',$this->scope($w,$b),['id'=>$snapshotId,'planning_item_id'=>$item]);$this->requireDomain($snapshot !== null, 'Recommendation snapshot not found.', 404, 'NOT_FOUND');
+        if(in_array($data['decision_type'],['APPROVE_FOR_MANUAL_ORDERING','MARK_ORDERED'],true)&&$snapshot->readiness_status!=='READY')throw new DomainRuleViolation('Only a READY recommendation can be approved or marked ordered.', 422, 'VALIDATION_FAILED');
         $id=(string)Str::uuid();$this->createTableRow('f9_owner_decisions',['id'=>$id,'workspace_id'=>$w,'business_id'=>$b,'planning_item_id'=>$item,'recommendation_snapshot_id'=>$snapshotId,'decision_type'=>$data['decision_type'],'decision_quantity'=>$data['decision_quantity']??null,'reason'=>$data['reason']??null,'actor_user_id'=>$u,'created_at'=>now()]);
         return $this->findTable('f9_owner_decisions',$this->scope($w,$b),['id'=>$id]);
     }
@@ -126,8 +131,8 @@ final class F9SmartPurchasingBusinessObject extends AbstractFeatureBusinessObjec
         $this->table('f9_planning_items')->transaction(function()use($w,$b,$u,$data,$source):void{
             $items=$this->queryTable('f9_planning_items',$this->scope($w,$b),[['sku','=',$data['sku']]],[],1);$item=$items->first();
             if(!$item){$id=(string)Str::uuid();$this->createTableRow('f9_planning_items',['id'=>$id,'workspace_id'=>$w,'business_id'=>$b,'name'=>$data['name'],'sku'=>$data['sku'],'base_unit'=>$data['base_unit'],'conversion_to_base'=>'1.000000','active'=>true,'created_by_user_id'=>$u,'created_at'=>now(),'updated_at'=>now()]);$item=(object)['id'=>$id,'base_unit'=>$data['base_unit']];}
-            else abort_unless($item->base_unit===$data['base_unit'],422,'CSV unit does not match the existing planning item.');
-            $exists=$this->queryTable('f9_demand_observations',$this->scope($w,$b),[['source_type','=','CSV'],['source_reference','=',$source]],[],1)->isNotEmpty();abort_unless(!$exists,409,'CSV source reference has already been imported.');
+            else $this->requireDomain($item->base_unit === $data['base_unit'], 'CSV unit does not match the existing planning item.', 422, 'VALIDATION_FAILED');
+            $exists=$this->queryTable('f9_demand_observations',$this->scope($w,$b),[['source_type','=','CSV'],['source_reference','=',$source]],[],1)->isNotEmpty();$this->requireDomain(! $exists, 'CSV source reference has already been imported.', 409, 'CONFLICT');
             $this->createTableRow('f9_demand_observations',['id'=>(string)Str::uuid(),'workspace_id'=>$w,'business_id'=>$b,'planning_item_id'=>$item->id,'quantity_base'=>$data['quantity_base'],'observation_status'=>'ACTIVE','period_start'=>$data['period_start'],'period_end'=>$data['period_end'],'source_type'=>'CSV','source_reference'=>$source,'observed_at'=>now(),'created_by_user_id'=>$u,'created_at'=>now()]);
         });
     }
