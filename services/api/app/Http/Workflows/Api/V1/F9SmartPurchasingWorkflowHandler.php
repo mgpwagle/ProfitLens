@@ -3,6 +3,7 @@
 namespace App\Http\Workflows\Api\V1;
 
 use App\BusinessObjects\Features\F9SmartPurchasingBusinessObject;
+use App\Domain\Exceptions\DomainRuleViolation;
 use App\Services\AuditLogger;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
@@ -105,6 +106,7 @@ final class F9SmartPurchasingWorkflowHandler
             if($dry)continue;
             $d=$entry['data'];$source=$d['source_reference']??hash('sha256',implode('|',[$d['sku'],$d['quantity_base'],$d['period_start'],$d['period_end'],(string)$entry['row']]));
             try{$bo->importDemandRow($w,$businessId,$u,$d,$source);$imported++;}
+            catch(DomainRuleViolation $e){$errors[]=['row'=>$entry['row'],'errors'=>[$e->getMessage()]];}
             catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$errors[]=['row'=>$entry['row'],'errors'=>[$e->getMessage()]];}
             catch(\Throwable $e){report($e);$errors[]=['row'=>$entry['row'],'errors'=>[(string)$e->getCode()==='23000'?'Duplicate or conflicting source reference.':'The row could not be saved.']];}
         }
