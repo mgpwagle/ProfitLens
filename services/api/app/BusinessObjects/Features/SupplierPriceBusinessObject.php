@@ -6,6 +6,92 @@ use Illuminate\Support\Carbon;
 final class SupplierPriceBusinessObject
 {
     public function __construct(private readonly SupplierPriceRepository $repository) {}
+
+    /** Validate a new immutable supplier price observation. */
+    public function validatePost(array $data): array
+    {
+        foreach (['workspace_id', 'business_id', 'user_id', 'product_id', 'supplier_id', 'unit_id', 'quoted_price', 'currency', 'tax_inclusive', 'observed_at'] as $field) {
+            if (!array_key_exists($field, $data) || $data[$field] === null || $data[$field] === '') {
+                throw new DomainRuleViolation("{$field} is required.", 422, 'F2_REQUIRED_FIELD');
+            }
+        }
+        foreach (['quoted_price', 'quantity', 'pack_size', 'discount_per_unit'] as $field) {
+            if (isset($data[$field]) && (!is_numeric($data[$field]) || (float) $data[$field] < 0 || !preg_match('/^\\d{1,12}(?:\\.\\d{1,4})?$/', (string) $data[$field]))) {
+                throw new DomainRuleViolation("{$field} must be a non-negative decimal with up to four decimal places.", 422, 'F2_INVALID_AMOUNT');
+            }
+        }
+        if ((float) $data['quoted_price'] <= 0 || (float) ($data['quantity'] ?? 1) <= 0 || (float) ($data['pack_size'] ?? 1) <= 0) {
+            throw new DomainRuleViolation('Price, quantity and pack size must be greater than zero.', 422, 'F2_INVALID_AMOUNT');
+        }
+        if ((float) ($data['discount_per_unit'] ?? 0) >= (float) $data['quoted_price']) {
+            throw new DomainRuleViolation('Per-unit discount must be lower than quoted price.', 422, 'F2_INVALID_DISCOUNT');
+        }
+        if (!preg_match('/^[A-Z]{3}$/', (string) $data['currency'])) {
+            throw new DomainRuleViolation('Currency must be a three-letter uppercase code.', 422, 'F2_INVALID_CURRENCY');
+        }
+        if (!is_bool($data['tax_inclusive']) && !in_array($data['tax_inclusive'], [0, 1, '0', '1'], true)) {
+            throw new DomainRuleViolation('tax_inclusive must be boolean.', 422, 'F2_INVALID_TAX_BASIS');
+        }
+        try {
+            $date = Carbon::parse($data['observed_at']);
+        } catch (\\Throwable $exception) {
+            throw new DomainRuleViolation('observed_at must be a valid date.', 422, 'F2_INVALID_DATE');
+        }
+        if ($date->gt(now()->addMinutes(5))) {
+            throw new DomainRuleViolation('Observation time cannot be more than five minutes in the future.', 422, 'F2_FUTURE_DATE');
+        }
+        if (isset($data['source_row_number']) && (!isset($data['source_file_id']) || (int) $data['source_row_number'] < 1)) {
+            throw new DomainRuleViolation('A positive source row number requires a source file.', 422, 'F2_INVALID_SOURCE_ROW');
+        }
+        return $data;
+    }
+
+    /** Price observations are immutable evidence; updates are deliberately rejected. */
+    public function validatePut(string $id, array $data): array
+    {
+        throw new DomainRuleViolation('Confirmed supplier price observations are immutable; create a corrected observation instead.', 409, 'F2_OBSERVATION_IMMUTABLE');
+    }
+
+    /** Price observations are retained as audit evidence and cannot be deleted. */
+    public function validateDelete(string $id, array $scope = []): void
+    {
+        throw new DomainRuleViolation('Confirmed supplier price observations are retained as evidence and cannot be deleted.', 409, 'F2_OBSERVATION_IMMUTABLE');
+    }
+
+    /** Fetch product price history using explicit tenant and product scope. */
+    public function get(array $params): array
+    {
+        foreach (['workspace_id', 'business_id', 'product_id'] as $field) {
+            if (empty($params[$field])) {
+                throw new DomainRuleViolation("{$field} is required for supplier price history.", 422, 'F2_TENANT_SCOPE_REQUIRED');
+            }
+        }
+        return $this->history((string) $params['workspace_id'], (string) $params['business_id'], (string) $params['product_id']);
+    }
+
+    /** Create a new confirmed supplier price observation. */
+    public function post(array $data): array
+    {
+        $validated = $this->validatePost($data);
+        return $this->store(
+            (string) $validated['workspace_id'],
+            (string) $validated['business_id'],
+            (string) $validated['user_id'],
+            (string) $validated['product_id'],
+            $validated
+        );
+    }
+
+    public function put(string $id, array $data): never
+    {
+        $this->validatePut($id, $data);
+    }
+
+    public function delete(string $id, array $scope = []): never
+    {
+        $this->validateDelete($id, $scope);
+    }
+
     public function history(string $workspaceId,string $businessId,string $productId):array
     {
         $prices=$this->repository->historyRows($workspaceId,$businessId,$productId);
