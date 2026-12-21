@@ -2,6 +2,7 @@
 namespace App\BusinessObjects\Features;
 
 use App\BusinessObjects\AbstractFeatureBusinessObject;
+use App\Domain\Exceptions\DomainRuleViolation;
 use App\BusinessObjects\TableBusinessObjectRegistry;
 use App\Services\AuditLogger;
 use Illuminate\Support\Collection;
@@ -56,14 +57,139 @@ final class F2SupplierPriceIntelligenceBusinessObject extends AbstractFeatureBus
     private function median(array $v): float {$n=count($v);$m=(int)floor($n/2);return $n%2===0?($v[$m-1]+$v[$m])/2:$v[$m];}
     private function percentile(array $v,float $p): float {$pos=(count($v)-1)*$p;$lo=(int)floor($pos);$hi=(int)ceil($pos);if($lo===$hi)return (float)$v[$lo];$w=$pos-$lo;return (float)$v[$lo]*(1-$w)+(float)$v[$hi]*$w;}
 
+
+    /** Validate the data needed to create or record a supplier-price review action. */
+    public function validatePost(array $data): array
+    {
+        foreach (['workspace_id', 'business_id', 'user_id', 'review_key', 'product_id', 'supplier_id', 'action'] as $field) {
+            if (!isset($data[$field]) || !is_string($data[$field]) || trim($data[$field]) === '') {
+                throw new DomainRuleViolation("{$field} is required for a supplier-price review.", 422, 'F2_REQUIRED_FIELD');
+            }
+        }
+        if (!in_array($data['action'], ['ACKNOWLEDGE', 'ASSIGN', 'DISMISS', 'RESOLVE'], true)) {
+            throw new DomainRuleViolation('Unsupported supplier-price review action.', 422, 'F2_INVALID_REVIEW_ACTION');
+        }
+        if (strlen($data['review_key']) > 191 || !preg_match('/^(PRICE_INCREASE|PRICE_OUTLIER):[0-9a-fA-F-]{36}:[0-9a-fA-F-]{36}:(TAX_INCLUSIVE|TAX_EXCLUSIVE)$/', $data['review_key'])) {
+            throw new DomainRuleViolation('Invalid supplier-price review key.', 422, 'F2_INVALID_REVIEW_KEY');
+        }
+        if (!in_array($data['review_key'], [
+            'PRICE_INCREASE:'.$data['product_id'].':'.$data['supplier_id'].':TAX_INCLUSIVE',
+            'PRICE_INCREASE:'.$data['product_id'].':'.$data['supplier_id'].':TAX_EXCLUSIVE',
+            'PRICE_OUTLIER:'.$data['product_id'].':'.$data['supplier_id'].':TAX_INCLUSIVE',
+            'PRICE_OUTLIER:'.$data['product_id'].':'.$data['supplier_id'].':TAX_EXCLUSIVE',
+        ], true)) {
+            throw new DomainRuleViolation('Review key does not match the supplied product and supplier.', 422, 'F2_REVIEW_SCOPE_MISMATCH');
+        }
+        if (isset($data['notes']) && (!is_string($data['notes']) || mb_strlen($data['notes']) > 4000)) {
+            throw new DomainRuleViolation('Review notes must not exceed 4000 characters.', 422, 'F2_INVALID_NOTES');
+        }
+        if (isset($data['assigned_to_user_id']) && $data['assigned_to_user_id'] !== null && !is_string($data['assigned_to_user_id'])) {
+            throw new DomainRuleViolation('assigned_to_user_id must be a valid member identifier.', 422, 'F2_INVALID_ASSIGNEE');
+        }
+        if ($data['action'] === 'ASSIGN' && empty($data['assigned_to_user_id'])) {
+            throw new DomainRuleViolation('An assignee is required for the ASSIGN action.', 422, 'F2_ASSIGNEE_REQUIRED');
+        }
+        return $data;
+    }
+
+    /** Validate a review update against its tenant-scoped current record. */
+    public function validatePut(string $reviewKey, array $data): array
+    {
+        $workspace = (string) ($data['workspace_id'] ?? '');
+        $business = (string) ($data['business_id'] ?? '');
+        if ($workspace === '' || $business === '') {
+            throw new DomainRuleViolation('Tenant scope is required to update a supplier-price review.', 422, 'F2_TENANT_SCOPE_REQUIRED');
+        }
+        $current = $this->findTable('supplier_price_reviews',
+            ['workspace_id' => $workspace, 'business_id' => $business],
+            ['review_key' => $reviewKey]
+        );
+        if ($current === null) {
+            throw new DomainRuleViolation('Supplier-price review not found.', 404, 'F2_REVIEW_NOT_FOUND');
+        }
+        $data['review_key'] = $reviewKey;
+        $data['product_id'] = $data['product_id'] ?? $current->product_id;
+        $data['supplier_id'] = $data['supplier_id'] ?? $current->supplier_id;
+        if (!isset($data['action'])) {
+            throw new DomainRuleViolation('An action is required to update a supplier-price review.', 422, 'F2_ACTION_REQUIRED');
+        }
+        return $this->validatePost($data);
+    }
+
+    /** Validate that a review exists before it is safely deactivated. */
+    public function validateDelete(string $reviewKey, string $workspace, string $business): object
+    {
+        $current = $this->findTable('supplier_price_reviews',
+            ['workspace_id' => $workspace, 'business_id' => $business],
+            ['review_key' => $reviewKey]
+        );
+        if ($current === null) {
+            throw new DomainRuleViolation('Supplier-price review not found.', 404, 'F2_REVIEW_NOT_FOUND');
+        }
+        return $current;
+    }
+
+    /** Read the F2 dashboard using mandatory workspace and business scope. */
+    public function get(array $params): array
+    {
+        $workspace = (string) ($params['workspace_id'] ?? '');
+        $business = (string) ($params['business_id'] ?? '');
+        if ($workspace === '' || $business === '') {
+            throw new DomainRuleViolation('workspace_id and business_id are required for F2 reads.', 422, 'F2_TENANT_SCOPE_REQUIRED');
+        }
+        $this->assertBusiness($workspace, $business);
+        return $this->dashboard($workspace, $business);
+    }
+
+    /** Record a validated review action. Price observations themselves remain immutable evidence. */
+    public function post(array $data): array
+    {
+        $validated = $this->validatePost($data);
+        $this->assertBusiness($validated['workspace_id'], $validated['business_id']);
+        return $this->saveReview($validated['workspace_id'], $validated['business_id'], $validated['user_id'], $validated, app(AuditLogger::class));
+    }
+
+    /** Update a review through its action history; observations are not editable. */
+    public function put(string $reviewKey, array $data): array
+    {
+        $validated = $this->validatePut($reviewKey, $data);
+        $this->assertBusiness($validated['workspace_id'], $validated['business_id']);
+        return $this->saveReview($validated['workspace_id'], $validated['business_id'], $validated['user_id'], $validated, app(AuditLogger::class));
+    }
+
+    /** Safely deactivate a review by dismissing it; source price observations are retained. */
+    public function delete($id): bool
+    {
+        if (!is_array($id)) {
+            throw new DomainRuleViolation('Tenant-scoped review identity is required.', 422, 'F2_DELETE_SCOPE_REQUIRED');
+        }
+        $reviewKey = (string) ($id['review_key'] ?? '');
+        $workspace = (string) ($id['workspace_id'] ?? '');
+        $business = (string) ($id['business_id'] ?? '');
+        $user = (string) ($id['user_id'] ?? '');
+        if ($reviewKey === '' || $workspace === '' || $business === '' || $user === '') {
+            throw new DomainRuleViolation('review_key, workspace_id, business_id and user_id are required for deletion.', 422, 'F2_DELETE_CONTEXT_REQUIRED');
+        }
+        $current = $this->validateDelete($reviewKey, $workspace, $business);
+        $this->saveReview($workspace, $business, $user, [
+            'review_key' => $reviewKey,
+            'product_id' => $current->product_id,
+            'supplier_id' => $current->supplier_id,
+            'action' => 'DISMISS',
+            'notes' => $current->notes,
+            'assigned_to_user_id' => $current->assigned_to_user_id,
+        ], app(AuditLogger::class));
+        return true;
+    }
+
     public function saveReview(string $workspace,string $business,string $user,array $data,AuditLogger $audit): array
     {
         $this->assertBusiness($workspace,$business);
-        abort_unless($this->findTable('products',['workspace_id'=>$workspace,'business_id'=>$business],['id'=>$data['product_id']])!==null,404);
-        abort_unless($this->findTable('suppliers',['workspace_id'=>$workspace,'business_id'=>$business],['id'=>$data['supplier_id']])!==null,404);
+        if ($this->findTable('products',['workspace_id'=>$workspace,'business_id'=>$business],['id'=>$data['product_id']]) === null) { throw new DomainRuleViolation('Product not found.', 404, 'F2_PRODUCT_NOT_FOUND'); }
+        if ($this->findTable('suppliers',['workspace_id'=>$workspace,'business_id'=>$business],['id'=>$data['supplier_id']]) === null) { throw new DomainRuleViolation('Supplier not found.', 404, 'F2_SUPPLIER_NOT_FOUND'); }
         $valid=[];foreach(['PRICE_INCREASE','PRICE_OUTLIER'] as $type)foreach(['TAX_INCLUSIVE','TAX_EXCLUSIVE'] as $tax)$valid[]=$type.':'.$data['product_id'].':'.$data['supplier_id'].':'.$tax;
-        abort_unless(in_array($data['review_key'],$valid,true),404);
-        if(!empty($data['assigned_to_user_id']))abort_unless($this->findTable('workspace_memberships',['workspace_id'=>$workspace,'user_id'=>$data['assigned_to_user_id']],['user_id'=>$data['assigned_to_user_id'],'status'=>'ACTIVE'])!==null,422,'Assignee must be an active workspace member.');
+        if (!in_array($data['review_key'],$valid,true)) { throw new DomainRuleViolation('Review key does not match the supplied product and supplier.', 404, 'F2_REVIEW_NOT_FOUND'); }
+        if(!empty($data['assigned_to_user_id']) && $this->findTable('workspace_memberships',['workspace_id'=>$workspace,'user_id'=>$data['assigned_to_user_id']],['user_id'=>$data['assigned_to_user_id'],'status'=>'ACTIVE']) === null) { throw new DomainRuleViolation('Assignee must be an active workspace member.', 422, 'F2_INVALID_ASSIGNEE'); }
         $action=$data['action'];$status=match($action){'ACKNOWLEDGE'=>'ACKNOWLEDGED','ASSIGN'=>'ASSIGNED','DISMISS'=>'DISMISSED','RESOLVE'=>'RESOLVED'};
         $table=$this->table('supplier_price_reviews');$now=now();
         $table->transaction(function()use($table,$workspace,$business,$user,$data,$action,$status,$audit,$now){
