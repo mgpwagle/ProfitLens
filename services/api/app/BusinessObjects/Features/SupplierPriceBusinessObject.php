@@ -34,7 +34,7 @@ final class SupplierPriceBusinessObject
         }
         try {
             $date = Carbon::parse($data['observed_at']);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             throw new DomainRuleViolation('observed_at must be a valid date.', 422, 'F2_INVALID_DATE');
         }
         if ($date->gt(now()->addMinutes(5))) {
