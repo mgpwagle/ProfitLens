@@ -321,6 +321,81 @@ class ProfitLeakageDetectorTest extends TestCase
             ->assertDontSee('private parser path and secret detail');
     }
 
+
+    public function test_f1_business_object_standard_crud_contract_is_tenant_scoped_and_preserves_imported_evidence(): void
+    {
+        [$token, $workspace, $business] = $this->ownerAndBusiness('f1-bo-crud@example.com');
+        $this->enableF1($workspace);
+        $actor = (string) DB::table('workspace_memberships')
+            ->where('workspace_id', $workspace)->where('status', 'ACTIVE')->value('user_id');
+        $bo = app(\\App\\BusinessObjects\\Features\\F1ProfitLeakageBusinessObject::class);
+
+        $validated = $bo->validatePost([
+            'event_type' => 'PURCHASE',
+            'occurred_on' => now()->toDateString(),
+            'product_name' => 'Manual Coffee',
+            'quantity' => 2,
+            'unit_cost' => 10,
+        ]);
+        $this->assertSame('INR', $validated['currency']);
+
+        $record = $bo->post([
+            'workspace_id' => $workspace,
+            'business_id' => $business,
+            'created_by_user_id' => $actor,
+            'event_type' => 'PURCHASE',
+            'occurred_on' => now()->toDateString(),
+            'product_name' => 'Manual Coffee',
+            'quantity' => 2,
+            'unit_cost' => 10,
+        ]);
+        $this->assertSame('Manual Coffee', $record->product_name);
+
+        $updated = $bo->put((string) $record->id, [
+            'workspace_id' => $workspace,
+            'business_id' => $business,
+            'updated_by_user_id' => $actor,
+            'product_name' => 'Updated Coffee',
+        ]);
+        $this->assertSame('Updated Coffee', $updated->product_name);
+
+        $rows = $bo->get([
+            'workspace_id' => $workspace,
+            'business_id' => $business,
+            'product_name' => 'Updated',
+            'page' => 1,
+            'limit' => 10,
+        ]);
+        $this->assertCount(1, $rows);
+        $this->assertSame((string) $record->id, (string) $rows->first()->id);
+
+        $importedIds = $bo->importObservations([[
+            'event_type' => 'PURCHASE',
+            'occurred_on' => now()->toDateString(),
+            'product_name' => 'Imported Coffee',
+            'quantity' => 1,
+            'unit_cost' => 12,
+        ]], $workspace, $business, $actor, 'CSV', app(\\App\\Services\\AuditLogger::class), 'f1.observations.csv_imported');
+        try {
+            $bo->validateDelete($importedIds[0], $workspace, $business);
+            $this->fail('Imported evidence must not be eligible for deletion.');
+        } catch (\\App\\Domain\\Exceptions\\DomainRuleViolation $exception) {
+            $this->assertSame('F1_IMPORTED_OBSERVATION_DELETE_BLOCKED', $exception->errorCode);
+        }
+
+        $this->assertTrue($bo->delete([
+            'id' => (string) $record->id,
+            'workspace_id' => $workspace,
+            'business_id' => $business,
+            'actor_user_id' => $actor,
+        ]));
+        $this->assertCount(0, $bo->get([
+            'workspace_id' => $workspace,
+            'business_id' => $business,
+            'id' => (string) $record->id,
+        ]));
+    }
+
     private function enableF1(string $workspace): void
     {
         DB::table('workspace_feature_entitlements')->insert([
