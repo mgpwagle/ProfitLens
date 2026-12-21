@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\BusinessObjects\Features\F2SupplierPriceIntelligenceBusinessObject;
 use App\Http\Controllers\Controller;
-use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 
 class SupplierPriceIntelligenceController extends Controller
@@ -17,7 +16,7 @@ class SupplierPriceIntelligenceController extends Controller
         return response()->json(['data'=>$bo->dashboard($workspace,$businessId)]);
     }
 
-    public function action(Request $request,string $businessId,F2SupplierPriceIntelligenceBusinessObject $bo,AuditLogger $audit)
+    public function action(Request $request,string $businessId,F2SupplierPriceIntelligenceBusinessObject $bo)
     {
         $workspace=(string)$request->attributes->get('workspace_id');$membership=$request->attributes->get('workspace_membership');$user=(string)$request->user()->id;
         abort_unless($bo->allowsBusinessAccess($workspace,$user,(string)$membership->role_key,$businessId),404);
