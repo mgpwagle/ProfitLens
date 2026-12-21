@@ -146,7 +146,8 @@ final class F1ProfitLeakageBusinessObject extends AbstractFeatureBusinessObject
         $filters = [];
         if (! empty($params['id'])) $filters[] = ['id', '=', (string) $params['id']];
         if (! empty($params['event_type'])) $filters[] = ['event_type', '=', (string) $params['event_type']];
-        if (! empty($params['product_name'])) $filters[] = ['product_name', 'like', '%'.(string) $params['product_name'].'%'];
+        if (! empty($params['product'])) $filters[] = ['product_name', '=', (string) $params['product']];
+        elseif (! empty($params['product_name'])) $filters[] = ['product_name', 'like', '%'.(string) $params['product_name'].'%'];
         if (! empty($params['from'])) $filters[] = ['occurred_on', '>=', (string) $params['from']];
         if (! empty($params['to'])) $filters[] = ['occurred_on', '<=', (string) $params['to']];
 
