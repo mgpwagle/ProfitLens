@@ -82,12 +82,12 @@ final class SupplierPriceBusinessObject
         );
     }
 
-    public function put(string $id, array $data): never
+    public function put(string $id, array $data): array
     {
-        $this->validatePut($id, $data);
+        return $this->validatePut($id, $data);
     }
 
-    public function delete(string $id, array $scope = []): never
+    public function delete(string $id, array $scope = []): void
     {
         $this->validateDelete($id, $scope);
     }
