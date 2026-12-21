@@ -19,7 +19,7 @@ final class F2SupplierPriceIntelligenceBusinessObject extends AbstractFeatureBus
     }
     public function assertBusiness(string $workspace,string $business): void
     {
-        abort_unless(app(TableBusinessObjectRegistry::class)->get('businesses')->find(['workspace_id'=>$workspace],['id'=>$business,'status'=>'ACTIVE'])!==null,404);
+        if (app(TableBusinessObjectRegistry::class)->get('businesses')->find(['workspace_id'=>$workspace],['id'=>$business,'status'=>'ACTIVE']) === null) {\n            throw new DomainRuleViolation('Business not found.', 404, 'F2_BUSINESS_NOT_FOUND');\n        }
     }
     public function dashboard(string $workspace,string $business): array
     {
