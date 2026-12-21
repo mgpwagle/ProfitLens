@@ -19,9 +19,9 @@ class ProfitLeakageController extends Controller
         return $this->businessObject->index($request, $businessId, $bo);
     }
 
-    public function store(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function store(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
     {
-        return $this->businessObject->store($request, $businessId, $audit, $bo);
+        return $this->businessObject->store($request, $businessId, $bo);
     }
 
     public function importCsv(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
