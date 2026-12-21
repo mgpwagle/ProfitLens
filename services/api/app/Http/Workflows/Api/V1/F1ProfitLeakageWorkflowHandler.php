@@ -24,20 +24,28 @@ class F1ProfitLeakageWorkflowHandler
             'event_type' => ['nullable', 'in:'.implode(',', self::TYPES)],
             'product' => ['nullable', 'string', 'max:200'],
         ]);
-        $filters = [];
-        if (! empty($data['from'])) $filters[] = ['occurred_on', '>=', $data['from']];
-        if (! empty($data['to'])) $filters[] = ['occurred_on', '<=', $data['to']];
-        if (! empty($data['event_type'])) $filters[] = ['event_type', '=', $data['event_type']];
-        if (! empty($data['product'])) $filters[] = ['product_name', '=', $data['product']];
-        return response()->json(['data' => ['observations' => $bo->observations($workspace, $businessId, $filters, [['occurred_on','desc']], 500)]]);
+        $observations = $bo->get([
+            'workspace_id' => $workspace,
+            'business_id' => $businessId,
+            'from' => $data['from'] ?? null,
+            'to' => $data['to'] ?? null,
+            'event_type' => $data['event_type'] ?? null,
+            'product' => $data['product'] ?? null,
+            'page' => 1,
+            'limit' => 500,
+        ]);
+        return response()->json(['data' => ['observations' => $observations]]);
     }
 
-    public function store(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function store(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace, $user] = $this->scope($request, $businessId, $bo);
         $data = $this->validateObservation($request->all());
-        $id = (string) Str::uuid();
-        $record = $bo->createObservation($this->observationRow($id, $workspace, $businessId, $user, $data, 'MANUAL'), $audit, $workspace, $user, 'f1.observation.created');
+        $record = $bo->post(array_merge($data, [
+            'workspace_id' => $workspace,
+            'business_id' => $businessId,
+            'created_by_user_id' => $user,
+        ]));
         
         return response()->json(['data' => $record], 201);
     }
@@ -236,18 +244,6 @@ class F1ProfitLeakageWorkflowHandler
             'reference' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ])->validate();
-    }
-
-    private function observationRow(string $id, string $workspace, string $business, string $user, array $data, string $source): array
-    {
-        return ['id' => $id, 'workspace_id' => $workspace, 'business_id' => $business,
-            'event_type' => $data['event_type'], 'occurred_on' => $data['occurred_on'],
-            'product_name' => $data['product_name'] ?? null, 'category_name' => $data['category_name'] ?? null, 'supplier_name' => $data['supplier_name'] ?? null,
-            'quantity' => $data['quantity'] ?? null, 'stock_adjustment_direction' => $data['stock_adjustment_direction'] ?? null, 'unit_cost' => $data['unit_cost'] ?? null,
-            'unit_price' => $data['unit_price'] ?? null, 'amount' => $data['amount'] ?? null,
-            'currency' => strtoupper($data['currency'] ?? 'INR'), 'reference' => $data['reference'] ?? null,
-            'notes' => $data['notes'] ?? null, 'source_type' => $source, 'created_by_user_id' => $user,
-            'created_at' => now(), 'updated_at' => now()];
     }
 
     private function scope(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo): array
