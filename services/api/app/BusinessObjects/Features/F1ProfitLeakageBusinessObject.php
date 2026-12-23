@@ -1,39 +1,35 @@
 <?php
 namespace App\BusinessObjects\Features;
-
-use App\BusinessObjects\AbstractFeatureBusinessObject;
 use App\Domain\Exceptions\DomainRuleViolation;
-use App\BusinessObjects\TableBusinessObjectRegistry;
+use App\Repositories\F1ProfitLeakageRepository;
 use App\Services\AuditLogger;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-
-final class F1ProfitLeakageBusinessObject extends AbstractFeatureBusinessObject
+final class F1ProfitLeakageBusinessObject
 {
-    protected function ownedTables(): array { return ['f1_observations','f1_settings','f1_alert_actions','f1_alert_action_events']; }
+    public function __construct(private readonly F1ProfitLeakageRepository $repository) {}
     public function allowsBusinessAccess(string $workspace,string $user,string $role,string $business): bool
-    { if(in_array(strtoupper($role),['OWNER','ADMIN'],true)) return true; return app(TableBusinessObjectRegistry::class)->get('workspace_business_access')->find(['workspace_id'=>$workspace,'user_id'=>$user],['business_id'=>$business])!==null; }
+    { return in_array(strtoupper($role), ['OWNER','ADMIN'], true) || $this->repository->allowsBusinessAccess($workspace,$user,$business); }
     public function assertBusiness(string $workspace,string $business): void
-    { if (app(TableBusinessObjectRegistry::class)->get('businesses')->find(['workspace_id'=>$workspace],['id'=>$business,'status'=>'ACTIVE']) === null) { throw new DomainRuleViolation('Business not found.', 404, 'F1_BUSINESS_NOT_FOUND'); } }
+    { if (!$this->repository->businessExists($workspace,$business)) throw new DomainRuleViolation('Business not found.',404,'F1_BUSINESS_NOT_FOUND'); }
     public function observations(string $workspace,string $business,array $filters=[],array $orders=[],int $limit=2000): Collection
-    { return $this->queryTable('f1_observations',['workspace_id'=>$workspace,'business_id'=>$business],$filters,$orders,$limit); }
+    { return $this->repository->observations($workspace,$business,$filters,$orders,$limit); }
     public function createObservation(array $row,AuditLogger $audit,string $workspace,string $user,string $event): object
-    { $t=$this->table('f1_observations');$t->transaction(function()use($t,$row,$audit,$workspace,$user,$event){$t->create($row);$audit->record($event,$workspace,$user,['business_id'=>$row['business_id'],'observation_id'=>$row['id']]);});return $t->find(['workspace_id'=>$workspace,'business_id'=>$row['business_id']],['id'=>$row['id']]); }
+    { return $this->repository->createObservation($row,$workspace,$user,$event); }
     public function importObservations(array $rows,string $workspace,string $business,string $user,string $source,AuditLogger $audit,string $event): array
-    { $t=$this->table('f1_observations');$ids=[];$t->transaction(function()use($t,$rows,$workspace,$business,$user,$source,$audit,$event,&$ids){foreach($rows as $d){$id=(string)Str::uuid();$ids[]=$id;$t->create(['id'=>$id,'workspace_id'=>$workspace,'business_id'=>$business,'event_type'=>$d['event_type'],'occurred_on'=>$d['occurred_on'],'product_name'=>$d['product_name']??null,'category_name'=>$d['category_name']??null,'supplier_name'=>$d['supplier_name']??null,'quantity'=>$d['quantity']??null,'stock_adjustment_direction'=>$d['stock_adjustment_direction']??null,'unit_cost'=>$d['unit_cost']??null,'unit_price'=>$d['unit_price']??null,'amount'=>$d['amount']??null,'currency'=>strtoupper($d['currency']??'INR'),'reference'=>$d['reference']??null,'notes'=>$d['notes']??null,'source_type'=>$source,'created_by_user_id'=>$user,'created_at'=>now(),'updated_at'=>now()]);}$audit->record($event,$workspace,$user,['business_id'=>$business,'count'=>count($ids)]);});return $ids; }
+    { return $this->repository->importObservations($rows,$workspace,$business,$user,$source,$event); }
     public function getSettings(string $workspace,string $business): ?object
-    { return $this->findTable('f1_settings',['workspace_id'=>$workspace,'business_id'=>$business],['business_id'=>$business]); }
+    { return $this->repository->getSettings($workspace,$business); }
     public function saveSettings(string $workspace,string $business,string $user,array $data,AuditLogger $audit): void
-    { $t=$this->table('f1_settings');$old=$this->getSettings($workspace,$business);$thresholds=array_key_exists('custom_thresholds',$data)?$data['custom_thresholds']:($old?->custom_thresholds?json_decode($old->custom_thresholds,true):[]);$t->upsert(['workspace_id'=>$workspace,'business_id'=>$business],['id'=>$old->id??(string)Str::uuid(),'custom_thresholds'=>json_encode($thresholds),'minimum_samples'=>$data['minimum_samples']??$old->minimum_samples??3,'updated_by_user_id'=>$user,'created_at'=>$old->created_at??now(),'updated_at'=>now()]);$audit->record('f1.settings.updated',$workspace,$user,['business_id'=>$business]); }
+    { $this->repository->saveSettings($workspace,$business,$user,$data); }
     public function actions(string $workspace,string $business): Collection
-    { return $this->queryTable('f1_alert_actions',['workspace_id'=>$workspace,'business_id'=>$business],[],[],2000)->keyBy('alert_key'); }
+    { return $this->repository->actions($workspace,$business)->keyBy('alert_key'); }
     public function historyEvents(string $workspace,string $business,string $alert): Collection
-    { return $this->queryTable('f1_alert_action_events',['workspace_id'=>$workspace,'business_id'=>$business,'alert_key'=>$alert],[],[['created_at','desc']],100); }
+    { return $this->repository->historyEvents($workspace,$business,$alert); }
     public function isActiveMember(string $workspace,string $user): bool
-    { return app(TableBusinessObjectRegistry::class)->get('workspace_memberships')->find(['workspace_id'=>$workspace,'user_id'=>$user],['user_id'=>$user,'status'=>'ACTIVE'])!==null; }
+    { return $this->repository->isActiveMember($workspace,$user); }
     public function saveAlertAction(string $workspace,string $business,string $alert,string $user,array $data,AuditLogger $audit): void
-    { $a=$this->table('f1_alert_actions');$e=$this->table('f1_alert_action_events');$now=now();$a->transaction(function()use($a,$e,$workspace,$business,$alert,$user,$data,$audit,$now){$a->upsert(['workspace_id'=>$workspace,'business_id'=>$business,'alert_key'=>$alert],['id'=>(string)Str::uuid(),'action'=>$data['action'],'assigned_to_user_id'=>$data['assigned_to_user_id']??null,'reason'=>$data['reason']??null,'note'=>$data['note']??null,'acted_by_user_id'=>$user,'created_at'=>$now,'updated_at'=>$now]);$e->create(['id'=>(string)Str::uuid(),'workspace_id'=>$workspace,'business_id'=>$business,'alert_key'=>$alert,'action'=>$data['action'],'assigned_to_user_id'=>$data['assigned_to_user_id']??null,'reason'=>$data['reason']??null,'note'=>$data['note']??null,'acted_by_user_id'=>$user,'created_at'=>$now]);$audit->record('f1.alert.'.$data['action'],$workspace,$user,['business_id'=>$business,'alert_key'=>$alert]);}); }
-
+    { $this->repository->saveAlertAction($workspace,$business,$alert,$user,$data); }
     /**
      * Validate the domain data required to create an observation.
      * HTTP request-shape validation remains in the workflow handler.
@@ -92,138 +88,61 @@ final class F1ProfitLeakageBusinessObject extends AbstractFeatureBusinessObject
     }
 
     /** Validate an update against the current tenant-scoped observation. */
-    public function validatePut(string $id, array $data, string $workspace, string $business): array
+    public function validatePut(string $id,array $data,string $workspace,string $business): array
     {
-        $current = $this->findTable('f1_observations',
-            ['workspace_id' => $workspace, 'business_id' => $business],
-            ['id' => $id]
-        );
-        if ($current === null) {
-            throw new DomainRuleViolation('Profit leakage observation not found.', 404, 'F1_OBSERVATION_NOT_FOUND');
-        }
-        if (($current->source_type ?? 'MANUAL') !== 'MANUAL') {
-            throw new DomainRuleViolation('Imported observations are read-only; correct the source file and import the corrected record.', 409, 'F1_IMPORTED_OBSERVATION_READ_ONLY');
-        }
-
-        $mutable = ['event_type', 'occurred_on', 'product_name', 'category_name', 'supplier_name',
-            'quantity', 'stock_adjustment_direction', 'unit_cost', 'unit_price', 'amount', 'currency', 'reference', 'notes'];
-        $changes = array_intersect_key($data, array_flip($mutable));
-        if ($changes === []) {
-            throw new DomainRuleViolation('At least one observation field must be supplied for an update.', 422, 'F1_EMPTY_UPDATE');
-        }
-
-        $validated = $this->validatePost(array_merge((array) $current, $changes));
-
-        return array_intersect_key($validated, $changes);
+        $current=$this->repository->findObservation($workspace,$business,$id);
+        if($current===null) throw new DomainRuleViolation('Profit leakage observation not found.',404,'F1_OBSERVATION_NOT_FOUND');
+        if(($current->source_type??'MANUAL')!=='MANUAL') throw new DomainRuleViolation('Imported observations are read-only; correct the source file and import the corrected record.',409,'F1_IMPORTED_OBSERVATION_READ_ONLY');
+        $fields=['event_type','occurred_on','product_name','category_name','supplier_name','quantity','stock_adjustment_direction','unit_cost','unit_price','amount','currency','reference','notes'];
+        $changes=array_intersect_key($data,array_flip($fields));
+        if($changes===[]) throw new DomainRuleViolation('At least one observation field must be supplied for an update.',422,'F1_EMPTY_UPDATE');
+        return array_intersect_key($this->validatePost(array_merge((array)$current,$changes)),$changes);
     }
 
     /** Imported evidence is retained; only manually entered observations are deletable. */
-    public function validateDelete(string $id, string $workspace, string $business): object
+    public function validateDelete(string $id,string $workspace,string $business): object
     {
-        $current = $this->findTable('f1_observations',
-            ['workspace_id' => $workspace, 'business_id' => $business],
-            ['id' => $id]
-        );
-        if ($current === null) {
-            throw new DomainRuleViolation('Profit leakage observation not found.', 404, 'F1_OBSERVATION_NOT_FOUND');
-        }
-        if (($current->source_type ?? 'MANUAL') !== 'MANUAL') {
-            throw new DomainRuleViolation('Imported observations cannot be deleted because they are retained as source evidence.', 409, 'F1_IMPORTED_OBSERVATION_DELETE_BLOCKED');
-        }
-
+        $current=$this->repository->findObservation($workspace,$business,$id);
+        if($current===null) throw new DomainRuleViolation('Profit leakage observation not found.',404,'F1_OBSERVATION_NOT_FOUND');
+        if(($current->source_type??'MANUAL')!=='MANUAL') throw new DomainRuleViolation('Imported observations cannot be deleted because they are retained as source evidence.',409,'F1_IMPORTED_OBSERVATION_DELETE_BLOCKED');
         return $current;
     }
 
     /** Fetch observations with mandatory tenant scope, filters and bounded pagination. */
     public function get(array $params): Collection
     {
-        $workspace = (string) ($params['workspace_id'] ?? '');
-        $business = (string) ($params['business_id'] ?? '');
-        if ($workspace === '' || $business === '') {
-            throw new DomainRuleViolation('workspace_id and business_id are required for F1 reads.', 422, 'F1_TENANT_SCOPE_REQUIRED');
-        }
-
-        $filters = [];
-        if (! empty($params['id'])) $filters[] = ['id', '=', (string) $params['id']];
-        if (! empty($params['event_type'])) $filters[] = ['event_type', '=', (string) $params['event_type']];
-        if (! empty($params['product'])) $filters[] = ['product_name', '=', (string) $params['product']];
-        elseif (! empty($params['product_name'])) $filters[] = ['product_name', 'like', '%'.(string) $params['product_name'].'%'];
-        if (! empty($params['from'])) $filters[] = ['occurred_on', '>=', (string) $params['from']];
-        if (! empty($params['to'])) $filters[] = ['occurred_on', '<=', (string) $params['to']];
-
-        $limit = max(1, min((int) ($params['limit'] ?? 50), 500));
-        $page = max(1, (int) ($params['page'] ?? 1));
-        $rows = $this->queryTable('f1_observations',
-            ['workspace_id' => $workspace, 'business_id' => $business],
-            $filters,
-            [['occurred_on', 'desc'], ['created_at', 'desc']],
-            2000
-        );
-
-        return $rows->slice(($page - 1) * $limit, $limit)->values();
+        $workspace=(string)($params['workspace_id']??''); $business=(string)($params['business_id']??'');
+        if($workspace===''||$business==='') throw new DomainRuleViolation('workspace_id and business_id are required for F1 reads.',422,'F1_TENANT_SCOPE_REQUIRED');
+        $filters=[];
+        foreach(['id','event_type'] as $key) if(!empty($params[$key])) $filters[]=[$key,'=',(string)$params[$key]];
+        if(!empty($params['product'])) $filters[]=['product_name','=',(string)$params['product']];
+        elseif(!empty($params['product_name'])) $filters[]=['product_name','like','%'.(string)$params['product_name'].'%'];
+        if(!empty($params['from'])) $filters[]=['occurred_on','>=',(string)$params['from']];
+        if(!empty($params['to'])) $filters[]=['occurred_on','<=',(string)$params['to']];
+        $limit=max(1,min((int)($params['limit']??50),500)); $page=max(1,(int)($params['page']??1));
+        return $this->repository->observations($workspace,$business,$filters,[['occurred_on','desc'],['created_at','desc']],$limit,($page-1)*$limit);
     }
 
     /** Create one manually entered observation. */
     public function post(array $data): object
     {
-        foreach (['workspace_id', 'business_id', 'created_by_user_id'] as $required) {
-            if (empty($data[$required]) || ! is_string($data[$required])) {
-                throw new DomainRuleViolation("{$required} is required to create an F1 observation.", 422, 'F1_CREATE_CONTEXT_REQUIRED');
-            }
-        }
-
-        $validated = $this->validatePost($data);
-        $id = (string) Str::uuid();
-        $now = now();
-        $row = array_merge($validated, [
-            'id' => $id, 'workspace_id' => $data['workspace_id'], 'business_id' => $data['business_id'],
-            'source_type' => 'MANUAL', 'created_by_user_id' => $data['created_by_user_id'],
-            'created_at' => $now, 'updated_at' => $now,
-        ]);
-        $table = $this->table('f1_observations');
-        $table->transaction(function () use ($table, $row, $data, $id): void {
-            $table->create($row);
-            app(AuditLogger::class)->record('f1.observation.created', $data['workspace_id'], $data['created_by_user_id'], [
-                'business_id' => $data['business_id'], 'observation_id' => $id,
-            ]);
-        });
-
-        return $this->findTable('f1_observations',
-            ['workspace_id' => $data['workspace_id'], 'business_id' => $data['business_id']],
-            ['id' => $id]
-        );
+        foreach(['workspace_id','business_id','created_by_user_id'] as $required) if(empty($data[$required])||!is_string($data[$required])) throw new DomainRuleViolation("{$required} is required to create an F1 observation.",422,'F1_CREATE_CONTEXT_REQUIRED');
+        $validated=$this->validatePost($data); $now=now();
+        $row=array_merge($validated,['id'=>(string)Str::uuid(),'workspace_id'=>$data['workspace_id'],'business_id'=>$data['business_id'],'source_type'=>'MANUAL','created_by_user_id'=>$data['created_by_user_id'],'created_at'=>$now,'updated_at'=>$now]);
+        return $this->repository->createObservation($row,$data['workspace_id'],$data['created_by_user_id'],'f1.observation.created');
     }
 
     /** Update one tenant-scoped, manually entered observation. */
-    public function put(string $id, array $data): object
+    public function put(string $id,array $data): object
     {
-        $workspace = (string) ($data['workspace_id'] ?? '');
-        $business = (string) ($data['business_id'] ?? '');
-        $actor = (string) ($data['updated_by_user_id'] ?? $data['actor_user_id'] ?? '');
-        if ($workspace === '' || $business === '' || $actor === '') {
-            throw new DomainRuleViolation('workspace_id, business_id and actor_user_id are required to update an F1 observation.', 422, 'F1_UPDATE_CONTEXT_REQUIRED');
-        }
-
-        $changes = $this->validatePut($id, $data, $workspace, $business);
-        $changes['updated_at'] = now();
-        $table = $this->table('f1_observations');
-        $updated = $table->transaction(function () use ($table, $workspace, $business, $id, $changes, $actor): int {
-            $count = $table->update(['workspace_id' => $workspace, 'business_id' => $business], ['id' => $id], $changes);
-            if ($count === 1) {
-                app(AuditLogger::class)->record('f1.observation.updated', $workspace, $actor, [
-                    'business_id' => $business, 'observation_id' => $id,
-                ]);
-            }
-            return $count;
-        });
-        if ($updated !== 1) {
-            throw new DomainRuleViolation('The F1 observation could not be updated.', 409, 'F1_OBSERVATION_UPDATE_CONFLICT');
-        }
-
-        return $this->findTable('f1_observations',
-            ['workspace_id' => $workspace, 'business_id' => $business],
-            ['id' => $id]
-        );
+        $workspace=(string)($data['workspace_id']??''); $business=(string)($data['business_id']??''); $actor=(string)($data['updated_by_user_id']??$data['actor_user_id']??'');
+        if($workspace===''||$business===''||$actor==='') throw new DomainRuleViolation('workspace_id, business_id and actor_user_id are required to update an F1 observation.',422,'F1_UPDATE_CONTEXT_REQUIRED');
+        $changes=$this->validatePut($id,$data,$workspace,$business);
+        $result=$this->repository->updateManualObservation($workspace,$business,$id,$changes,$actor);
+        if($result['status']==='NOT_FOUND') throw new DomainRuleViolation('Profit leakage observation not found.',404,'F1_OBSERVATION_NOT_FOUND');
+        if($result['status']==='READ_ONLY') throw new DomainRuleViolation('Imported observations are read-only; correct the source file and import the corrected record.',409,'F1_IMPORTED_OBSERVATION_READ_ONLY');
+        if($result['status']!=='UPDATED') throw new DomainRuleViolation('The F1 observation could not be updated.',409,'F1_OBSERVATION_UPDATE_CONFLICT');
+        return $result['row'];
     }
 
     /**
@@ -233,32 +152,13 @@ final class F1ProfitLeakageBusinessObject extends AbstractFeatureBusinessObject
      */
     public function delete($id): bool
     {
-        if (! is_array($id)) {
-            throw new DomainRuleViolation('A tenant-scoped observation identity is required for deletion.', 422, 'F1_DELETE_SCOPE_REQUIRED');
-        }
-        $observationId = (string) ($id['id'] ?? '');
-        $workspace = (string) ($id['workspace_id'] ?? '');
-        $business = (string) ($id['business_id'] ?? '');
-        $actor = (string) ($id['actor_user_id'] ?? '');
-        if ($observationId === '' || $workspace === '' || $business === '' || $actor === '') {
-            throw new DomainRuleViolation('id, workspace_id, business_id and actor_user_id are required for deletion.', 422, 'F1_DELETE_CONTEXT_REQUIRED');
-        }
-
-        $this->validateDelete($observationId, $workspace, $business);
-        $table = $this->table('f1_observations');
-        $deleted = $table->transaction(function () use ($table, $workspace, $business, $observationId, $actor): int {
-            $count = $table->delete(['workspace_id' => $workspace, 'business_id' => $business], ['id' => $observationId]);
-            if ($count === 1) {
-                app(AuditLogger::class)->record('f1.observation.deleted', $workspace, $actor, [
-                    'business_id' => $business, 'observation_id' => $observationId,
-                ]);
-            }
-            return $count;
-        });
-        if ($deleted !== 1) {
-            throw new DomainRuleViolation('The F1 observation could not be deleted.', 409, 'F1_OBSERVATION_DELETE_CONFLICT');
-        }
-
+        if(!is_array($id)) throw new DomainRuleViolation('A tenant-scoped observation identity is required for deletion.',422,'F1_DELETE_SCOPE_REQUIRED');
+        $observationId=(string)($id['id']??''); $workspace=(string)($id['workspace_id']??''); $business=(string)($id['business_id']??''); $actor=(string)($id['actor_user_id']??'');
+        if($observationId===''||$workspace===''||$business===''||$actor==='') throw new DomainRuleViolation('id, workspace_id, business_id and actor_user_id are required for deletion.',422,'F1_DELETE_CONTEXT_REQUIRED');
+        $result=$this->repository->deleteManualObservation($workspace,$business,$observationId,$actor);
+        if($result==='NOT_FOUND') throw new DomainRuleViolation('Profit leakage observation not found.',404,'F1_OBSERVATION_NOT_FOUND');
+        if($result==='READ_ONLY') throw new DomainRuleViolation('Imported observations cannot be deleted because they are retained as source evidence.',409,'F1_IMPORTED_OBSERVATION_DELETE_BLOCKED');
+        if($result!=='DELETED') throw new DomainRuleViolation('The F1 observation could not be deleted.',409,'F1_OBSERVATION_DELETE_CONFLICT');
         return true;
     }
 
