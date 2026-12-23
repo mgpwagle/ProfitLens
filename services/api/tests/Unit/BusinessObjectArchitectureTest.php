@@ -17,11 +17,15 @@ class BusinessObjectArchitectureTest extends TestCase {
   $registry=app(FeatureBusinessObjectRegistry::class);
   foreach(FeatureBusinessObjectRegistry::features() as $feature) {
    $bo=$registry->get($feature); $this->assertNotEmpty($bo->tableNames());
-   if($feature==='F1') {
+   if(in_array($feature,['F1','F2'],true)) {
     $this->assertInstanceOf(\\App\\BusinessObjects\\Features\\F1ProfitLeakageBusinessObject::class,$bo);
     $this->assertTrue(class_exists(\\App\\Repositories\\F1ProfitLeakageRepository::class));
     $this->assertFalse(method_exists($bo,'listTable'));
     $this->assertFalse(method_exists($bo,'findTable'));
+    if($feature==='F2') {
+     $this->assertInstanceOf(\\App\\BusinessObjects\\Features\\F2SupplierPriceIntelligenceBusinessObject::class,$bo);
+     $this->assertTrue(class_exists(\\App\\Repositories\\SupplierPriceIntelligenceRepository::class));
+    }
    } else {
     $this->assertTrue(method_exists($bo,'listTable')); $this->assertTrue(method_exists($bo,'findTable'));
    }
