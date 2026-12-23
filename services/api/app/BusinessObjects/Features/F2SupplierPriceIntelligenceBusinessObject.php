@@ -11,7 +11,11 @@ final class F2SupplierPriceIntelligenceBusinessObject
     public function tableNames(): array { return ['supplier_product_prices','supplier_price_reviews','products','suppliers','units','product_unit_conversions','businesses','workspace_business_access','workspace_memberships']; }
 
     public function allowsBusinessAccess(string $workspace,string $user,string $role,string $business): bool
-    { return $this->repository->allowsBusinessAccess($workspace,$user,$role,$business); }
+    {
+        if (!$this->repository->businessExists($workspace,$business)) return false;
+        return in_array(strtoupper($role),['OWNER','ADMIN'],true)
+            || $this->repository->userHasBusinessAccess($workspace,$user,$business);
+    }
     public function assertBusiness(string $workspace,string $business): void
     { if(!$this->repository->businessExists($workspace,$business))throw new DomainRuleViolation('Business not found.',404,'F2_BUSINESS_NOT_FOUND'); }
     public function dashboard(string $workspace,string $business): array
