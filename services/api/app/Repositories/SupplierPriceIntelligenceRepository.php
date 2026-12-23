@@ -14,6 +14,12 @@ final class SupplierPriceIntelligenceRepository
     }
     public function businessExists(string $workspace,string $business): bool
     { return DB::table('businesses')->where('workspace_id',$workspace)->where('id',$business)->where('status','ACTIVE')->exists(); }
+    public function productExists(string $workspace,string $business,string $product): bool
+    { return DB::table('products')->where('workspace_id',$workspace)->where('business_id',$business)->where('id',$product)->exists(); }
+    public function supplierExists(string $workspace,string $business,string $supplier): bool
+    { return DB::table('suppliers')->where('workspace_id',$workspace)->where('business_id',$business)->where('id',$supplier)->exists(); }
+    public function activeMemberExists(string $workspace,string $user): bool
+    { return DB::table('workspace_memberships')->where('workspace_id',$workspace)->where('user_id',$user)->where('status','ACTIVE')->exists(); }
     public function dashboardRows(string $workspace,string $business)
     {
         return DB::table('supplier_product_prices as p')
@@ -28,25 +34,18 @@ final class SupplierPriceIntelligenceRepository
     { return DB::table('supplier_price_reviews')->where('workspace_id',$workspace)->where('business_id',$business)->get(); }
     public function findReview(string $workspace,string $business,string $reviewKey): ?object
     { return DB::table('supplier_price_reviews')->where('workspace_id',$workspace)->where('business_id',$business)->where('review_key',$reviewKey)->first(); }
-    public function saveReview(string $workspace,string $business,string $user,array $data): array
+    public function saveReview(string $workspace,string $business,string $user,array $data,string $status): array
     {
-        return DB::transaction(function()use($workspace,$business,$user,$data):array{
-            $this->rule($this->businessExists($workspace,$business),'Business not found.',404,'F2_BUSINESS_NOT_FOUND');
-            $product=DB::table('products')->where('workspace_id',$workspace)->where('business_id',$business)->where('id',$data['product_id'])->lockForUpdate()->first();
-            $this->rule($product!==null,'Product not found.',404,'F2_PRODUCT_NOT_FOUND');
-            $supplier=DB::table('suppliers')->where('workspace_id',$workspace)->where('business_id',$business)->where('id',$data['supplier_id'])->lockForUpdate()->first();
-            $this->rule($supplier!==null,'Supplier not found.',404,'F2_SUPPLIER_NOT_FOUND');
-            $valid=[];foreach(['PRICE_INCREASE','PRICE_OUTLIER'] as $type)foreach(['TAX_INCLUSIVE','TAX_EXCLUSIVE'] as $tax)$valid[]=$type.':'.$data['product_id'].':'.$data['supplier_id'].':'.$tax;
-            $this->rule(in_array($data['review_key'],$valid,true),'Review key does not match the supplied product and supplier.',404,'F2_REVIEW_NOT_FOUND');
-            if(!empty($data['assigned_to_user_id'])){$active=DB::table('workspace_memberships')->where('workspace_id',$workspace)->where('user_id',$data['assigned_to_user_id'])->where('status','ACTIVE')->exists();$this->rule($active,'Assignee must be an active workspace member.',422,'F2_INVALID_ASSIGNEE');}
-            $action=$data['action'];$status=match($action){'ACKNOWLEDGE'=>'ACKNOWLEDGED','ASSIGN'=>'ASSIGNED','DISMISS'=>'DISMISSED','RESOLVE'=>'RESOLVED',default=>throw new DomainRuleViolation('Unsupported supplier-price review action.',422,'F2_INVALID_REVIEW_ACTION')};
-            $now=now();$existing=DB::table('supplier_price_reviews')->where('workspace_id',$workspace)->where('business_id',$business)->where('review_key',$data['review_key'])->lockForUpdate()->first();
-            $values=['product_id'=>$data['product_id'],'supplier_id'=>$data['supplier_id'],'status'=>$status,'action'=>$action,'notes'=>$data['notes']??null,'assigned_to_user_id'=>$data['assigned_to_user_id']??null,'created_by_user_id'=>$user,'updated_at'=>$now];
+        return DB::transaction(function()use($workspace,$business,$user,$data,$status):array{
+            DB::table('products')->where('workspace_id',$workspace)->where('business_id',$business)->where('id',$data['product_id'])->lockForUpdate()->first();
+            DB::table('suppliers')->where('workspace_id',$workspace)->where('business_id',$business)->where('id',$data['supplier_id'])->lockForUpdate()->first();
+            $now=now();
+            $existing=DB::table('supplier_price_reviews')->where('workspace_id',$workspace)->where('business_id',$business)->where('review_key',$data['review_key'])->lockForUpdate()->first();
+            $values=['product_id'=>$data['product_id'],'supplier_id'=>$data['supplier_id'],'status'=>$status,'action'=>$data['action'],'notes'=>$data['notes']??null,'assigned_to_user_id'=>$data['assigned_to_user_id']??null,'created_by_user_id'=>$user,'updated_at'=>$now];
             if($existing===null)DB::table('supplier_price_reviews')->insert(array_merge(['id'=>(string)Str::uuid(),'workspace_id'=>$workspace,'business_id'=>$business,'review_key'=>$data['review_key'],'created_at'=>$now],$values));
             else DB::table('supplier_price_reviews')->where('workspace_id',$workspace)->where('business_id',$business)->where('review_key',$data['review_key'])->update($values);
-            $this->audit->record('SUPPLIER_PRICE_REVIEW_ACTION',$workspace,$user,['business_id'=>$business,'review_key'=>$data['review_key'],'action'=>$action]);
-            return ['review_key'=>$data['review_key'],'status'=>$status,'action'=>$action];
+            $this->audit->record('SUPPLIER_PRICE_REVIEW_ACTION',$workspace,$user,['business_id'=>$business,'review_key'=>$data['review_key'],'action'=>$data['action']]);
+            return ['review_key'=>$data['review_key'],'status'=>$status,'action'=>$data['action']];
         },3);
     }
-    private function rule(bool $ok,string $message,int $status,string $code):void{if(!$ok)throw new DomainRuleViolation($message,$status,$code);}
 }
