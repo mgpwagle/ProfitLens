@@ -2,7 +2,6 @@
 namespace App\BusinessObjects\Features;
 use App\Domain\Exceptions\DomainRuleViolation;
 use App\Repositories\F1ProfitLeakageRepository;
-use App\Services\AuditLogger;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 final class F1ProfitLeakageBusinessObject
@@ -15,13 +14,13 @@ final class F1ProfitLeakageBusinessObject
     { if (!$this->repository->businessExists($workspace,$business)) throw new DomainRuleViolation('Business not found.',404,'F1_BUSINESS_NOT_FOUND'); }
     public function observations(string $workspace,string $business,array $filters=[],array $orders=[],int $limit=2000): Collection
     { return $this->repository->observations($workspace,$business,$filters,$orders,$limit); }
-    public function createObservation(array $row,AuditLogger $audit,string $workspace,string $user,string $event): object
+    public function createObservation(array $row,string $workspace,string $user,string $event): object
     { return $this->repository->createObservation($row,$workspace,$user,$event); }
-    public function importObservations(array $rows,string $workspace,string $business,string $user,string $source,AuditLogger $audit,string $event): array
+    public function importObservations(array $rows,string $workspace,string $business,string $user,string $source,string $event): array
     { return $this->repository->importObservations($rows,$workspace,$business,$user,$source,$event); }
     public function getSettings(string $workspace,string $business): ?object
     { return $this->repository->getSettings($workspace,$business); }
-    public function saveSettings(string $workspace,string $business,string $user,array $data,AuditLogger $audit): void
+    public function saveSettings(string $workspace,string $business,string $user,array $data): void
     { $this->repository->saveSettings($workspace,$business,$user,$data); }
     public function actions(string $workspace,string $business): Collection
     { return $this->repository->actions($workspace,$business)->keyBy('alert_key'); }
@@ -29,7 +28,7 @@ final class F1ProfitLeakageBusinessObject
     { return $this->repository->historyEvents($workspace,$business,$alert); }
     public function isActiveMember(string $workspace,string $user): bool
     { return $this->repository->isActiveMember($workspace,$user); }
-    public function saveAlertAction(string $workspace,string $business,string $alert,string $user,array $data,AuditLogger $audit): void
+    public function saveAlertAction(string $workspace,string $business,string $alert,string $user,array $data): void
     { $this->repository->saveAlertAction($workspace,$business,$alert,$user,$data); }
     /**
      * Validate the domain data required to create an observation.
