@@ -23,7 +23,7 @@ final class FeatureBusinessObjectRegistry {
   'F9' => F9SmartPurchasingBusinessObject::class,
   'F10' => F10DecisionAssistantBusinessObject::class,
  ];
- public function get(string $feature): AbstractFeatureBusinessObject {
+ public function get(string $feature): object {
   $class=self::MAP[strtoupper($feature)]??null;
   if($class===null) throw new \InvalidArgumentException("No Feature BO registered for [{$feature}].");
   return app($class);
