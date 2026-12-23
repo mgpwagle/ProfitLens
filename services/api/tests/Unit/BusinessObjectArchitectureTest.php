@@ -40,6 +40,16 @@ class BusinessObjectArchitectureTest extends TestCase {
   $this->assertStringNotContainsString('DB::',$source);
   $this->assertStringNotContainsString('::query()',$source);
  }
+ public function test_f1_feature_bo_uses_dedicated_repository_and_contains_no_persistence_code(): void {
+  $bo=file_get_contents((new \\ReflectionClass(\\App\\BusinessObjects\\Features\\F1ProfitLeakageBusinessObject::class))->getFileName());
+  $repository=file_get_contents((new \\ReflectionClass(\\App\\Repositories\\F1ProfitLeakageRepository::class))->getFileName());
+  $this->assertIsString($bo); $this->assertIsString($repository);
+  foreach(['DB::','Schema::','queryTable(','findTable(','TableBusinessObjectRegistry','Illuminate\\\\Http\\\\Request'] as $forbidden) $this->assertStringNotContainsString($forbidden,$bo);
+  $this->assertStringContainsString('DB::table(\'f1_observations\')',$repository);
+  $this->assertStringContainsString('where(\'workspace_id\',$workspace)',$repository);
+  $this->assertStringContainsString('lockForUpdate()',$repository);
+ }
+
  public function test_api_v1_controllers_do_not_access_the_database_directly(): void {
   foreach(glob(app_path('Http/Controllers/Api/V1/*Controller.php')) ?: [] as $path) {
    $source=file_get_contents($path);
