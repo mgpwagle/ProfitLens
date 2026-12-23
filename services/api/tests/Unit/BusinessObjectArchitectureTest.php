@@ -41,12 +41,13 @@ class BusinessObjectArchitectureTest extends TestCase {
   $this->assertStringNotContainsString('::query()',$source);
  }
  public function test_f1_feature_bo_uses_dedicated_repository_and_contains_no_persistence_code(): void {
-  $bo=file_get_contents((new \\ReflectionClass(\\App\\BusinessObjects\\Features\\F1ProfitLeakageBusinessObject::class))->getFileName());
-  $repository=file_get_contents((new \\ReflectionClass(\\App\\Repositories\\F1ProfitLeakageRepository::class))->getFileName());
+  $bo=file_get_contents((new \ReflectionClass(\App\BusinessObjects\Features\F1ProfitLeakageBusinessObject::class))->getFileName());
+  $repository=file_get_contents((new \ReflectionClass(\App\Repositories\F1ProfitLeakageRepository::class))->getFileName());
   $this->assertIsString($bo); $this->assertIsString($repository);
-  foreach(['DB::','Schema::','queryTable(','findTable(','TableBusinessObjectRegistry','Illuminate\\\\Http\\\\Request'] as $forbidden) $this->assertStringNotContainsString($forbidden,$bo);
-  $this->assertStringContainsString('DB::table(\'f1_observations\')',$repository);
-  $this->assertStringContainsString('where(\'workspace_id\',$workspace)',$repository);
+  $forbidden=['DB::','Schema::','queryTable(','findTable(','TableBusinessObjectRegistry','Illuminate'.chr(92).'Http'.chr(92).'Request'];
+  foreach($forbidden as $needle) $this->assertStringNotContainsString($needle,$bo);
+  $this->assertStringContainsString("DB::table('f1_observations')",$repository);
+  $this->assertStringContainsString("where('workspace_id',$workspace)",$repository);
   $this->assertStringContainsString('lockForUpdate()',$repository);
  }
 
