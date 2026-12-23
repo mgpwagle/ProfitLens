@@ -53,7 +53,7 @@ final class F2BusinessObjectContractTest extends TestCase
     public function test_f2_intelligence_bo_is_domain_only_and_uses_its_dedicated_repository(): void
     {
         $bo = file_get_contents((new \ReflectionClass(F2SupplierPriceIntelligenceBusinessObject::class))->getFileName());
-        $repository = file_get_contents((new \ReflectionClass(\App\Repositories\\SupplierPriceIntelligenceRepository::class))->getFileName());
+        $repository = file_get_contents((new \ReflectionClass(\App\Repositories\SupplierPriceIntelligenceRepository::class))->getFileName());
         $this->assertIsString($bo);
         $this->assertIsString($repository);
         foreach (['DB::','Schema::','queryTable(','findTable(','TableBusinessObjectRegistry','AuditLogger'] as $forbidden) {
