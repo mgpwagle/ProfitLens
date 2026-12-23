@@ -74,7 +74,7 @@ final class F1ProfitLeakageRepository
             $existing=DB::table('f1_alert_actions')->where($scope)->lockForUpdate()->first();
             if($existing===null) DB::table('f1_alert_actions')->insert(array_merge($scope,$values,['id'=>(string)Str::uuid(),'created_at'=>$now]));
             else DB::table('f1_alert_actions')->where($scope)->update($values);
-            DB::table('f1_alert_action_events')->insert(array_merge($scope,$values,['id'=>(string)Str::uuid(),'created_at'=>$now]));
+            DB::table('f1_alert_action_events')->insert(array_merge($scope,array_diff_key($values,['updated_at'=>true]),['id'=>(string)Str::uuid(),'created_at'=>$now]));
             $this->audit->record('f1.alert.'.$data['action'],$workspace,$user,['business_id'=>$business,'alert_key'=>$alert]);
         },3);
     }
