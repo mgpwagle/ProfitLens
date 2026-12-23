@@ -1,17 +1,13 @@
 <?php
 namespace App\Repositories;
-use App\Domain\Exceptions\DomainRuleViolation;
 use App\Services\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 final class SupplierPriceIntelligenceRepository
 {
     public function __construct(private readonly AuditLogger $audit) {}
-    public function allowsBusinessAccess(string $workspace,string $user,string $role,string $business): bool
-    {
-        if(!in_array(strtoupper($role),['OWNER','ADMIN'],true) && !DB::table('workspace_business_access')->where('workspace_id',$workspace)->where('user_id',$user)->where('business_id',$business)->exists())return false;
-        return $this->businessExists($workspace,$business);
-    }
+    public function userHasBusinessAccess(string $workspace,string $user,string $business): bool
+    { return DB::table('workspace_business_access')->where('workspace_id',$workspace)->where('user_id',$user)->where('business_id',$business)->exists(); }
     public function businessExists(string $workspace,string $business): bool
     { return DB::table('businesses')->where('workspace_id',$workspace)->where('id',$business)->where('status','ACTIVE')->exists(); }
     public function productExists(string $workspace,string $business,string $product): bool
