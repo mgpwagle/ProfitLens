@@ -112,7 +112,7 @@ final class F2SupplierPriceIntelligenceBusinessObject
     {
         $validated = $this->validatePost($data);
         $this->assertBusiness($validated['workspace_id'], $validated['business_id']);
-        return $this->repository->saveReview($validated['workspace_id'],$validated['business_id'],$validated['user_id'],$validated);
+        return $this->saveReview($validated['workspace_id'],$validated['business_id'],$validated['user_id'],$validated);
     }
 
     /** Update a review through its action history; observations are not editable. */
@@ -120,7 +120,7 @@ final class F2SupplierPriceIntelligenceBusinessObject
     {
         $validated = $this->validatePut($reviewKey, $data);
         $this->assertBusiness($validated['workspace_id'], $validated['business_id']);
-        return $this->repository->saveReview($validated['workspace_id'],$validated['business_id'],$validated['user_id'],$validated);
+        return $this->saveReview($validated['workspace_id'],$validated['business_id'],$validated['user_id'],$validated);
     }
 
     /** Safely deactivate a review by dismissing it; source price observations are retained. */
@@ -137,7 +137,7 @@ final class F2SupplierPriceIntelligenceBusinessObject
             throw new DomainRuleViolation('review_key, workspace_id, business_id and user_id are required for deletion.', 422, 'F2_DELETE_CONTEXT_REQUIRED');
         }
         $current = $this->validateDelete($reviewKey, $workspace, $business);
-        $this->repository->saveReview($workspace, $business, $user, [
+        $this->saveReview($workspace, $business, $user, [
             'review_key' => $reviewKey,
             'product_id' => $current->product_id,
             'supplier_id' => $current->supplier_id,
@@ -149,5 +149,21 @@ final class F2SupplierPriceIntelligenceBusinessObject
     }
 
     public function saveReview(string $workspace,string $business,string $user,array $data): array
-    { return $this->repository->saveReview($workspace,$business,$user,$data); }
+    {
+        $this->assertBusiness($workspace,$business);
+        if (!$this->repository->productExists($workspace,$business,(string)$data['product_id'])) {
+            throw new DomainRuleViolation('Product not found.',404,'F2_PRODUCT_NOT_FOUND');
+        }
+        if (!$this->repository->supplierExists($workspace,$business,(string)$data['supplier_id'])) {
+            throw new DomainRuleViolation('Supplier not found.',404,'F2_SUPPLIER_NOT_FOUND');
+        }
+        if (!empty($data['assigned_to_user_id']) && !$this->repository->activeMemberExists($workspace,(string)$data['assigned_to_user_id'])) {
+            throw new DomainRuleViolation('Assignee must be an active workspace member.',422,'F2_INVALID_ASSIGNEE');
+        }
+        $status=match($data['action']) {
+            'ACKNOWLEDGE'=>'ACKNOWLEDGED','ASSIGN'=>'ASSIGNED','DISMISS'=>'DISMISSED','RESOLVE'=>'RESOLVED',
+            default=>throw new DomainRuleViolation('Unsupported supplier-price review action.',422,'F2_INVALID_REVIEW_ACTION'),
+        };
+        return $this->repository->saveReview($workspace,$business,$user,$data,$status);
+    }
 }
