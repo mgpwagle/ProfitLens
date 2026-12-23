@@ -52,15 +52,15 @@ final class F2BusinessObjectContractTest extends TestCase
     }
     public function test_f2_intelligence_bo_is_domain_only_and_uses_its_dedicated_repository(): void
     {
-        $bo = file_get_contents((new \\ReflectionClass(F2SupplierPriceIntelligenceBusinessObject::class))->getFileName());
-        $repository = file_get_contents((new \\ReflectionClass(\\App\\Repositories\\SupplierPriceIntelligenceRepository::class))->getFileName());
+        $bo = file_get_contents((new \ReflectionClass(F2SupplierPriceIntelligenceBusinessObject::class))->getFileName());
+        $repository = file_get_contents((new \ReflectionClass(\App\Repositories\\SupplierPriceIntelligenceRepository::class))->getFileName());
         $this->assertIsString($bo);
         $this->assertIsString($repository);
         foreach (['DB::','Schema::','queryTable(','findTable(','TableBusinessObjectRegistry','AuditLogger'] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $bo);
         }
-        $this->assertStringContainsString("where('workspace_id',$workspace)", $repository);
-        $this->assertStringContainsString("where('business_id',$business)", $repository);
+        $this->assertStringContainsString("where('workspace_id',\$workspace)", $repository);
+        $this->assertStringContainsString("where('business_id',\$business)", $repository);
         $this->assertStringContainsString('lockForUpdate()', $repository);
         $this->assertStringContainsString('DB::transaction', $repository);
     }
