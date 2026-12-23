@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Workflows\Api\V1\F1ProfitLeakageWorkflowHandler;
 use App\Http\Controllers\Controller;
-use App\Services\AuditLogger;
 use App\BusinessObjects\Features\F1ProfitLeakageBusinessObject;
 use Illuminate\Http\Request;
 
@@ -24,14 +23,14 @@ class ProfitLeakageController extends Controller
         return $this->businessObject->store($request, $businessId, $bo);
     }
 
-    public function importCsv(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function importCsv(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
     {
-        return $this->businessObject->importCsv($request, $businessId, $audit, $bo);
+        return $this->businessObject->importCsv($request, $businessId, $bo);
     }
 
-    public function importXlsx(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function importXlsx(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
     {
-        return $this->businessObject->importXlsx($request, $businessId, $audit, $bo);
+        return $this->businessObject->importXlsx($request, $businessId, $bo);
     }
 
     public function settings(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
@@ -39,9 +38,9 @@ class ProfitLeakageController extends Controller
         return $this->businessObject->settings($request, $businessId, $bo);
     }
 
-    public function updateSettings(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function updateSettings(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
     {
-        return $this->businessObject->updateSettings($request, $businessId, $audit, $bo);
+        return $this->businessObject->updateSettings($request, $businessId, $bo);
     }
 
     public function dashboard(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
@@ -54,8 +53,8 @@ class ProfitLeakageController extends Controller
         return $this->businessObject->history($request, $businessId, $alertKey, $bo);
     }
 
-    public function action(Request $request, string $businessId, string $alertKey, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function action(Request $request, string $businessId, string $alertKey, F1ProfitLeakageBusinessObject $bo)
     {
-        return $this->businessObject->action($request, $businessId, $alertKey, $audit, $bo);
+        return $this->businessObject->action($request, $businessId, $alertKey, $bo);
     }
 }
