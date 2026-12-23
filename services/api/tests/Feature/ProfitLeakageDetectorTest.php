@@ -328,7 +328,7 @@ class ProfitLeakageDetectorTest extends TestCase
         $this->enableF1($workspace);
         $actor = (string) DB::table('workspace_memberships')
             ->where('workspace_id', $workspace)->where('status', 'ACTIVE')->value('user_id');
-        $bo = app(\\App\\BusinessObjects\\Features\\F1ProfitLeakageBusinessObject::class);
+        $bo = app(\App\BusinessObjects\Features\F1ProfitLeakageBusinessObject::class);
 
         $validated = $bo->validatePost([
             'event_type' => 'PURCHASE',
