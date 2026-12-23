@@ -48,6 +48,12 @@ final class F3CustomerRetentionBusinessObject
                 'lapsed_definition_days'=>90,'revenue_currency_separated'=>true],
             'cohorts'=>array_values($cohorts),'customers'=>array_slice($customers,0,500),'segments'=>$this->repository->segments($workspace,$business)];
     }
+    public function assignCustomer(string $workspace,string $business,string $transaction,?string $customer): bool {
+        if(!$this->repository->businessExists($workspace,$business)) throw new DomainRuleViolation('Business not found.',404,'F3_BUSINESS_NOT_FOUND');
+        if($customer!==null && !$this->repository->customerExists($workspace,$business,$customer)) throw new DomainRuleViolation('Customer not found in this business.',404,'F3_CUSTOMER_NOT_FOUND');
+        if($this->repository->assignCustomerToSale($workspace,$business,$transaction,$customer)===0) throw new DomainRuleViolation('Sales transaction not found.',404,'F3_SALE_NOT_FOUND');
+        return true;
+    }
     public function validatePost(array $data): array {
         foreach(['workspace_id','business_id','user_id','segment_key','name'] as $key) if(!isset($data[$key])||!is_string($data[$key])||trim($data[$key])==='') throw new DomainRuleViolation($key.' is required.',422,'F3_REQUIRED_FIELD');
         if(!preg_match('/^[A-Z0-9_-]{2,80}$/',strtoupper($data['segment_key']))||mb_strlen($data['name'])>140) throw new DomainRuleViolation('Invalid customer segment.',422,'F3_INVALID_SEGMENT');

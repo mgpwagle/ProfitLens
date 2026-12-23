@@ -11,6 +11,13 @@ final class F3CustomerRetentionWorkflowHandler
         $d=$request->validate(['from'=>['nullable','date'],'to'=>['nullable','date','after_or_equal:from']]);
         return response()->json(['data'=>$bo->get(array_merge($d,['workspace_id'=>$w,'business_id'=>$businessId]))]);
     }
+    public function assignCustomer(Request $request,string $businessId,string $transactionId,F3CustomerRetentionBusinessObject $bo,WorkspaceBusinessAccess $access) {
+        $w=(string)$request->attributes->get('workspace_id'); $m=$request->attributes->get('workspace_membership');
+        abort_unless($m!==null&&$access->allows($w,(string)$request->user()->id,(string)$m->role_key,$businessId),404);
+        $d=$request->validate(['customer_id'=>['nullable','uuid']]);
+        $bo->assignCustomer($w,$businessId,$transactionId,$d['customer_id']??null);
+        return response()->json(['data'=>['transaction_id'=>$transactionId,'customer_id'=>$d['customer_id']??null]]);
+    }
     public function createSegment(Request $request,string $businessId,F3CustomerRetentionBusinessObject $bo,WorkspaceBusinessAccess $access) {
         $w=(string)$request->attributes->get('workspace_id'); $m=$request->attributes->get('workspace_membership');
         abort_unless($m!==null&&$access->allows($w,(string)$request->user()->id,(string)$m->role_key,$businessId),404);

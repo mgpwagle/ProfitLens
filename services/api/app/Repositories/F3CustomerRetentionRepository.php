@@ -21,6 +21,18 @@ final class F3CustomerRetentionRepository
             ->whereNull('reversed_at')->where('return_date','<=',$to)->select('sales_transaction_id',DB::raw('SUM(credit_total) as returned_total'))
             ->groupBy('sales_transaction_id')->pluck('returned_total','sales_transaction_id')->all();
     }
+    public function customerExists(string $workspace,string $business,string $customer): bool {
+        return DB::table('customers')->where('workspace_id',$workspace)->where('business_id',$business)->where('id',$customer)->where('status','ACTIVE')->exists();
+    }
+    public function assignCustomerToSale(string $workspace,string $business,string $transaction,?string $customer): int {
+        return DB::transaction(function() use($workspace,$business,$transaction,$customer): int {
+            $sale=DB::table('business_transactions')->where('workspace_id',$workspace)->where('business_id',$business)
+                ->where('id',$transaction)->where('transaction_type','SALE')->lockForUpdate()->first();
+            if($sale===null) return 0;
+            return DB::table('business_transactions')->where('workspace_id',$workspace)->where('business_id',$business)
+                ->where('id',$transaction)->update(['customer_id'=>$customer]);
+        });
+    }
     public function segments(string $workspace,string $business) {
         return DB::table('f3_customer_segments')->where('workspace_id',$workspace)->where('business_id',$business)->where('active',true)->orderBy('name')->get();
     }

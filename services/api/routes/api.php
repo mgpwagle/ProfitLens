@@ -83,6 +83,7 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::post('/workspace/businesses/{businessId}/suppliers', [BusinessPartyController::class, 'storeSupplier'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/businesses/{businessId}/customers', [BusinessPartyController::class, 'customers'])->middleware('workspace.permission:business.read');
         Route::post('/workspace/businesses/{businessId}/customers', [BusinessPartyController::class, 'storeCustomer'])->middleware('workspace.permission:business.manage');
+        Route::put('/workspace/businesses/{businessId}/sales/{transactionId}/customer', [F3CustomerRetentionController::class, 'assignCustomer'])->middleware(['workspace.permission:business.manage', 'feature:customer_retention_analysis']);
         Route::get('/workspace/businesses/{businessId}/customer-retention', [F3CustomerRetentionController::class, 'dashboard'])->middleware(['workspace.permission:business.read', 'feature:customer_retention_analysis']);
         Route::post('/workspace/businesses/{businessId}/customer-segments', [F3CustomerRetentionController::class, 'createSegment'])->middleware(['workspace.permission:business.manage', 'feature:customer_retention_analysis']);
         Route::put('/workspace/businesses/{businessId}/customer-segments/{segmentId}', [F3CustomerRetentionController::class, 'updateSegment'])->middleware(['workspace.permission:business.manage', 'feature:customer_retention_analysis']);
