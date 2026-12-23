@@ -379,13 +379,13 @@ class ProfitLeakageDetectorTest extends TestCase
         try {
             $bo->validatePut($importedIds[0], ['product_name' => 'tampered'], $workspace, $business);
             $this->fail('Imported evidence must not be eligible for update.');
-        } catch (\\App\\Domain\\Exceptions\\DomainRuleViolation $exception) {
+        } catch (\App\Domain\Exceptions\DomainRuleViolation $exception) {
             $this->assertSame('F1_IMPORTED_OBSERVATION_READ_ONLY', $exception->errorCode);
         }
         try {
             $bo->validateDelete($importedIds[0], $workspace, $business);
             $this->fail('Imported evidence must not be eligible for deletion.');
-        } catch (\\App\\Domain\\Exceptions\\DomainRuleViolation $exception) {
+        } catch (\App\Domain\Exceptions\DomainRuleViolation $exception) {
             $this->assertSame('F1_IMPORTED_OBSERVATION_DELETE_BLOCKED', $exception->errorCode);
         }
 
