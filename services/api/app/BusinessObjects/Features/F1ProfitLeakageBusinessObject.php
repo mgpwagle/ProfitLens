@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 final class F1ProfitLeakageBusinessObject
 {
     public function __construct(private readonly F1ProfitLeakageRepository $repository) {}
+    public function tableNames(): array { return ['f1_observations','f1_settings','f1_alert_actions','f1_alert_action_events']; }
     public function allowsBusinessAccess(string $workspace,string $user,string $role,string $business): bool
     { return in_array(strtoupper($role), ['OWNER','ADMIN'], true) || $this->repository->allowsBusinessAccess($workspace,$user,$business); }
     public function assertBusiness(string $workspace,string $business): void
