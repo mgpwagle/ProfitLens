@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\BusinessPartyController;
 use App\Http\Controllers\Api\V1\SupplierPriceController;
 use App\Http\Controllers\Api\V1\SupplierPriceIntelligenceController;
+use App\Http\Controllers\Api\V1\F3CustomerRetentionController;
 use App\Http\Controllers\Api\V1\GoodsReceiptController;
 use App\Http\Controllers\Api\V1\SalesFulfilmentController;
 use App\Http\Controllers\Api\V1\SalesReturnController;
@@ -82,6 +83,10 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::post('/workspace/businesses/{businessId}/suppliers', [BusinessPartyController::class, 'storeSupplier'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/businesses/{businessId}/customers', [BusinessPartyController::class, 'customers'])->middleware('workspace.permission:business.read');
         Route::post('/workspace/businesses/{businessId}/customers', [BusinessPartyController::class, 'storeCustomer'])->middleware('workspace.permission:business.manage');
+        Route::get('/workspace/businesses/{businessId}/customer-retention', [F3CustomerRetentionController::class, 'dashboard'])->middleware(['workspace.permission:business.read', 'feature:customer_retention_analysis']);
+        Route::post('/workspace/businesses/{businessId}/customer-segments', [F3CustomerRetentionController::class, 'createSegment'])->middleware(['workspace.permission:business.manage', 'feature:customer_retention_analysis']);
+        Route::put('/workspace/businesses/{businessId}/customer-segments/{segmentId}', [F3CustomerRetentionController::class, 'updateSegment'])->middleware(['workspace.permission:business.manage', 'feature:customer_retention_analysis']);
+        Route::delete('/workspace/businesses/{businessId}/customer-segments/{segmentId}', [F3CustomerRetentionController::class, 'deleteSegment'])->middleware(['workspace.permission:business.manage', 'feature:customer_retention_analysis']);
         Route::get('/workspace/businesses/{businessId}/products/{productId}/supplier-prices', [SupplierPriceController::class, 'history'])->middleware(['workspace.permission:business.read', 'feature:supplier_price_intelligence']);
         Route::post('/workspace/businesses/{businessId}/products/{productId}/supplier-prices', [SupplierPriceController::class, 'store'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/businesses/{businessId}/supplier-price-intelligence', [SupplierPriceIntelligenceController::class, 'dashboard'])->middleware(['workspace.permission:business.read', 'feature:supplier_price_intelligence']);

@@ -9,8 +9,8 @@ class BusinessObjectArchitectureTest extends TestCase {
  public function test_each_registered_table_has_one_loadable_table_bo_and_repository(): void {
   foreach(TableBusinessObjectRegistry::tables() as $table) {
    $name=str_replace(' ','',ucwords(str_replace('_',' ',$table)));
-   $this->assertTrue(class_exists('App\BusinessObjects\Tables\'.$name.'TableBusinessObject'),"Missing Table BO: {$table}");
-   $this->assertTrue(class_exists('App\Repositories\'.$name.'Repository'),"Missing repository: {$table}");
+   $this->assertTrue(class_exists('App\\BusinessObjects\\Tables\\'.$name.'TableBusinessObject'),"Missing Table BO: {$table}");
+   $this->assertTrue(class_exists('App\\Repositories\\'.$name.'Repository'),"Missing repository: {$table}");
   }
  }
  public function test_each_feature_has_a_feature_bo_and_declared_tables_are_registered(): void {
@@ -25,6 +25,11 @@ class BusinessObjectArchitectureTest extends TestCase {
    } elseif($feature==='F2') {
     $this->assertInstanceOf(\App\BusinessObjects\Features\F2SupplierPriceIntelligenceBusinessObject::class,$bo);
     $this->assertTrue(class_exists(\App\Repositories\SupplierPriceIntelligenceRepository::class));
+    $this->assertFalse(method_exists($bo,'listTable'));
+    $this->assertFalse(method_exists($bo,'findTable'));
+   } elseif($feature==='F3') {
+    $this->assertInstanceOf(\App\BusinessObjects\Features\F3CustomerRetentionBusinessObject::class,$bo);
+    $this->assertTrue(class_exists(\App\Repositories\F3CustomerRetentionRepository::class));
     $this->assertFalse(method_exists($bo,'listTable'));
     $this->assertFalse(method_exists($bo,'findTable'));
    } else {
