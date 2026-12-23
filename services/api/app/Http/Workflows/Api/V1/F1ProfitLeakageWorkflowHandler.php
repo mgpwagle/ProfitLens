@@ -3,7 +3,6 @@
 namespace App\Http\Workflows\Api\V1;
 
 use App\BusinessObjects\Features\F1ProfitLeakageBusinessObject;
-use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 
 use Illuminate\Support\Facades\Log;
@@ -50,7 +49,7 @@ class F1ProfitLeakageWorkflowHandler
         return response()->json(['data' => $record], 201);
     }
 
-    public function importCsv(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function importCsv(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace, $user] = $this->scope($request, $businessId, $bo);
         $file = $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:5120']])['file'];
@@ -92,12 +91,12 @@ class F1ProfitLeakageWorkflowHandler
         }
         fclose($handle);
         abort_if($rows === [], 422, 'The CSV file contains no data rows.');
-        $ids = $bo->importObservations($rows, $workspace, $businessId, $user, 'CSV', $audit, 'f1.observations.csv_imported');
+        $ids = $bo->importObservations($rows, $workspace, $businessId, $user, 'CSV', 'f1.observations.csv_imported');
         
         return response()->json(['data' => ['imported_count' => count($ids), 'observation_ids' => $ids]], 201);
     }
 
-    public function importXlsx(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function importXlsx(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace, $user] = $this->scope($request, $businessId, $bo);
         $file = $request->validate(['file' => ['required', 'file', 'mimes:xlsx', 'max:5120']])['file'];
@@ -134,7 +133,7 @@ class F1ProfitLeakageWorkflowHandler
                 'notes' => 'Imported from XLSX worksheet row '.($index + 2).'; owner review required.',
             ]);
         }
-        $ids = $bo->importObservations($rows, $workspace, $businessId, $user, 'XLSX', $audit, 'f1.observations.xlsx_imported');
+        $ids = $bo->importObservations($rows, $workspace, $businessId, $user, 'XLSX', 'f1.observations.xlsx_imported');
         
         return response()->json(['data' => ['imported_count' => count($ids), 'observation_ids' => $ids, 'source_type' => 'XLSX']], 201);
     }
@@ -151,7 +150,7 @@ class F1ProfitLeakageWorkflowHandler
         ]]);
     }
 
-    public function updateSettings(Request $request, string $businessId, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function updateSettings(Request $request, string $businessId, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace, $user] = $this->scope($request, $businessId, $bo);
         $data = $request->validate([
@@ -161,7 +160,7 @@ class F1ProfitLeakageWorkflowHandler
             'custom_thresholds.margin_drop_percentage_points' => ['sometimes', 'numeric', 'gt:0', 'max:100'],
             'custom_thresholds.anomaly_amount' => ['sometimes', 'numeric', 'gt:0'],
         ]);
-        $bo->saveSettings($workspace, $businessId, $user, $data, $audit);
+        $bo->saveSettings($workspace, $businessId, $user, $data);
         
         return $this->settings($request, $businessId, $bo);
     }
@@ -203,7 +202,7 @@ class F1ProfitLeakageWorkflowHandler
         return response()->json(['data' => ['events' => $events]]);
     }
 
-    public function action(Request $request, string $businessId, string $alertKey, AuditLogger $audit, F1ProfitLeakageBusinessObject $bo)
+    public function action(Request $request, string $businessId, string $alertKey, F1ProfitLeakageBusinessObject $bo)
     {
         [$workspace, $user] = $this->scope($request, $businessId, $bo);
         $data = $request->validate([
@@ -223,7 +222,7 @@ class F1ProfitLeakageWorkflowHandler
         $observations = $bo->observations($workspace, $businessId, [['occurred_on', '>=', now()->subDays(365)->toDateString()]], [['occurred_on','asc']], 2000);
         $valid = collect([30, 60, 90])->flatMap(fn ($days) => $bo->detect($observations, $days, $minimum, $custom));
         abort_unless($valid->contains(fn ($alert) => $alert['id'] === $alertKey), 404, 'Profit leakage alert not found.');
-        $bo->saveAlertAction($workspace, $businessId, $alertKey, $user, $data, $audit);
+        $bo->saveAlertAction($workspace, $businessId, $alertKey, $user, $data);
         return response()->json(['data' => ['alert_key' => $alertKey, 'workflow_status' => $data['action']]]);
     }
 
