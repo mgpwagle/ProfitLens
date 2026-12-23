@@ -2,24 +2,21 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\BusinessObjects\Features\F2SupplierPriceIntelligenceBusinessObject;
 use App\Http\Controllers\Controller;
+use App\Http\Workflows\Api\V1\SupplierPriceWorkflowHandler;
 use Illuminate\Http\Request;
 
-class SupplierPriceIntelligenceController extends Controller
+final class SupplierPriceIntelligenceController extends Controller
 {
-    public function dashboard(Request $request,string $businessId,F2SupplierPriceIntelligenceBusinessObject $bo)
+    public function __construct(private readonly SupplierPriceWorkflowHandler $workflow) {}
+
+    public function dashboard(Request $request,string $businessId)
     {
-        $workspace=(string)$request->attributes->get('workspace_id');$membership=$request->attributes->get('workspace_membership');
-        abort_unless($bo->allowsBusinessAccess($workspace,(string)$request->user()->id,(string)$membership->role_key,$businessId),404);
-        return response()->json(['data'=>$bo->get(['workspace_id'=>$workspace,'business_id'=>$businessId])]);
+        return $this->workflow->dashboard($request,$businessId);
     }
 
-    public function action(Request $request,string $businessId,F2SupplierPriceIntelligenceBusinessObject $bo)
+    public function action(Request $request,string $businessId)
     {
-        $workspace=(string)$request->attributes->get('workspace_id');$membership=$request->attributes->get('workspace_membership');$user=(string)$request->user()->id;
-        abort_unless($bo->allowsBusinessAccess($workspace,$user,(string)$membership->role_key,$businessId),404);
-        $data=$request->validate(['review_key'=>['required','string','max:191'],'product_id'=>['required','uuid'],'supplier_id'=>['required','uuid'],'action'=>['required','in:ACKNOWLEDGE,ASSIGN,DISMISS,RESOLVE'],'assigned_to_user_id'=>['nullable','required_if:action,ASSIGN','uuid'],'notes'=>['nullable','string','max:4000']]);
-        return response()->json(['data'=>$bo->post(array_merge($data,['workspace_id'=>$workspace,'business_id'=>$businessId,'user_id'=>$user]))]);
+        return $this->workflow->action($request,$businessId);
     }
 }
