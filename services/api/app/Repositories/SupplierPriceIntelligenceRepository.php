@@ -23,7 +23,7 @@ final class SupplierPriceIntelligenceRepository
             ->join('suppliers as s',function($j){$j->on('s.id','=','p.supplier_id')->on('s.workspace_id','=','p.workspace_id')->on('s.business_id','=','p.business_id');})
             ->join('units as u',function($j){$j->on('u.id','=','p.unit_id')->on('u.workspace_id','=','p.workspace_id');})
             ->leftJoin('product_unit_conversions as c',function($j){$j->on('c.workspace_id','=','p.workspace_id')->on('c.business_id','=','p.business_id')->on('c.product_id','=','p.product_id')->on('c.from_unit_id','=','p.unit_id')->on('c.to_unit_id','=','pr.base_unit_id')->where('c.status','=','CONFIRMED');})
-            ->where('p.workspace_id',$workspace)->where('p.business_id',$business)->where('p.status','CONFIRMED')->orderBy('p.observed_at')->limit(2000)
+            ->where('p.workspace_id',$workspace)->where('p.business_id',$business)->where('p.status','CONFIRMED')->orderByDesc('p.observed_at')->limit(2000)
             ->get(['p.id','p.product_id','pr.name as product_name','pr.sku','p.supplier_id','s.display_name as supplier_name','p.currency','p.tax_inclusive','p.quoted_price','p.discount_per_unit','p.pack_size','u.unit_code','p.observed_at',DB::raw('CASE WHEN p.unit_id = pr.base_unit_id THEN CAST((p.quoted_price-p.discount_per_unit)/p.pack_size AS DECIMAL(20,4)) WHEN c.id IS NOT NULL THEN CAST((p.quoted_price-p.discount_per_unit)/(c.conversion_factor*p.pack_size) AS DECIMAL(20,4)) ELSE NULL END AS normalized_unit_price')]);
     }
     public function reviews(string $workspace,string $business)
