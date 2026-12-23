@@ -375,7 +375,13 @@ class ProfitLeakageDetectorTest extends TestCase
             'product_name' => 'Imported Coffee',
             'quantity' => 1,
             'unit_cost' => 12,
-        ]], $workspace, $business, $actor, 'CSV', app(\\App\\Services\\AuditLogger::class), 'f1.observations.csv_imported');
+        ]], $workspace, $business, $actor, 'CSV', 'f1.observations.csv_imported');
+        try {
+            $bo->validatePut($importedIds[0], ['product_name' => 'tampered'], $workspace, $business);
+            $this->fail('Imported evidence must not be eligible for update.');
+        } catch (\\App\\Domain\\Exceptions\\DomainRuleViolation $exception) {
+            $this->assertSame('F1_IMPORTED_OBSERVATION_READ_ONLY', $exception->errorCode);
+        }
         try {
             $bo->validateDelete($importedIds[0], $workspace, $business);
             $this->fail('Imported evidence must not be eligible for deletion.');
