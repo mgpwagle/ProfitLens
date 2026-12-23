@@ -86,7 +86,7 @@ final class F1ProfitLeakageRepository
             if(($row->source_type??'MANUAL')!=='MANUAL') return ['status'=>'READ_ONLY'];
             $changes['updated_at']=now();
             $count=DB::table('f1_observations')->where('workspace_id',$workspace)->where('business_id',$business)->where('id',$id)->update($changes);
-            if($count!==1) return ['status'=>'CONFLICT'];
+            // A no-op update may report zero affected rows; the locked tenant-scoped row still exists.
             $this->audit->record('f1.observation.updated',$workspace,$actor,['business_id'=>$business,'observation_id'=>$id]);
             return ['status'=>'UPDATED','row'=>$this->findObservation($workspace,$business,$id)];
         },3);
