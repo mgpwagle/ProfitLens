@@ -216,10 +216,14 @@ final class F4CashFlowBusinessObject
         $seenBankReferences = [];
         foreach ($lines as $line) {
             $bankReference = mb_strtolower(trim((string) ($line['bank_reference'] ?? '')));
-            if ($bankReference !== '' && isset($seenBankReferences[$bankReference])) {
-                throw new DomainRuleViolation('Duplicate bank reference in statement import.', 422, 'F4_DUPLICATE_STATEMENT_LINE');
+            $lineFingerprint = $bankReference === '' ? null : hash('sha256', implode('|', [
+                $bankReference, $line['posted_on'], (string) ($line['debit_amount'] ?? '0'),
+                (string) ($line['credit_amount'] ?? '0'),
+            ]));
+            if ($lineFingerprint !== null && isset($seenBankReferences[$lineFingerprint])) {
+                throw new DomainRuleViolation('Duplicate bank reference and amount in statement import.', 422, 'F4_DUPLICATE_STATEMENT_LINE');
             }
-            if ($bankReference !== '') $seenBankReferences[$bankReference] = true;
+            if ($lineFingerprint !== null) $seenBankReferences[$lineFingerprint] = true;
             $debit = (float) ($line['debit_amount'] ?? 0);
             $credit = (float) ($line['credit_amount'] ?? 0);
             if ($debit < 0 || $credit < 0 || ($debit > 0 && $credit > 0)
