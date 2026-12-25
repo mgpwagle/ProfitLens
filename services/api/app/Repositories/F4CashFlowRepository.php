@@ -5,7 +5,7 @@ namespace App\Repositories;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-final class F4CashFlowRepository
+class F4CashFlowRepository
 {
     public function businessExists(string $workspaceId, string $businessId): bool
     {
