@@ -638,7 +638,7 @@ class F4CashFlowRepository
             $accountsByCurrency[$currency]['account_count']++;
             if ($account->balance_complete) {
                 $accountsByCurrency[$currency]['current_cash_balance'] =
-                    $accountsByCurrency[$currency]['opening_cash_balance']->plus(BigDecimal::of((string) $account->book_balance));
+                    $accountsByCurrency[$currency]['current_cash_balance']->plus(BigDecimal::of((string) $account->book_balance));
             } else {
                 $accountsByCurrency[$currency]['incomplete_account_count']++;
             }
