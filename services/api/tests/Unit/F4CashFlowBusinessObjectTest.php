@@ -17,7 +17,7 @@ final class F4CashFlowBusinessObjectTest extends TestCase {
   catch(DomainRuleViolation $e){$this->assertSame('F4_INVALID_ACCOUNT',$e->errorCode);}
  }
  public function test_cash_transaction_requires_valid_direction_and_positive_amount():void {
-  $repo=Mockery::mock(F4CashFlowRepository::class);$repo->shouldReceive('businessExists')->once()->andReturn(true);$repo->shouldNotReceive('createCashTransaction');
+  $repo=Mockery::mock(F4CashFlowRepository::class);$repo->shouldReceive('businessExists')->once()->andReturn(true);$repo->shouldNotReceive('createTransaction');
   try{(new F4CashFlowBusinessObject($repo))->createTransaction(['workspace_id'=>'w','business_id'=>'b','user_id'=>'u','account_id'=>'a','entry_type'=>'RECEIPT','direction'=>'SIDEWAYS','amount'=>-1,'currency'=>'INR','transaction_date'=>'2026-12-25']);$this->fail('Expected domain validation.');}
   catch(DomainRuleViolation $e){$this->assertSame('F4_INVALID_CASH_TRANSACTION',$e->errorCode);}
  }
@@ -26,4 +26,37 @@ final class F4CashFlowBusinessObjectTest extends TestCase {
   try{(new F4CashFlowBusinessObject($repo))->dashboard('w','foreign',[]);$this->fail('Expected not found.');}
   catch(DomainRuleViolation $e){$this->assertSame(404,$e->httpHint);}
  }
+ public function test_receipt_direction_must_be_incoming():void {
+  $repo=Mockery::mock(F4CashFlowRepository::class);
+  $repo->shouldReceive('businessExists')->once()->andReturn(true);
+  $repo->shouldNotReceive('createTransaction');
+  try {
+   (new F4CashFlowBusinessObject($repo))->createTransaction([
+    'workspace_id'=>'w','business_id'=>'b','user_id'=>'u','account_id'=>'a',
+    'entry_type'=>'RECEIPT','direction'=>'OUT','amount'=>10,'currency'=>'INR','transaction_date'=>'2026-12-25',
+   ]);
+   $this->fail('Expected entry direction validation.');
+  } catch (DomainRuleViolation $e) {
+   $this->assertSame('F4_INVALID_CASH_TRANSACTION',$e->errorCode);
+  }
+ }
+
+ public function test_statement_lines_must_reconcile_to_opening_and_closing_balances():void {
+  $repo=Mockery::mock(F4CashFlowRepository::class);
+  $repo->shouldReceive('businessExists')->once()->andReturn(true);
+  $repo->shouldNotReceive('import');
+  try {
+   (new F4CashFlowBusinessObject($repo))->import([
+    'workspace_id'=>'w','business_id'=>'b','account_id'=>'a','content_hash'=>str_repeat('a',64),
+    'statement_start'=>'2026-12-01','statement_end'=>'2026-12-31','opening_balance'=>100,
+    'closing_balance'=>120,'currency'=>'INR','imported_by_user_id'=>'u',
+    'lines'=>[['posted_on'=>'2026-12-10','debit_amount'=>0,'credit_amount'=>10,'running_balance'=>110],
+              ['posted_on'=>'2026-12-11','debit_amount'=>0,'credit_amount'=>5,'running_balance'=>115]],
+   ]);
+   $this->fail('Expected closing balance validation.');
+  } catch (DomainRuleViolation $e) {
+   $this->assertSame('F4_STATEMENT_BALANCE_MISMATCH',$e->errorCode);
+  }
+ }
+
 }
