@@ -455,7 +455,16 @@ class F4CashFlowRepository
             ->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('status', 'POSTED')
             ->groupBy('account_id', 'currency')->get()->keyBy('account_id');
         foreach ($accounts as $account) {
-            $account->book_balance = isset($totals[$account->id]) ? (string) $totals[$account->id]->balance : '0.00';
+            $movementBalance = BigDecimal::of(isset($totals[$account->id]) ? (string) $totals[$account->id]->balance : '0.00');
+            $openingBalance = $account->opening_balance === null
+                ? BigDecimal::zero()
+                : BigDecimal::of((string) $account->opening_balance);
+            $account->book_balance = $openingBalance->plus($movementBalance)
+                ->toScale(2, RoundingMode::HALF_UP)->__toString();
+            $account->balance_complete = $account->opening_balance !== null;
+            $account->balance_basis = $account->balance_complete
+                ? 'OPENING_BALANCE_PLUS_POSTED_MOVEMENTS'
+                : 'POSTED_MOVEMENTS_ONLY';
         }
         return $accounts;
     }
