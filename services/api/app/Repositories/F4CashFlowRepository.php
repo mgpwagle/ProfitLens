@@ -586,6 +586,93 @@ class F4CashFlowRepository
         ];
     }
 
+    public function obligationOutlook(string $workspaceId, string $businessId, int $days): array
+    {
+        $asOf = now()->toDateString();
+        $through = (new \DateTimeImmutable($asOf))->modify('+' . $days . ' days')->format('Y-m-d');
+        $allocations = DB::table('business_payment_allocations')
+            ->select('workspace_id', 'business_id', 'invoice_transaction_id')
+            ->selectRaw("SUM(CASE WHEN allocation_type = 'PAYMENT' THEN amount ELSE 0 END) AS paid_amount")
+            ->selectRaw("SUM(CASE WHEN allocation_type = 'CREDIT_NOTE' THEN amount ELSE 0 END) AS credit_amount")
+            ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+            ->where('status', 'POSTED')
+            ->groupBy('workspace_id', 'business_id', 'invoice_transaction_id');
+        $rows = DB::table('business_transactions as t')
+            ->leftJoinSub($allocations, 'a', function ($join): void {
+                $join->on('a.workspace_id', '=', 't.workspace_id')
+                    ->on('a.business_id', '=', 't.business_id')
+                    ->on('a.invoice_transaction_id', '=', 't.id');
+            })
+            ->where('t.workspace_id', $workspaceId)->where('t.business_id', $businessId)
+            ->whereIn('t.transaction_type', ['SALE', 'PURCHASE'])->where('t.status', 'RECORDED')
+            ->whereBetween('t.due_date', [$asOf, $through])
+            ->select('t.transaction_type', 't.currency', 't.grand_total')
+            ->selectRaw('COALESCE(a.paid_amount, 0) AS paid_amount')
+            ->selectRaw('COALESCE(a.credit_amount, 0) AS credit_amount')->get();
+
+        $totals = [];
+        foreach ($rows as $row) {
+            $currency = $row->currency;
+            $totals[$currency] ??= ['due_receivables' => BigDecimal::zero(), 'due_payables' => BigDecimal::zero()];
+            $outstanding = BigDecimal::of((string) $row->grand_total)
+                ->minus(BigDecimal::of((string) $row->paid_amount))
+                ->minus(BigDecimal::of((string) $row->credit_amount));
+            if (!$outstanding->isPositive()) continue;
+            $key = $row->transaction_type === 'SALE' ? 'due_receivables' : 'due_payables';
+            $totals[$currency][$key] = $totals[$currency][$key]->plus($outstanding);
+        }
+
+        $accountsByCurrency = [];
+        foreach ($this->accountBalances($workspaceId, $businessId) as $account) {
+            $currency = $account->currency;
+            $accountsByCurrency[$currency] ??= [
+                'opening_cash_balance' => BigDecimal::zero(), 'account_count' => 0, 'incomplete_account_count' => 0,
+            ];
+            $accountsByCurrency[$currency]['account_count']++;
+            if ($account->balance_complete) {
+                $accountsByCurrency[$currency]['opening_cash_balance'] =
+                    $accountsByCurrency[$currency]['opening_cash_balance']->plus(BigDecimal::of((string) $account->book_balance));
+            } else {
+                $accountsByCurrency[$currency]['incomplete_account_count']++;
+            }
+        }
+
+        $currencies = array_unique(array_merge(array_keys($totals), array_keys($accountsByCurrency)));
+        $outlook = [];
+        foreach ($currencies as $currency) {
+            $due = $totals[$currency] ?? ['due_receivables' => BigDecimal::zero(), 'due_payables' => BigDecimal::zero()];
+            $cash = $accountsByCurrency[$currency] ?? [
+                'opening_cash_balance' => BigDecimal::zero(), 'account_count' => 0, 'incomplete_account_count' => 0,
+            ];
+            $net = $due['due_receivables']->minus($due['due_payables']);
+            $complete = $cash['account_count'] > 0 && $cash['incomplete_account_count'] === 0;
+            $row = [
+                'currency' => $currency,
+                'opening_cash_balance' => $complete ? $cash['opening_cash_balance']->toScale(2, RoundingMode::HALF_UP)->__toString() : null,
+                'due_receivables' => $due['due_receivables']->toScale(2, RoundingMode::HALF_UP)->__toString(),
+                'due_payables' => $due['due_payables']->toScale(2, RoundingMode::HALF_UP)->__toString(),
+                'net_obligations' => $net->toScale(2, RoundingMode::HALF_UP)->__toString(),
+                'cash_position_complete' => $complete,
+                'projected_closing_cash' => $complete
+                    ? $cash['opening_cash_balance']->plus($net)->toScale(2, RoundingMode::HALF_UP)->__toString()
+                    : null,
+            ];
+            $outlook[] = $row;
+        }
+
+        return [
+            'status' => $outlook === [] ? 'NO_DUE_DATED_OBLIGATIONS_OR_ACCOUNTS' : 'ASSUMPTION_BASED',
+            'as_of' => $asOf, 'through' => $through, 'days' => $days,
+            'items' => $outlook,
+            'assumptions' => [
+                'basis' => 'Recorded SALE and PURCHASE invoices with due dates, less posted payment and credit-note allocations.',
+                'settlement_timing' => 'Assumes due invoices settle on their due date; this is not a payment prediction.',
+                'cash_position' => 'Projected closing cash is shown only when every tracked account in that currency has an explicit opening balance.',
+                'exclusions' => ['Unposted invoices', 'Invoices without due dates', 'Manual forecast items', 'Unmatched bank statement lines'],
+            ],
+        ];
+    }
+
     public function dashboard(string $workspaceId, string $businessId, array $filters): array
     {
         $rows = $this->transactions($workspaceId, $businessId, $filters);
@@ -615,6 +702,7 @@ class F4CashFlowRepository
             'transaction_limit' => 1000,
             'history_may_be_truncated' => count($rows) >= 1000,
             'receivables_payables_ageing' => $this->receivablesPayablesAgeing($workspaceId, $businessId, now()->toDateString()),
+            'obligation_outlook' => $this->obligationOutlook($workspaceId, $businessId, (int) ($filters['outlook_days'] ?? 30)),
         ];
     }
 }
