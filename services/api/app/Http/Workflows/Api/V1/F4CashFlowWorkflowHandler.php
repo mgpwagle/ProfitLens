@@ -97,7 +97,7 @@ final class F4CashFlowWorkflowHandler
         $workspaceId = $this->auth($request, $businessId, $access);
         $data = $request->validate([
             'account_id' => ['required', 'uuid'],
-            'entry_type' => ['required', 'in:RECEIPT,PAYMENT,TRANSFER_IN,TRANSFER_OUT,ADJUSTMENT'],
+            'entry_type' => ['required', 'in:RECEIPT,PAYMENT,ADJUSTMENT'],
             'direction' => ['required', 'in:IN,OUT'],
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
