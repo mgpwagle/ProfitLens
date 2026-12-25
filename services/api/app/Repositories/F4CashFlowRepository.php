@@ -60,11 +60,17 @@ class F4CashFlowRepository
 
     public function transactions(string $workspaceId, string $businessId, array $filters = []): array
     {
-        $query = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
-            ->where('business_id', $businessId)->where('status', 'POSTED');
+        $query = DB::table('f4_cash_transactions')->join('f4_financial_accounts as a', function ($join): void {
+            $join->on('a.id', '=', 'f4_cash_transactions.account_id')
+                ->on('a.workspace_id', '=', 'f4_cash_transactions.workspace_id')
+                ->on('a.business_id', '=', 'f4_cash_transactions.business_id');
+        })->where('f4_cash_transactions.workspace_id', $workspaceId)
+            ->where('f4_cash_transactions.business_id', $businessId)->where('f4_cash_transactions.status', 'POSTED')
+            ->select('f4_cash_transactions.*', 'a.account_name');
         if (!empty($filters['from'])) $query->where('transaction_date', '>=', $filters['from']);
         if (!empty($filters['to'])) $query->where('transaction_date', '<=', $filters['to']);
-        if (!empty($filters['account_id'])) $query->where('account_id', $filters['account_id']);
+        if (!empty($filters['account_id'])) $query->where('f4_cash_transactions.account_id', $filters['account_id']);
+        if (!empty($filters['category'])) $query->where('f4_cash_transactions.category', $filters['category']);
         return $query->orderByDesc('transaction_date')->orderByDesc('created_at')
             ->limit(1000)->get()->all();
     }
@@ -140,12 +146,12 @@ class F4CashFlowRepository
                 'created_at' => now(),
             ];
             DB::table('f4_cash_transactions')->insert(array_merge($base, [
-                'id' => $outId, 'account_id' => $from->id, 'entry_type' => 'TRANSFER_OUT',
+                'id' => $outId, 'account_id' => $from->id, 'entry_type' => 'TRANSFER_OUT', 'category' => 'TRANSFER',
                 'direction' => 'OUT', 'counterparty_name' => $to->account_name,
                 'idempotency_key' => (string) Str::uuid(),
             ]));
             DB::table('f4_cash_transactions')->insert(array_merge($base, [
-                'id' => $inId, 'account_id' => $to->id, 'entry_type' => 'TRANSFER_IN',
+                'id' => $inId, 'account_id' => $to->id, 'entry_type' => 'TRANSFER_IN', 'category' => 'TRANSFER',
                 'direction' => 'IN', 'counterparty_name' => $from->account_name,
                 'idempotency_key' => (string) Str::uuid(),
             ]));
@@ -177,7 +183,7 @@ class F4CashFlowRepository
             DB::table('f4_cash_transactions')->insert([
                 'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
                 'account_id' => $accountId, 'business_payment_id' => $paymentId,
-                'entry_type' => $in ? 'RECEIPT' : 'PAYMENT', 'direction' => $in ? 'IN' : 'OUT',
+                'entry_type' => $in ? 'RECEIPT' : 'PAYMENT', 'category' => $in ? 'RECEIPT' : 'PAYMENT', 'direction' => $in ? 'IN' : 'OUT',
                 'amount' => $payment->amount, 'currency' => $payment->currency,
                 'transaction_date' => $payment->payment_date, 'reference' => $payment->reference,
                 'counterparty_name' => $payment->counterparty_name, 'description' => null,
@@ -243,7 +249,7 @@ class F4CashFlowRepository
                 'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
                 'account_id' => $original->account_id, 'business_payment_id' => null,
                 'reversal_of_cash_transaction_id' => $transactionId, 'transfer_group_id' => $original->transfer_group_id,
-                'entry_type' => 'REVERSAL',
+                'entry_type' => 'REVERSAL', 'category' => 'REVERSAL',
                 'direction' => $original->direction === 'IN' ? 'OUT' : 'IN', 'amount' => $original->amount,
                 'currency' => $original->currency, 'transaction_date' => now()->toDateString(),
                 'reference' => $original->reference, 'counterparty_name' => $original->counterparty_name,
@@ -688,15 +694,44 @@ class F4CashFlowRepository
             $totals[$currency][$key] = $totals[$currency][$key]->plus(BigDecimal::of((string) $row->amount));
             $totals[$currency]['net'] = $totals[$currency]['inflows']->minus($totals[$currency]['outflows']);
         }
+        $breakdowns = ['by_account' => [], 'by_category' => [], 'by_date' => []];
+        foreach ($rows as $row) {
+            $keys = [
+                'by_account' => (string) $row->account_id . '|' . (string) $row->account_name,
+                'by_category' => (string) ($row->category ?: $row->entry_type),
+                'by_date' => (string) $row->transaction_date,
+            ];
+            foreach ($keys as $group => $key) {
+                $breakdowns[$group][$key][$row->currency] ??= [
+                    'inflows' => BigDecimal::zero(), 'outflows' => BigDecimal::zero(), 'net' => BigDecimal::zero(),
+                ];
+                $directionKey = $row->direction === 'IN' ? 'inflows' : 'outflows';
+                $breakdowns[$group][$key][$row->currency][$directionKey] =
+                    $breakdowns[$group][$key][$row->currency][$directionKey]->plus(BigDecimal::of((string) $row->amount));
+                $breakdowns[$group][$key][$row->currency]['net'] =
+                    $breakdowns[$group][$key][$row->currency]['inflows']->minus($breakdowns[$group][$key][$row->currency]['outflows']);
+            }
+        }
         foreach ($totals as &$currencyTotals) {
             foreach ($currencyTotals as $key => $value) {
                 $currencyTotals[$key] = $value->toScale(2, RoundingMode::HALF_UP)->__toString();
             }
         }
         unset($currencyTotals);
+        foreach ($breakdowns as &$groupRows) {
+            foreach ($groupRows as &$currencies) {
+                foreach ($currencies as &$values) {
+                    foreach ($values as $key => $value) $values[$key] = $value->toScale(2, RoundingMode::HALF_UP)->__toString();
+                }
+                unset($values);
+            }
+            unset($currencies);
+        }
+        unset($groupRows);
         return [
             'actuals_only' => true,
             'currency_totals' => $totals,
+            'breakdowns' => $breakdowns,
             'accounts' => $this->accountBalances($workspaceId, $businessId),
             'transactions' => $rows,
             'transaction_limit' => 1000,
