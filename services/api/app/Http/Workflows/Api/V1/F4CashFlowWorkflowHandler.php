@@ -85,6 +85,8 @@ final class F4CashFlowWorkflowHandler
             'account_name' => ['required', 'string', 'max:160'],
             'account_type' => ['required', 'in:CASH,BANK,WALLET,OTHER'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'opening_balance' => ['nullable', 'numeric', 'decimal:0,2'],
+            'opening_balance_date' => ['nullable', 'required_with:opening_balance', 'date_format:Y-m-d'],
             'institution_name' => ['nullable', 'string', 'max:160'],
             'account_number_masked' => ['nullable', 'string', 'max:40'],
         ]);
