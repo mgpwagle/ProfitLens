@@ -79,7 +79,9 @@ class F4CashFlowRepository
                     throw new \DomainException('Idempotency key belongs to another business.');
                 }
                 foreach (['account_id', 'entry_type', 'direction', 'amount', 'currency', 'transaction_date'] as $field) {
-                    if ((string) $existing->{$field} !== (string) $data[$field]) {
+                    if ($field === 'amount'
+                        ? number_format((float) $existing->{$field}, 2, '.', '') !== number_format((float) $data[$field], 2, '.', '')
+                        : (string) $existing->{$field} !== (string) $data[$field]) {
                         throw new \DomainException('Idempotency key was reused with a different cash transaction payload.');
                     }
                 }
@@ -104,7 +106,17 @@ class F4CashFlowRepository
             $existing = DB::table('f4_cash_transactions')->where('workspace_id', $data['workspace_id'])
                 ->where('business_id', $data['business_id'])->where('transfer_group_id', $data['idempotency_key'])
                 ->orderBy('direction')->get()->all();
-            if ($existing !== []) return ['transfer_group_id' => $data['idempotency_key'], 'transactions' => $existing, 'idempotent_replay' => true];
+            if ($existing !== []) {
+                $out = collect($existing)->firstWhere('direction', 'OUT');
+                $in = collect($existing)->firstWhere('direction', 'IN');
+                if (count($existing) !== 2 || !$out || !$in
+                    || $out->account_id !== $data['from_account_id'] || $in->account_id !== $data['to_account_id']
+                    || number_format((float) $out->amount, 2, '.', '') !== number_format((float) $data['amount'], 2, '.', '')
+                    || $out->currency !== $data['currency'] || $out->transaction_date !== $data['transaction_date']) {
+                    throw new \DomainException('Transfer idempotency key was reused with a different payload.');
+                }
+                return ['transfer_group_id' => $data['idempotency_key'], 'transactions' => $existing, 'idempotent_replay' => true];
+            }
 
             $accounts = DB::table('f4_financial_accounts')->where('workspace_id', $data['workspace_id'])
                 ->where('business_id', $data['business_id'])
