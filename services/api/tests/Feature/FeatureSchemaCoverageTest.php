@@ -37,6 +37,8 @@ class FeatureSchemaCoverageTest extends TestCase
         }
 
         $this->assertTrue(Schema::hasColumn('business_payments', 'financial_account_id'));
+        $this->assertTrue(Schema::hasColumn('f4_cash_transactions', 'transfer_group_id'));
+        $this->assertTrue(Schema::hasColumn('f4_cash_transactions', 'reversal_of_cash_transaction_id'));
         $this->assertTrue(Schema::hasColumn('customers', 'merged_into_customer_id'));
     }
 
