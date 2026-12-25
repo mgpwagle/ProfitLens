@@ -18,6 +18,37 @@ final class F4CashFlowWorkflowHandler
         return $workspaceId;
     }
 
+    public function forecastSummary(Request $request, string $businessId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object)
+    {
+        $workspaceId = $this->auth($request, $businessId, $access);
+        $filters = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'currency' => ['nullable', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+        ]);
+        if (isset($filters['currency'])) $filters['currency'] = strtoupper($filters['currency']);
+        return response()->json(['data' => $object->forecastSummary($workspaceId, $businessId, $filters)]);
+    }
+
+    public function createForecast(Request $request, string $businessId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object)
+    {
+        $workspaceId = $this->auth($request, $businessId, $access);
+        $data = $request->validate([
+            'account_id' => ['nullable', 'uuid'],
+            'direction' => ['required', 'in:IN,OUT'],
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'expected_date' => ['required', 'date_format:Y-m-d'],
+            'category' => ['required', 'string', 'max:80'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'confidence' => ['nullable', 'numeric', 'between:0,100'],
+        ]);
+        $data['confidence'] = $data['confidence'] ?? 100;
+        return response()->json(['data' => $object->createForecast($data + [
+            'workspace_id' => $workspaceId, 'business_id' => $businessId, 'user_id' => (string) $request->user()->id,
+        ])], 201);
+    }
+
     public function dashboard(Request $request, string $businessId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object)
     {
         $workspaceId = $this->auth($request, $businessId, $access);
