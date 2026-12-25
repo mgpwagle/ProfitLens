@@ -92,4 +92,17 @@ final class F4CashFlowBusinessObjectTest extends TestCase {
   }
  }
 
+
+ public function test_due_date_rejects_impossible_calendar_date():void {
+  $repo=Mockery::mock(F4CashFlowRepository::class);
+  $repo->shouldReceive('businessExists')->once()->andReturn(true);
+  $repo->shouldNotReceive('setInvoiceDueDate');
+  try {
+   (new F4CashFlowBusinessObject($repo))->setInvoiceDueDate('w','b','invoice','2026-02-31');
+   $this->fail('Expected invalid due date validation.');
+  } catch (DomainRuleViolation $e) {
+   $this->assertSame('F4_INVALID_DUE_DATE',$e->errorCode);
+  }
+ }
+
 }
