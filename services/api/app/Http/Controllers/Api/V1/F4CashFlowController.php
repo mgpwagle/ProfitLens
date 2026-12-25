@@ -19,6 +19,9 @@ final class F4CashFlowController extends Controller
     public function accounts(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->accounts($request, $businessId, $access, $this->object); }
     public function createAccount(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->createAccount($request, $businessId, $access, $this->object); }
     public function transactions(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->transactions($request, $businessId, $access, $this->object); }
+    public function statements(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->statements($request, $businessId, $access, $this->object); }
+    public function statementLines(Request $request, string $businessId, string $statementId, WorkspaceBusinessAccess $access) { return $this->workflow->statementLines($request, $businessId, $statementId, $access, $this->object); }
+    public function reconciliationMatches(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->reconciliationMatches($request, $businessId, $access, $this->object); }
     public function createTransaction(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->createTransaction($request, $businessId, $access, $this->object); }
     public function createTransfer(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->createTransfer($request, $businessId, $access, $this->object); }
     public function reverseTransfer(Request $request, string $businessId, string $transferGroupId, WorkspaceBusinessAccess $access) { return $this->workflow->reverseTransfer($request, $businessId, $transferGroupId, $access, $this->object); }
