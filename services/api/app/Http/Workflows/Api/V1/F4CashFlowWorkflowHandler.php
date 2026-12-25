@@ -130,6 +130,15 @@ final class F4CashFlowWorkflowHandler
         ])], 201);
     }
 
+    public function reverseTransfer(Request $request, string $businessId, string $transferGroupId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object)
+    {
+        $workspaceId = $this->auth($request, $businessId, $access);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
+        return response()->json(['data' => $object->reverseTransfer(
+            $workspaceId, $businessId, $transferGroupId, (string) $request->user()->id, $data['reason']
+        )]);
+    }
+
     public function postBusinessPayment(Request $request, string $businessId, string $paymentId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object)
     {
         $workspaceId = $this->auth($request, $businessId, $access);
