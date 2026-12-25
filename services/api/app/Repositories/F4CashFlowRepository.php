@@ -1,15 +1,245 @@
 <?php
+
 namespace App\Repositories;
+
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-final class F4CashFlowRepository {
- public function businessExists(string $w,string $b):bool{return DB::table('businesses')->where('workspace_id',$w)->where('id',$b)->where('status','ACTIVE')->exists();}
- public function accounts(string $w,string $b):array{return DB::table('f4_financial_accounts')->where('workspace_id',$w)->where('business_id',$b)->orderBy('account_name')->get()->all();}
- public function account(string $w,string $b,string $id,bool $lock=false):?object{$q=DB::table('f4_financial_accounts')->where('workspace_id',$w)->where('business_id',$b)->where('id',$id);if($lock)$q->lockForUpdate();return $q->first();}
- public function createAccount(array $d):object{$id=(string)Str::uuid();DB::table('f4_financial_accounts')->insert($d+['id'=>$id,'created_at'=>now()]);return(object)(['id'=>$id]+$d);}
- public function transactions(string $w,string $b,array $f=[]):array{$q=DB::table('f4_cash_transactions')->where('workspace_id',$w)->where('business_id',$b)->where('status','POSTED');if(!empty($f['from']))$q->where('transaction_date','>=',$f['from']);if(!empty($f['to']))$q->where('transaction_date','<=',$f['to']);if(!empty($f['account_id']))$q->where('account_id',$f['account_id']);return $q->orderByDesc('transaction_date')->limit(1000)->get()->all();}
- public function createTransaction(array $d):object{return DB::transaction(function()use($d){$old=DB::table('f4_cash_transactions')->where('workspace_id',$d['workspace_id'])->where('idempotency_key',$d['idempotency_key'])->first();if($old)return $old;$a=$this->account($d['workspace_id'],$d['business_id'],$d['account_id'],true);if(!$a||$a->status!=='ACTIVE'||$a->currency!==$d['currency'])throw new \DomainException('Account is unavailable or currency differs.');$id=(string)Str::uuid();DB::table('f4_cash_transactions')->insert($d+['id'=>$id,'status'=>'POSTED','created_at'=>now()]);return DB::table('f4_cash_transactions')->where('workspace_id',$d['workspace_id'])->where('id',$id)->first();});}
- public function import(array $h,array $lines):object{return DB::transaction(function()use($h,$lines){$old=DB::table('f4_bank_statement_imports')->where('workspace_id',$h['workspace_id'])->where('business_id',$h['business_id'])->where('content_hash',$h['content_hash'])->first();if($old)return $old;$a=$this->account($h['workspace_id'],$h['business_id'],$h['account_id'],true);if(!$a||$a->currency!==$h['currency'])throw new \DomainException('Statement account or currency is invalid.');$id=(string)Str::uuid();DB::table('f4_bank_statement_imports')->insert($h+['id'=>$id,'status'=>'IMPORTED','created_at'=>now()]);foreach($lines as $i=>$line)DB::table('f4_bank_statement_lines')->insert($line+['id'=>(string)Str::uuid(),'workspace_id'=>$h['workspace_id'],'business_id'=>$h['business_id'],'statement_import_id'=>$id,'line_number'=>$i+1,'currency'=>$h['currency'],'match_status'=>'UNMATCHED','created_at'=>now()]);return DB::table('f4_bank_statement_imports')->where('workspace_id',$h['workspace_id'])->where('id',$id)->first();});}
- public function reconcile(string $w,string $b,string $sid,string $lid,string $cid,string $user):object{return DB::transaction(function()use($w,$b,$sid,$lid,$cid,$user){$l=DB::table('f4_bank_statement_lines')->where('workspace_id',$w)->where('business_id',$b)->where('statement_import_id',$sid)->where('id',$lid)->lockForUpdate()->first();$c=DB::table('f4_cash_transactions')->where('workspace_id',$w)->where('business_id',$b)->where('id',$cid)->where('status','POSTED')->lockForUpdate()->first();if(!$l||!$c||$l->match_status==='MATCHED')throw new \DomainException('Statement line or cash transaction unavailable.');$bank=round((float)$l->credit_amount-(float)$l->debit_amount,2);$book=round(($c->direction==='IN'?1:-1)*(float)$c->amount,2);if($bank!==$book||$l->currency!==$c->currency||$l->posted_on!==$c->transaction_date)throw new \DomainException('Amount, currency and date must match.');$id=(string)Str::uuid();DB::table('f4_reconciliation_matches')->insert(['id'=>$id,'workspace_id'=>$w,'business_id'=>$b,'statement_line_id'=>$lid,'cash_transaction_id'=>$cid,'matched_amount'=>abs($bank),'status'=>'MATCHED','matched_by_user_id'=>$user,'matched_at'=>now()]);DB::table('f4_bank_statement_lines')->where('workspace_id',$w)->where('business_id',$b)->where('id',$lid)->update(['match_status'=>'MATCHED']);return DB::table('f4_reconciliation_matches')->where('workspace_id',$w)->where('id',$id)->first();});}
- public function dashboard(string $w,string $b,array $f):array{$rows=$this->transactions($w,$b,$f);$totals=[];foreach($rows as $r){$c=$r->currency;$totals[$c]??=['inflows'=>0.0,'outflows'=>0.0,'net'=>0.0];$totals[$c][$r->direction==='IN'?'inflows':'outflows']+=(float)$r->amount;$totals[$c]['net']=$totals[$c]['inflows']-$totals[$c]['outflows'];}return['actuals_only'=>true,'currency_totals'=>$totals,'accounts'=>$this->accounts($w,$b),'transactions'=>$rows,'transaction_limit'=>1000,'history_may_be_truncated'=>count($rows)>=1000];}
+
+final class F4CashFlowRepository
+{
+    public function businessExists(string $workspaceId, string $businessId): bool
+    {
+        return DB::table('businesses')->where('workspace_id', $workspaceId)
+            ->where('id', $businessId)->where('status', 'ACTIVE')->exists();
+    }
+
+    public function accounts(string $workspaceId, string $businessId): array
+    {
+        return DB::table('f4_financial_accounts')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->orderBy('account_name')->get()->all();
+    }
+
+    public function account(string $workspaceId, string $businessId, string $accountId, bool $lock = false): ?object
+    {
+        $query = DB::table('f4_financial_accounts')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $accountId);
+        if ($lock) $query->lockForUpdate();
+        return $query->first();
+    }
+
+    public function createAccount(array $data): object
+    {
+        $id = (string) Str::uuid();
+        DB::table('f4_financial_accounts')->insert($data + ['id' => $id, 'created_at' => now()]);
+        return (object) (['id' => $id] + $data);
+    }
+
+    public function transactions(string $workspaceId, string $businessId, array $filters = []): array
+    {
+        $query = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('status', 'POSTED');
+        if (!empty($filters['from'])) $query->where('transaction_date', '>=', $filters['from']);
+        if (!empty($filters['to'])) $query->where('transaction_date', '<=', $filters['to']);
+        if (!empty($filters['account_id'])) $query->where('account_id', $filters['account_id']);
+        return $query->orderByDesc('transaction_date')->orderByDesc('created_at')
+            ->limit(1000)->get()->all();
+    }
+
+    public function createTransaction(array $data): object
+    {
+        return DB::transaction(function () use ($data): object {
+            $existing = DB::table('f4_cash_transactions')->where('workspace_id', $data['workspace_id'])
+                ->where('idempotency_key', $data['idempotency_key'])->first();
+            if ($existing) {
+                if ($existing->business_id !== $data['business_id']) {
+                    throw new \DomainException('Idempotency key belongs to another business.');
+                }
+                return $existing;
+            }
+            $account = $this->account($data['workspace_id'], $data['business_id'], $data['account_id'], true);
+            if (!$account || $account->status !== 'ACTIVE' || $account->currency !== $data['currency']) {
+                throw new \DomainException('Account is unavailable or currency differs.');
+            }
+            $id = (string) Str::uuid();
+            DB::table('f4_cash_transactions')->insert($data + [
+                'id' => $id, 'status' => 'POSTED', 'created_at' => now(),
+            ]);
+            return DB::table('f4_cash_transactions')->where('workspace_id', $data['workspace_id'])
+                ->where('id', $id)->first();
+        });
+    }
+
+    /** Convert an existing posted business payment into exactly one cashbook movement. */
+    public function postBusinessPayment(string $workspaceId, string $businessId, string $paymentId, string $accountId, string $userId): object
+    {
+        return DB::transaction(function () use ($workspaceId, $businessId, $paymentId, $accountId, $userId): object {
+            $payment = DB::table('business_payments')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $paymentId)->lockForUpdate()->first();
+            if (!$payment || $payment->status !== 'POSTED') throw new \DomainException('Only posted business payments can be recorded in cash flow.');
+            $account = $this->account($workspaceId, $businessId, $accountId, true);
+            if (!$account || $account->status !== 'ACTIVE' || $account->currency !== $payment->currency) {
+                throw new \DomainException('Financial account is unavailable or currency differs.');
+            }
+            $existing = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('business_payment_id', $paymentId)->first();
+            if ($existing) return $existing;
+            $in = in_array($payment->payment_type, ['CUSTOMER_RECEIPT', 'SUPPLIER_REFUND'], true);
+            $id = (string) Str::uuid();
+            DB::table('f4_cash_transactions')->insert([
+                'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                'account_id' => $accountId, 'business_payment_id' => $paymentId,
+                'entry_type' => $in ? 'RECEIPT' : 'PAYMENT', 'direction' => $in ? 'IN' : 'OUT',
+                'amount' => $payment->amount, 'currency' => $payment->currency,
+                'transaction_date' => $payment->payment_date, 'reference' => $payment->reference,
+                'counterparty_name' => $payment->counterparty_name, 'description' => null,
+                'status' => 'POSTED', 'idempotency_key' => (string) Str::uuid(),
+                'created_by_user_id' => $userId, 'created_at' => now(),
+            ]);
+            DB::table('business_payments')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+                ->where('id', $paymentId)->update(['financial_account_id' => $accountId]);
+            return DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)->where('id', $id)->first();
+        });
+    }
+
+    /** Reversal is represented by a compensating posted entry; the original remains auditable. */
+    public function reverseTransaction(string $workspaceId, string $businessId, string $transactionId, string $userId, string $reason): object
+    {
+        return DB::transaction(function () use ($workspaceId, $businessId, $transactionId, $userId, $reason): object {
+            $original = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->first();
+            if (!$original) throw new \DomainException('Cash transaction not found.');
+            $existing = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
+                ->where('reversal_of_cash_transaction_id', $transactionId)->first();
+            if ($existing) return $existing;
+            if ($original->status !== 'POSTED') throw new \DomainException('Only posted cash transactions can be reversed.');
+            $account = $this->account($workspaceId, $businessId, $original->account_id, true);
+            if (!$account) throw new \DomainException('Financial account not found.');
+            DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)->where('id', $transactionId)
+                ->update(['status' => 'REVERSED', 'reversed_by_user_id' => $userId, 'reversed_at' => now(), 'reversal_reason' => $reason]);
+            $id = (string) Str::uuid();
+            DB::table('f4_cash_transactions')->insert([
+                'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                'account_id' => $original->account_id, 'business_payment_id' => null,
+                'reversal_of_cash_transaction_id' => $transactionId, 'entry_type' => 'REVERSAL',
+                'direction' => $original->direction === 'IN' ? 'OUT' : 'IN', 'amount' => $original->amount,
+                'currency' => $original->currency, 'transaction_date' => now()->toDateString(),
+                'reference' => $original->reference, 'counterparty_name' => $original->counterparty_name,
+                'description' => 'Reversal: ' . $reason, 'status' => 'POSTED',
+                'idempotency_key' => (string) Str::uuid(), 'created_by_user_id' => $userId, 'created_at' => now(),
+            ]);
+            return DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)->where('id', $id)->first();
+        });
+    }
+
+    public function import(array $header, array $lines): object
+    {
+        return DB::transaction(function () use ($header, $lines): object {
+            $old = DB::table('f4_bank_statement_imports')->where('workspace_id', $header['workspace_id'])
+                ->where('business_id', $header['business_id'])->where('content_hash', $header['content_hash'])->first();
+            if ($old) {
+                if ($old->account_id !== $header['account_id']) throw new \DomainException('This statement file was already imported for another account.');
+                return $old;
+            }
+            $account = $this->account($header['workspace_id'], $header['business_id'], $header['account_id'], true);
+            if (!$account || $account->currency !== $header['currency']) throw new \DomainException('Statement account or currency is invalid.');
+            $id = (string) Str::uuid();
+            DB::table('f4_bank_statement_imports')->insert($header + ['id' => $id, 'status' => 'IMPORTED', 'created_at' => now()]);
+            foreach ($lines as $index => $line) {
+                DB::table('f4_bank_statement_lines')->insert($line + [
+                    'id' => (string) Str::uuid(), 'workspace_id' => $header['workspace_id'],
+                    'business_id' => $header['business_id'], 'statement_import_id' => $id,
+                    'line_number' => $index + 1, 'currency' => $header['currency'],
+                    'match_status' => 'UNMATCHED', 'created_at' => now(),
+                ]);
+            }
+            return DB::table('f4_bank_statement_imports')->where('workspace_id', $header['workspace_id'])
+                ->where('id', $id)->first();
+        });
+    }
+
+    public function reconcile(string $workspaceId, string $businessId, string $statementId, string $lineId, string $transactionId, string $userId): object
+    {
+        return DB::transaction(function () use ($workspaceId, $businessId, $statementId, $lineId, $transactionId, $userId): object {
+            $line = DB::table('f4_bank_statement_lines')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('statement_import_id', $statementId)
+                ->where('id', $lineId)->lockForUpdate()->first();
+            $cash = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $transactionId)->where('status', 'POSTED')
+                ->lockForUpdate()->first();
+            if (!$line || !$cash || $line->match_status === 'MATCHED') throw new \DomainException('Statement line or cash transaction unavailable.');
+            $bankAmount = round((float) $line->credit_amount - (float) $line->debit_amount, 2);
+            $bookAmount = round(($cash->direction === 'IN' ? 1 : -1) * (float) $cash->amount, 2);
+            if ($bankAmount !== $bookAmount || $line->currency !== $cash->currency || $line->posted_on !== $cash->transaction_date) {
+                throw new \DomainException('Amount, currency and date must match.');
+            }
+            $match = DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)
+                ->where('statement_line_id', $lineId)->where('cash_transaction_id', $transactionId)->lockForUpdate()->first();
+            if ($match && $match->status === 'MATCHED') return $match;
+            if ($match) {
+                DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)->where('id', $match->id)
+                    ->update(['status' => 'MATCHED', 'matched_by_user_id' => $userId, 'matched_at' => now(),
+                        'reversed_at' => null, 'reversed_by_user_id' => null, 'reversal_reason' => null]);
+                $matchId = $match->id;
+            } else {
+                $matchId = (string) Str::uuid();
+                DB::table('f4_reconciliation_matches')->insert([
+                    'id' => $matchId, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
+                    'statement_line_id' => $lineId, 'cash_transaction_id' => $transactionId,
+                    'matched_amount' => abs($bankAmount), 'status' => 'MATCHED',
+                    'matched_by_user_id' => $userId, 'matched_at' => now(),
+                ]);
+            }
+            DB::table('f4_bank_statement_lines')->where('workspace_id', $workspaceId)->where('id', $lineId)
+                ->update(['match_status' => 'MATCHED']);
+            return DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)->where('id', $matchId)->first();
+        });
+    }
+
+    public function reverseReconciliation(string $workspaceId, string $businessId, string $matchId, string $userId, string $reason): object
+    {
+        return DB::transaction(function () use ($workspaceId, $businessId, $matchId, $userId, $reason): object {
+            $match = DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $matchId)->lockForUpdate()->first();
+            if (!$match) throw new \DomainException('Reconciliation match not found.');
+            if ($match->status === 'REVERSED') return $match;
+            $line = DB::table('f4_bank_statement_lines')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $match->statement_line_id)->lockForUpdate()->first();
+            if (!$line) throw new \DomainException('Statement line not found.');
+            DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)->where('id', $matchId)
+                ->update(['status' => 'REVERSED', 'reversed_at' => now(), 'reversed_by_user_id' => $userId, 'reversal_reason' => $reason]);
+            DB::table('f4_bank_statement_lines')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+                ->where('id', $line->id)->update(['match_status' => 'UNMATCHED']);
+            return DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)->where('id', $matchId)->first();
+        });
+    }
+
+    public function accountBalances(string $workspaceId, string $businessId): array
+    {
+        $accounts = $this->accounts($workspaceId, $businessId);
+        $totals = DB::table('f4_cash_transactions')->select('account_id', 'currency', DB::raw("SUM(CASE WHEN direction = 'IN' THEN amount ELSE -amount END) AS balance"))
+            ->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('status', 'POSTED')
+            ->groupBy('account_id', 'currency')->get()->keyBy('account_id');
+        foreach ($accounts as $account) {
+            $account->book_balance = isset($totals[$account->id]) ? (string) $totals[$account->id]->balance : '0.00';
+        }
+        return $accounts;
+    }
+
+    public function dashboard(string $workspaceId, string $businessId, array $filters): array
+    {
+        $rows = $this->transactions($workspaceId, $businessId, $filters);
+        $totals = [];
+        foreach ($rows as $row) {
+            $currency = $row->currency;
+            $totals[$currency] ??= ['inflows' => 0.0, 'outflows' => 0.0, 'net' => 0.0];
+            $totals[$currency][$row->direction === 'IN' ? 'inflows' : 'outflows'] += (float) $row->amount;
+            $totals[$currency]['net'] = $totals[$currency]['inflows'] - $totals[$currency]['outflows'];
+        }
+        return [
+            'actuals_only' => true, 'currency_totals' => $totals,
+            'accounts' => $this->accountBalances($workspaceId, $businessId),
+            'transactions' => $rows, 'transaction_limit' => 1000,
+            'history_may_be_truncated' => count($rows) >= 1000,
+        ];
+    }
 }
