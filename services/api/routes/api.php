@@ -85,6 +85,7 @@ Route::middleware(AuthenticateApiToken::class)->prefix('/v1')->group(function ()
         Route::get('/workspace/businesses/{businessId}/customers', [BusinessPartyController::class, 'customers'])->middleware('workspace.permission:business.read');
         Route::post('/workspace/businesses/{businessId}/customers', [BusinessPartyController::class, 'storeCustomer'])->middleware('workspace.permission:business.manage');
         Route::get('/workspace/businesses/{businessId}/cash-flow', [F4CashFlowController::class, 'dashboard'])->middleware(['workspace.permission:business.read', 'feature:cash_flow_analysis']);
+        Route::put('/workspace/businesses/{businessId}/invoices/{invoiceId}/due-date', [F4CashFlowController::class, 'setInvoiceDueDate'])->middleware(['workspace.permission:business.manage', 'feature:cash_flow_analysis']);
         Route::get('/workspace/businesses/{businessId}/cash-flow/forecast', [F4CashFlowController::class, 'forecastSummary'])->middleware(['workspace.permission:business.read', 'feature:cash_flow_analysis']);
         Route::post('/workspace/businesses/{businessId}/cash-flow/forecast-items', [F4CashFlowController::class, 'createForecast'])->middleware(['workspace.permission:business.manage', 'feature:cash_flow_analysis']);
         Route::get('/workspace/businesses/{businessId}/financial-accounts', [F4CashFlowController::class, 'accounts'])->middleware(['workspace.permission:business.read', 'feature:cash_flow_analysis']);
