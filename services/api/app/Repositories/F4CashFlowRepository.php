@@ -20,7 +20,7 @@ class F4CashFlowRepository
         if (!in_array($table, self::OWNED_TABLES, true)) throw new \InvalidArgumentException('Table is not owned by F4.');
         $query = DB::table($table)->where('workspace_id', $workspaceId)->where('business_id', $businessId);
         if (isset($filters['id'])) $query->where('id', $filters['id']);
-        if (isset($filters['status'])) $query->where('status', $filters['status']);
+        if (isset($filters['status'])) $query->where($table === 'f4_bank_statement_lines' ? 'match_status' : 'status', $filters['status']);
         return $query->orderByDesc('created_at')->limit(500)->get()->all();
     }
 
