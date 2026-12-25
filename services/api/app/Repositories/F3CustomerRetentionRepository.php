@@ -141,8 +141,14 @@ class F3CustomerRetentionRepository
             $sale = DB::table('business_transactions')->where('workspace_id', $workspace)->where('business_id', $business)
                 ->where('id', $transaction)->where('transaction_type', 'SALE')->lockForUpdate()->first();
             if ($sale === null) return 0;
-            DB::table('business_transactions')->where('workspace_id', $workspace)->where('business_id', $business)
-                ->where('id', $transaction)->update(['customer_id' => $customer]);
+            if ((string) $sale->customer_id !== (string) $customer) {
+                DB::table('business_transactions')->where('workspace_id', $workspace)->where('business_id', $business)
+                    ->where('id', $transaction)->update(['customer_id' => $customer]);
+                $this->audit->record('F3_SALE_CUSTOMER_ASSIGNED', $workspace, (string) $sale->created_by_user_id, [
+                    'business_id' => $business, 'transaction_id' => $transaction,
+                    'previous_customer_id' => $sale->customer_id, 'customer_id' => $customer,
+                ]);
+            }
             return 1;
         });
     }
@@ -171,7 +177,7 @@ class F3CustomerRetentionRepository
         if ($status !== null) $query->where('r.status', $status);
         return $query->orderByDesc('r.created_at')->limit(200)->get([
             'r.id', 'r.customer_a_id', 'r.customer_b_id', 'r.status', 'r.review_note',
-            'r.merged_into_customer_id', 'r.merged_at', 'r.reversed_at',
+            'r.merged_into_customer_id', 'r.merge_reason', 'r.merged_at', 'r.reversed_at',
             'a.display_name as customer_a_name', 'b.display_name as customer_b_name',
         ]);
     }
@@ -180,8 +186,10 @@ class F3CustomerRetentionRepository
     {
         return DB::transaction(function () use ($workspace, $business, $user, $a, $b, $note): string {
             if ($a === $b) return '';
+            $lockIds = [$a, $b];
+            sort($lockIds);
             $customers = DB::table('customers')->where('workspace_id', $workspace)->where('business_id', $business)
-                ->whereIn('id', [$a, $b])->where('status', 'ACTIVE')->lockForUpdate()->pluck('id')->all();
+                ->whereIn('id', $lockIds)->where('status', 'ACTIVE')->orderBy('id')->lockForUpdate()->pluck('id')->all();
             if (count($customers) !== 2) return '';
             $exists = DB::table('f3_customer_identity_reviews')->where('workspace_id', $workspace)->where('business_id', $business)
                 ->where('status', 'PENDING')->where(function ($query) use ($a, $b): void {

@@ -44,7 +44,6 @@ final class F3CustomerRetentionBusinessObject
         }
         $sales = $this->repository->salesRows($workspace, $business, $to);
         $returnsByTransaction = $this->repository->returnsByTransaction($workspace, $business, $to);
-        $returnRows = $this->repository->returnRows($workspace, $business, $from, $to);
         $stats = [];
         $periodSales = 0;
         $identifiedPeriodSales = 0;
@@ -104,7 +103,6 @@ final class F3CustomerRetentionBusinessObject
 
         $cohorts = $this->buildCohorts($stats, $from, $to, $workspace, $business);
         $customers = [];
-        $cutoff = date('Y-m-d', strtotime($to.' -'.$lapsedDays.' days'));
         $lapsed = 0;
         $atRisk = [];
         foreach ($stats as $customer) {

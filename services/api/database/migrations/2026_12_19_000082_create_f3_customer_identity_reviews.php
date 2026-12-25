@@ -23,6 +23,7 @@ return new class extends Migration
             $table->string('status', 20)->default('PENDING');
             $table->text('review_note')->nullable();
             $table->char('merged_into_customer_id', 36)->nullable();
+            $table->string('merge_reason', 500)->nullable();
             $table->char('created_by_user_id', 36);
             $table->char('reviewed_by_user_id', 36)->nullable();
             $table->dateTime('merged_at', 6)->nullable();
