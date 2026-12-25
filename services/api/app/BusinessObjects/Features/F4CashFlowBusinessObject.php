@@ -213,7 +213,13 @@ final class F4CashFlowBusinessObject
         $lines = $data['lines'];
         unset($data['lines']);
         $balance = ($data['opening_balance'] ?? null) === null ? null : (float) $data['opening_balance'];
+        $seenBankReferences = [];
         foreach ($lines as $line) {
+            $bankReference = mb_strtolower(trim((string) ($line['bank_reference'] ?? '')));
+            if ($bankReference !== '' && isset($seenBankReferences[$bankReference])) {
+                throw new DomainRuleViolation('Duplicate bank reference in statement import.', 422, 'F4_DUPLICATE_STATEMENT_LINE');
+            }
+            if ($bankReference !== '') $seenBankReferences[$bankReference] = true;
             $debit = (float) ($line['debit_amount'] ?? 0);
             $credit = (float) ($line['credit_amount'] ?? 0);
             if ($debit < 0 || $credit < 0 || ($debit > 0 && $credit > 0)
