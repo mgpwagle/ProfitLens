@@ -255,7 +255,7 @@ final class F4CashFlowRepository
         if (!empty($data['account_id'])) {
             $account = $this->account($data['workspace_id'], $data['business_id'], $data['account_id']);
             if (!$account || $account->status !== 'ACTIVE' || $account->currency !== $data['currency']) {
-                throw new \\DomainException('Forecast account is unavailable or currency differs.');
+                throw new \DomainException('Forecast account is unavailable or currency differs.');
             }
         }
         $id = (string) Str::uuid();
