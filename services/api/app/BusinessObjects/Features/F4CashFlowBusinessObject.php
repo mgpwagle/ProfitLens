@@ -13,7 +13,7 @@ final class F4CashFlowBusinessObject
     public function tableNames(): array
     {
         return ['f4_financial_accounts', 'f4_cash_transactions', 'f4_bank_statement_imports',
-            'f4_bank_statement_lines', 'f4_reconciliation_matches', 'f4_cash_flow_forecasts', 'business_payments', 'business_payment_allocations'];
+            'f4_bank_statement_lines', 'f4_reconciliation_matches', 'f4_cash_flow_forecasts', 'business_transactions', 'business_payments', 'business_payment_allocations'];
     }
 
     private function scope(string $workspaceId, string $businessId): void
@@ -64,6 +64,19 @@ final class F4CashFlowBusinessObject
     {
         $this->scope($workspaceId, $businessId);
         return $this->repo->transactions($workspaceId, $businessId, $filters);
+    }
+
+    public function setInvoiceDueDate(string $workspaceId, string $businessId, string $invoiceId, ?string $dueDate): object
+    {
+        $this->scope($workspaceId, $businessId);
+        if ($dueDate !== null && !preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $dueDate)) {
+            throw new DomainRuleViolation('Due date must use YYYY-MM-DD.', 422, 'F4_INVALID_DUE_DATE');
+        }
+        try {
+            return $this->repo->setInvoiceDueDate($workspaceId, $businessId, $invoiceId, $dueDate);
+        } catch (\\DomainException $exception) {
+            $this->rejectRepositoryRule($exception, 'F4_DUE_DATE_UPDATE_REJECTED');
+        }
     }
 
     public function forecastSummary(string $workspaceId, string $businessId, array $filters): array
