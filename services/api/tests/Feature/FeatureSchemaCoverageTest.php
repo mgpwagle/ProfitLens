@@ -20,6 +20,8 @@ class FeatureSchemaCoverageTest extends TestCase
             'f3_customer_segment_memberships',
             'f3_customer_activity_events',
             'f3_retention_cohorts',
+            'f3_customer_identity_reviews',
+            'f3_customer_identity_merge_items',
             'f4_financial_accounts',
             'f4_cash_transactions',
             'f4_bank_statement_imports',
@@ -34,6 +36,7 @@ class FeatureSchemaCoverageTest extends TestCase
         }
 
         $this->assertTrue(Schema::hasColumn('business_payments', 'financial_account_id'));
+        $this->assertTrue(Schema::hasColumn('customers', 'merged_into_customer_id'));
     }
 
     public function test_database_seeder_is_idempotent_and_does_not_grant_workspace_entitlements(): void
