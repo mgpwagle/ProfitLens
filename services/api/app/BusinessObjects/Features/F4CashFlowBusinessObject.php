@@ -111,7 +111,7 @@ final class F4CashFlowBusinessObject
             || trim($data['account_code']) === '' || trim($data['account_name']) === '') {
             throw new DomainRuleViolation('Invalid financial account details.', 422, 'F4_INVALID_ACCOUNT');
         }
-        if (($data['opening_balance'] ?? null) !== null && empty($data['opening_balance_date'])) {
+        if ((($data['opening_balance'] ?? null) === null) !== empty($data['opening_balance_date'])) {
             throw new DomainRuleViolation('Opening balance date is required when an opening balance is supplied.', 422, 'F4_INVALID_OPENING_BALANCE');
         }
         $data['currency'] = strtoupper($data['currency']);
