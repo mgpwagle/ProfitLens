@@ -515,9 +515,18 @@ class F4CashFlowRepository
     public function accountBalances(string $workspaceId, string $businessId): array
     {
         $accounts = $this->accounts($workspaceId, $businessId);
-        $totals = DB::table('f4_cash_transactions')->select('account_id', 'currency', DB::raw("SUM(CASE WHEN direction = 'IN' THEN amount ELSE -amount END) AS balance"))
-            ->where('workspace_id', $workspaceId)->where('business_id', $businessId)->where('status', 'POSTED')
-            ->groupBy('account_id', 'currency')->get()->keyBy('account_id');
+        $totals = DB::table('f4_cash_transactions as t')
+            ->join('f4_financial_accounts as a', function ($join): void {
+                $join->on('a.id', '=', 't.account_id')->on('a.workspace_id', '=', 't.workspace_id')
+                    ->on('a.business_id', '=', 't.business_id');
+            })
+            ->select('t.account_id', 't.currency', DB::raw("SUM(CASE WHEN t.direction = 'IN' THEN t.amount ELSE -t.amount END) AS balance"))
+            ->where('t.workspace_id', $workspaceId)->where('t.business_id', $businessId)->where('t.status', 'POSTED')
+            ->where(function ($query): void {
+                $query->whereNull('a.opening_balance_date')
+                    ->orWhereColumn('t.transaction_date', '>=', 'a.opening_balance_date');
+            })
+            ->groupBy('t.account_id', 't.currency')->get()->keyBy('account_id');
         foreach ($accounts as $account) {
             $movementBalance = BigDecimal::of(isset($totals[$account->id]) ? (string) $totals[$account->id]->balance : '0.00');
             $openingBalance = $account->opening_balance === null
