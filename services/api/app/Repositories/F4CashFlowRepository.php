@@ -54,6 +54,11 @@ final class F4CashFlowRepository
                 if ($existing->business_id !== $data['business_id']) {
                     throw new \DomainException('Idempotency key belongs to another business.');
                 }
+                foreach (['account_id', 'entry_type', 'direction', 'amount', 'currency', 'transaction_date'] as $field) {
+                    if ((string) $existing->{$field} !== (string) $data[$field]) {
+                        throw new \DomainException('Idempotency key was reused with a different cash transaction payload.');
+                    }
+                }
                 return $existing;
             }
             $account = $this->account($data['workspace_id'], $data['business_id'], $data['account_id'], true);
