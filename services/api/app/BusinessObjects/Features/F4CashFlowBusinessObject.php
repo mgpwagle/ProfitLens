@@ -240,6 +240,27 @@ final class F4CashFlowBusinessObject
         }
     }
 
+    public function statements(string $workspaceId, string $businessId): array
+    {
+        $this->scope($workspaceId, $businessId);
+        return $this->repo->statements($workspaceId, $businessId);
+    }
+
+    public function statementLines(string $workspaceId, string $businessId, string $statementId): array
+    {
+        $this->scope($workspaceId, $businessId);
+        if (!$this->repo->statementExists($workspaceId, $businessId, $statementId)) {
+            throw new DomainRuleViolation('Bank statement not found.', 404, 'F4_STATEMENT_NOT_FOUND');
+        }
+        return $this->repo->statementLines($workspaceId, $businessId, $statementId);
+    }
+
+    public function reconciliationMatches(string $workspaceId, string $businessId, array $filters = []): array
+    {
+        $this->scope($workspaceId, $businessId);
+        return $this->repo->reconciliationMatches($workspaceId, $businessId, $filters);
+    }
+
     public function reconcile(string $workspaceId, string $businessId, string $statementId, string $lineId, string $cashTransactionId, string $userId): object
     {
         $this->scope($workspaceId, $businessId);
