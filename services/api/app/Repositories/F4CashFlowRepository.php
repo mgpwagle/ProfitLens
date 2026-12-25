@@ -305,9 +305,12 @@ class F4CashFlowRepository
                 ->where('business_id', $businessId)->where('cash_transaction_id', $transactionId)
                 ->where('status', 'MATCHED')->exists();
             if ($alreadyMatched) throw new \DomainException('Cash transaction is already reconciled to another statement line.');
-            $bankAmount = round((float) $line->credit_amount - (float) $line->debit_amount, 2);
-            $bookAmount = round(($cash->direction === 'IN' ? 1 : -1) * (float) $cash->amount, 2);
-            if ($bankAmount !== $bookAmount || $line->currency !== $cash->currency || $line->posted_on !== $cash->transaction_date) {
+            $bankAmount = BigDecimal::of((string) $line->credit_amount)
+                ->minus(BigDecimal::of((string) $line->debit_amount))->toScale(2, RoundingMode::HALF_UP);
+            $bookAmount = BigDecimal::of((string) $cash->amount);
+            if ($cash->direction === 'OUT') $bookAmount = $bookAmount->negated();
+            if (!$bankAmount->isEqualTo($bookAmount) || $line->currency !== $cash->currency
+                || $line->posted_on !== $cash->transaction_date) {
                 throw new \DomainException('Amount, currency and date must match.');
             }
             $match = DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)
@@ -323,7 +326,7 @@ class F4CashFlowRepository
                 DB::table('f4_reconciliation_matches')->insert([
                     'id' => $matchId, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
                     'statement_line_id' => $lineId, 'cash_transaction_id' => $transactionId,
-                    'matched_amount' => abs($bankAmount), 'status' => 'MATCHED',
+                    'matched_amount' => $bankAmount->abs()->toScale(2, RoundingMode::HALF_UP)->__toString(), 'status' => 'MATCHED',
                     'matched_by_user_id' => $userId, 'matched_at' => now(),
                 ]);
             }
