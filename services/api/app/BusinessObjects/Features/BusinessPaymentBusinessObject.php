@@ -25,6 +25,7 @@ class BusinessPaymentBusinessObject
             'currency' => ['required', 'string', 'size:3'],
             'payment_date' => ['required', 'date_format:Y-m-d'],
             'payment_method' => ['nullable', 'string', 'max:32'],
+            'financial_account_id' => ['nullable', 'uuid'],
             'reference' => ['nullable', 'string', 'max:100'],
             'idempotency_key' => ['required', 'uuid'],
             'credit_note_id' => ['nullable', 'uuid', 'required_if:payment_type,CUSTOMER_REFUND'],
@@ -101,6 +102,15 @@ class BusinessPaymentBusinessObject
                 'allocated_amount' => $allocated->toScale(2, RoundingMode::HALF_UP)->__toString(),
                 'unallocated_amount' => $amount->minus($allocated)->toScale(2, RoundingMode::HALF_UP)->__toString(),
             ]);
+            if (!empty($data['financial_account_id'])) {
+                try {
+                    app(F4CashFlowRepository::class)->postBusinessPayment(
+                        $workspaceId, $businessId, $paymentId, $data['financial_account_id'], $userId
+                    );
+                } catch (\DomainException $exception) {
+                    throw ValidationException::withMessages(['financial_account_id' => $exception->getMessage()]);
+                }
+            }
             $audit->record('BUSINESS_PAYMENT_POSTED', $workspaceId, $userId, [
                 'business_id' => $businessId, 'payment_id' => $paymentId,
                 'payment_type' => $data['payment_type'], 'amount' => $amount->__toString(),
