@@ -460,6 +460,21 @@ class F4CashFlowRepository
         return $accounts;
     }
 
+    public function setInvoiceDueDate(string $workspaceId, string $businessId, string $invoiceId, ?string $dueDate): object
+    {
+        return DB::transaction(function () use ($workspaceId, $businessId, $invoiceId, $dueDate): object {
+            $invoice = DB::table('business_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $invoiceId)
+                ->whereIn('transaction_type', ['SALE', 'PURCHASE'])->where('status', 'RECORDED')
+                ->lockForUpdate()->first();
+            if (!$invoice) throw new \DomainException('Recorded sale or purchase invoice not found.');
+            DB::table('business_transactions')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+                ->where('id', $invoiceId)->update(['due_date' => $dueDate]);
+            return DB::table('business_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $invoiceId)->first();
+        });
+    }
+
     public function receivablesPayablesAgeing(string $workspaceId, string $businessId, string $asOf): array
     {
         $allocations = DB::table('business_payment_allocations')
