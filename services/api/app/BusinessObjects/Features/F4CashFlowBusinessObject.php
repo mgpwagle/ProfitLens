@@ -28,6 +28,26 @@ final class F4CashFlowBusinessObject
         throw new DomainRuleViolation($exception->getMessage(), 409, $code);
     }
 
+    public function listTable(string $table, string $workspaceId, string $businessId, array $filters = []): array
+    {
+        $this->scope($workspaceId, $businessId);
+        if (!in_array($table, $this->tableNames(), true)) {
+            throw new DomainRuleViolation('Table is not owned by F4.', 404, 'F4_TABLE_NOT_FOUND');
+        }
+        return $this->repo->listTable($table, $workspaceId, $businessId, $filters);
+    }
+
+    public function findTable(string $table, string $workspaceId, string $businessId, string $id): object
+    {
+        $this->scope($workspaceId, $businessId);
+        if (!in_array($table, $this->tableNames(), true)) {
+            throw new DomainRuleViolation('Table is not owned by F4.', 404, 'F4_TABLE_NOT_FOUND');
+        }
+        $record = $this->repo->findTable($table, $workspaceId, $businessId, $id);
+        if (!$record) throw new DomainRuleViolation('Record not found.', 404, 'F4_RECORD_NOT_FOUND');
+        return $record;
+    }
+
     public function accounts(string $workspaceId, string $businessId): array
     {
         $this->scope($workspaceId, $businessId);
