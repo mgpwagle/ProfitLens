@@ -460,6 +460,108 @@ class F4CashFlowRepository
         return $accounts;
     }
 
+    public function receivablesPayablesAgeing(string $workspaceId, string $businessId, string $asOf): array
+    {
+        $allocations = DB::table('business_payment_allocations')
+            ->select('workspace_id', 'business_id', 'invoice_transaction_id')
+            ->selectRaw("SUM(CASE WHEN allocation_type = 'PAYMENT' THEN amount ELSE 0 END) AS paid_amount")
+            ->selectRaw("SUM(CASE WHEN allocation_type = 'CREDIT_NOTE' THEN amount ELSE 0 END) AS credit_amount")
+            ->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+            ->where('status', 'POSTED')
+            ->groupBy('workspace_id', 'business_id', 'invoice_transaction_id');
+
+        $base = DB::table('business_transactions as t')
+            ->leftJoinSub($allocations, 'a', function ($join): void {
+                $join->on('a.workspace_id', '=', 't.workspace_id')
+                    ->on('a.business_id', '=', 't.business_id')
+                    ->on('a.invoice_transaction_id', '=', 't.id');
+            })
+            ->where('t.workspace_id', $workspaceId)->where('t.business_id', $businessId)
+            ->whereIn('t.transaction_type', ['SALE', 'PURCHASE'])->where('t.status', 'RECORDED');
+
+        $rows = (clone $base)->whereNotNull('t.due_date')
+            ->select('t.id', 't.transaction_type', 't.counterparty_name', 't.invoice_number',
+                't.transaction_date', 't.due_date', 't.currency', 't.grand_total')
+            ->selectRaw('COALESCE(a.paid_amount, 0) AS paid_amount')
+            ->selectRaw('COALESCE(a.credit_amount, 0) AS credit_amount')
+            ->orderBy('t.due_date')->get();
+
+        $asOfDate = new \DateTimeImmutable($asOf);
+        $buckets = ['CURRENT', '1_30_DAYS', '31_60_DAYS', '61_90_DAYS', 'OVER_90_DAYS'];
+        $totals = ['RECEIVABLES' => [], 'PAYABLES' => []];
+        $items = ['RECEIVABLES' => [], 'PAYABLES' => []];
+        foreach ($rows as $row) {
+            $outstanding = BigDecimal::of((string) $row->grand_total)
+                ->minus(BigDecimal::of((string) $row->paid_amount))
+                ->minus(BigDecimal::of((string) $row->credit_amount));
+            if (!$outstanding->isPositive()) continue;
+            $type = $row->transaction_type === 'SALE' ? 'RECEIVABLES' : 'PAYABLES';
+            $currency = $row->currency;
+            $totals[$type][$currency] ??= array_fill_keys($buckets, BigDecimal::zero()) + [
+                'total_outstanding' => BigDecimal::zero(), 'invoice_count' => 0,
+            ];
+            $dueDate = new \DateTimeImmutable((string) $row->due_date);
+            $daysOverdue = $dueDate < $asOfDate ? $dueDate->diff($asOfDate)->days : 0;
+            $bucket = $daysOverdue === 0 ? 'CURRENT'
+                : ($daysOverdue <= 30 ? '1_30_DAYS'
+                    : ($daysOverdue <= 60 ? '31_60_DAYS'
+                        : ($daysOverdue <= 90 ? '61_90_DAYS' : 'OVER_90_DAYS')));
+            $totals[$type][$currency][$bucket] = $totals[$type][$currency][$bucket]->plus($outstanding);
+            $totals[$type][$currency]['total_outstanding'] = $totals[$type][$currency]['total_outstanding']->plus($outstanding);
+            $totals[$type][$currency]['invoice_count']++;
+            $items[$type][] = [
+                'invoice_id' => $row->id, 'invoice_number' => $row->invoice_number,
+                'counterparty_name' => $row->counterparty_name, 'transaction_date' => $row->transaction_date,
+                'due_date' => $row->due_date, 'currency' => $currency,
+                'invoice_total' => (string) $row->grand_total, 'paid_amount' => (string) $row->paid_amount,
+                'credit_adjustment' => (string) $row->credit_amount,
+                'outstanding_amount' => $outstanding->toScale(2, RoundingMode::HALF_UP)->__toString(),
+                'days_overdue' => $daysOverdue, 'ageing_bucket' => $bucket,
+            ];
+        }
+
+        $missingDueDate = ['RECEIVABLES' => [], 'PAYABLES' => []];
+        $missingRows = (clone $base)->whereNull('t.due_date')
+            ->select('t.transaction_type', 't.currency', 't.grand_total')
+            ->selectRaw('COALESCE(a.paid_amount, 0) AS paid_amount')
+            ->selectRaw('COALESCE(a.credit_amount, 0) AS credit_amount')->get();
+        foreach ($missingRows as $row) {
+            $outstanding = BigDecimal::of((string) $row->grand_total)
+                ->minus(BigDecimal::of((string) $row->paid_amount))
+                ->minus(BigDecimal::of((string) $row->credit_amount));
+            if (!$outstanding->isPositive()) continue;
+            $type = $row->transaction_type === 'SALE' ? 'RECEIVABLES' : 'PAYABLES';
+            $missingDueDate[$type][$row->currency] ??= ['invoice_count' => 0, 'outstanding_amount' => BigDecimal::zero()];
+            $missingDueDate[$type][$row->currency]['invoice_count']++;
+            $missingDueDate[$type][$row->currency]['outstanding_amount'] =
+                $missingDueDate[$type][$row->currency]['outstanding_amount']->plus($outstanding);
+        }
+
+        foreach ($totals as &$currencies) {
+            foreach ($currencies as &$values) {
+                foreach ($buckets as $bucket) $values[$bucket] = $values[$bucket]->toScale(2, RoundingMode::HALF_UP)->__toString();
+                $values['total_outstanding'] = $values['total_outstanding']->toScale(2, RoundingMode::HALF_UP)->__toString();
+            }
+            unset($values);
+        }
+        unset($currencies);
+        foreach ($missingDueDate as &$currencies) {
+            foreach ($currencies as &$values) {
+                $values['outstanding_amount'] = $values['outstanding_amount']->toScale(2, RoundingMode::HALF_UP)->__toString();
+            }
+            unset($values);
+        }
+        unset($currencies);
+
+        return [
+            'as_of' => $asOf, 'ageing_available' => count($rows) > 0,
+            'receivables' => ['currency_totals' => $totals['RECEIVABLES'], 'invoices' => $items['RECEIVABLES']],
+            'payables' => ['currency_totals' => $totals['PAYABLES'], 'invoices' => $items['PAYABLES']],
+            'missing_due_date' => $missingDueDate,
+            'note' => 'Only recorded invoices with due dates and posted allocations are aged. Missing due dates are excluded from buckets.',
+        ];
+    }
+
     public function dashboard(string $workspaceId, string $businessId, array $filters): array
     {
         $rows = $this->transactions($workspaceId, $businessId, $filters);
@@ -488,6 +590,7 @@ class F4CashFlowRepository
             'transactions' => $rows,
             'transaction_limit' => 1000,
             'history_may_be_truncated' => count($rows) >= 1000,
+            'receivables_payables_ageing' => $this->receivablesPayablesAgeing($workspaceId, $businessId, now()->toDateString()),
         ];
     }
 }
