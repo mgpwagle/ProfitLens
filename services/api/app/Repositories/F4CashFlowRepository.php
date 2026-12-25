@@ -184,7 +184,18 @@ final class F4CashFlowRepository
             $cash = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $transactionId)->where('status', 'POSTED')
                 ->lockForUpdate()->first();
-            if (!$line || !$cash || $line->match_status === 'MATCHED') throw new \DomainException('Statement line or cash transaction unavailable.');
+            $statement = DB::table('f4_bank_statement_imports')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $statementId)->first();
+            if (!$line || !$cash || !$statement || $line->match_status === 'MATCHED') {
+                throw new \DomainException('Statement line or cash transaction unavailable.');
+            }
+            if ($statement->account_id !== $cash->account_id) {
+                throw new \DomainException('Bank statement and cash transaction must belong to the same financial account.');
+            }
+            $alreadyMatched = DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('cash_transaction_id', $transactionId)
+                ->where('status', 'MATCHED')->exists();
+            if ($alreadyMatched) throw new \DomainException('Cash transaction is already reconciled to another statement line.');
             $bankAmount = round((float) $line->credit_amount - (float) $line->debit_amount, 2);
             $bookAmount = round(($cash->direction === 'IN' ? 1 : -1) * (float) $cash->amount, 2);
             if ($bankAmount !== $bookAmount || $line->currency !== $cash->currency || $line->posted_on !== $cash->transaction_date) {
