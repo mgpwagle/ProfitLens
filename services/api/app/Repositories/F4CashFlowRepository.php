@@ -12,7 +12,7 @@ class F4CashFlowRepository
     private const OWNED_TABLES = [
         'f4_financial_accounts', 'f4_cash_transactions', 'f4_bank_statement_imports',
         'f4_bank_statement_lines', 'f4_reconciliation_matches', 'f4_cash_flow_forecasts',
-        'business_payments', 'business_payment_allocations',
+        'business_transactions', 'business_payments', 'business_payment_allocations',
     ];
 
     public function listTable(string $table, string $workspaceId, string $businessId, array $filters = []): array
