@@ -17,7 +17,7 @@ class F4CashFlowRepository
 
     public function listTable(string $table, string $workspaceId, string $businessId, array $filters = []): array
     {
-        if (!in_array($table, self::OWNED_TABLES, true)) throw new \\InvalidArgumentException('Table is not owned by F4.');
+        if (!in_array($table, self::OWNED_TABLES, true)) throw new \InvalidArgumentException('Table is not owned by F4.');
         $query = DB::table($table)->where('workspace_id', $workspaceId)->where('business_id', $businessId);
         if (isset($filters['id'])) $query->where('id', $filters['id']);
         if (isset($filters['status'])) $query->where('status', $filters['status']);
@@ -26,7 +26,7 @@ class F4CashFlowRepository
 
     public function findTable(string $table, string $workspaceId, string $businessId, string $id): ?object
     {
-        if (!in_array($table, self::OWNED_TABLES, true)) throw new \\InvalidArgumentException('Table is not owned by F4.');
+        if (!in_array($table, self::OWNED_TABLES, true)) throw new \InvalidArgumentException('Table is not owned by F4.');
         return DB::table($table)->where('workspace_id', $workspaceId)
             ->where('business_id', $businessId)->where('id', $id)->first();
     }
