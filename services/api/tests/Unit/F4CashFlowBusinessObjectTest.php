@@ -75,4 +75,21 @@ final class F4CashFlowBusinessObjectTest extends TestCase {
   }
  }
 
+
+ public function test_transfer_cannot_use_the_same_account_twice():void {
+  $repo=Mockery::mock(F4CashFlowRepository::class);
+  $repo->shouldReceive('businessExists')->once()->andReturn(true);
+  $repo->shouldNotReceive('transfer');
+  try {
+   (new F4CashFlowBusinessObject($repo))->createTransfer([
+    'workspace_id'=>'w','business_id'=>'b','user_id'=>'u','from_account_id'=>'a',
+    'to_account_id'=>'a','amount'=>50,'currency'=>'INR','transaction_date'=>'2026-12-25',
+    'idempotency_key'=>'00000000-0000-4000-8000-000000000001',
+   ]);
+   $this->fail('Expected transfer validation.');
+  } catch (DomainRuleViolation $e) {
+   $this->assertSame('F4_INVALID_TRANSFER',$e->errorCode);
+  }
+ }
+
 }
