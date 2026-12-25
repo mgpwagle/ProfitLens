@@ -283,6 +283,15 @@ class F4CashFlowRepository
     public function reconcile(string $workspaceId, string $businessId, string $statementId, string $lineId, string $transactionId, string $userId): object
     {
         return DB::transaction(function () use ($workspaceId, $businessId, $statementId, $lineId, $transactionId, $userId): object {
+            $cashReference = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $transactionId)->first();
+            if (!$cashReference) throw new \DomainException('Cash transaction not found.');
+            if ($cashReference->business_payment_id !== null) {
+                $payment = DB::table('business_payments')->where('workspace_id', $workspaceId)
+                    ->where('business_id', $businessId)->where('id', $cashReference->business_payment_id)
+                    ->lockForUpdate()->first();
+                if (!$payment || $payment->status !== 'POSTED') throw new \DomainException('Linked payment is not posted.');
+            }
             $line = DB::table('f4_bank_statement_lines')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('statement_import_id', $statementId)
                 ->where('id', $lineId)->lockForUpdate()->first();
@@ -348,7 +357,15 @@ class F4CashFlowRepository
                 ->where('business_id', $businessId)->where('id', $matchId)->first();
             if (!$matchReference) throw new \DomainException('Reconciliation match not found.');
 
-            // Lock in the same line -> cash transaction -> match order used by reconcile().
+            $cashReference = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $matchReference->cash_transaction_id)->first();
+            if (!$cashReference) throw new \DomainException('Cash transaction not found.');
+            if ($cashReference->business_payment_id !== null) {
+                DB::table('business_payments')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+                    ->where('id', $cashReference->business_payment_id)->lockForUpdate()->first();
+            }
+            // For linked payments, acquire the payment lock before line/cash locks,
+            // matching the payment-reversal workflow's lock order.
             $line = DB::table('f4_bank_statement_lines')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $matchReference->statement_line_id)
                 ->lockForUpdate()->first();
