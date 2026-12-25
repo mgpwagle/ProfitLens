@@ -112,8 +112,8 @@ final class F4CashFlowBusinessObject
     public function createTransaction(array $data): object
     {
         $this->scope($data['workspace_id'], $data['business_id']);
-        $directions = ['RECEIPT' => 'IN', 'PAYMENT' => 'OUT', 'TRANSFER_IN' => 'IN', 'TRANSFER_OUT' => 'OUT'];
-        $validType = in_array($data['entry_type'], ['RECEIPT', 'PAYMENT', 'TRANSFER_IN', 'TRANSFER_OUT', 'ADJUSTMENT'], true);
+        $directions = ['RECEIPT' => 'IN', 'PAYMENT' => 'OUT'];
+        $validType = in_array($data['entry_type'], ['RECEIPT', 'PAYMENT', 'ADJUSTMENT'], true);
         $validDirection = in_array($data['direction'], ['IN', 'OUT'], true);
         $consistent = $data['entry_type'] === 'ADJUSTMENT'
             ? $validDirection : ($directions[$data['entry_type']] ?? null) === $data['direction'];
@@ -129,6 +129,23 @@ final class F4CashFlowBusinessObject
             return $this->repo->createTransaction($data);
         } catch (\DomainException $exception) {
             $this->rejectRepositoryRule($exception, 'F4_CASH_TRANSACTION_REJECTED');
+        }
+    }
+
+    public function createTransfer(array $data): array
+    {
+        $this->scope($data['workspace_id'], $data['business_id']);
+        if ($data['from_account_id'] === $data['to_account_id'] || (float) $data['amount'] <= 0
+            || !preg_match('/^[A-Z]{3}$/', $data['currency'])) {
+            throw new DomainRuleViolation('Invalid cash transfer details.', 422, 'F4_INVALID_TRANSFER');
+        }
+        $data['currency'] = strtoupper($data['currency']);
+        $data['created_by_user_id'] = $data['user_id'];
+        unset($data['user_id']);
+        try {
+            return $this->repo->transfer($data);
+        } catch (\\DomainException $exception) {
+            $this->rejectRepositoryRule($exception, 'F4_TRANSFER_REJECTED');
         }
     }
 
