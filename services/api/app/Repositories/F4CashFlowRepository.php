@@ -98,6 +98,54 @@ class F4CashFlowRepository
         });
     }
 
+    public function transfer(array $data): array
+    {
+        return DB::transaction(function () use ($data): array {
+            $existing = DB::table('f4_cash_transactions')->where('workspace_id', $data['workspace_id'])
+                ->where('business_id', $data['business_id'])->where('transfer_group_id', $data['idempotency_key'])
+                ->orderBy('direction')->get()->all();
+            if ($existing !== []) return ['transfer_group_id' => $data['idempotency_key'], 'transactions' => $existing, 'idempotent_replay' => true];
+
+            $accounts = DB::table('f4_financial_accounts')->where('workspace_id', $data['workspace_id'])
+                ->where('business_id', $data['business_id'])
+                ->whereIn('id', [$data['from_account_id'], $data['to_account_id']])
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $from = $accounts->get($data['from_account_id']);
+            $to = $accounts->get($data['to_account_id']);
+            if (!$from || !$to || $from->status !== 'ACTIVE' || $to->status !== 'ACTIVE'
+                || $from->currency !== $data['currency'] || $to->currency !== $data['currency']) {
+                throw new \DomainException('Both transfer accounts must be active and use the transfer currency.');
+            }
+            $groupId = $data['idempotency_key'];
+            $outId = (string) Str::uuid();
+            $inId = (string) Str::uuid();
+            $base = [
+                'workspace_id' => $data['workspace_id'], 'business_id' => $data['business_id'],
+                'amount' => $data['amount'], 'currency' => $data['currency'],
+                'transaction_date' => $data['transaction_date'], 'reference' => $data['reference'] ?? null,
+                'description' => $data['description'] ?? null, 'status' => 'POSTED',
+                'transfer_group_id' => $groupId, 'created_by_user_id' => $data['created_by_user_id'],
+                'created_at' => now(),
+            ];
+            DB::table('f4_cash_transactions')->insert(array_merge($base, [
+                'id' => $outId, 'account_id' => $from->id, 'entry_type' => 'TRANSFER_OUT',
+                'direction' => 'OUT', 'counterparty_name' => $to->account_name,
+                'idempotency_key' => (string) Str::uuid(),
+            ]));
+            DB::table('f4_cash_transactions')->insert(array_merge($base, [
+                'id' => $inId, 'account_id' => $to->id, 'entry_type' => 'TRANSFER_IN',
+                'direction' => 'IN', 'counterparty_name' => $from->account_name,
+                'idempotency_key' => (string) Str::uuid(),
+            ]));
+            return [
+                'transfer_group_id' => $groupId,
+                'transactions' => DB::table('f4_cash_transactions')->where('workspace_id', $data['workspace_id'])
+                    ->where('business_id', $data['business_id'])->where('transfer_group_id', $groupId)->get()->all(),
+                'idempotent_replay' => false,
+            ];
+        });
+    }
+
     /** Convert an existing posted business payment into exactly one cashbook movement. */
     public function postBusinessPayment(string $workspaceId, string $businessId, string $paymentId, string $accountId, string $userId): object
     {
