@@ -2,6 +2,8 @@
 
 namespace App\Repositories;
 
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -298,13 +300,29 @@ class F4CashFlowRepository
         $totals = [];
         foreach ($rows as $row) {
             $currency = $row->currency;
-            $totals[$currency] ??= ['expected_inflows' => 0.0, 'expected_outflows' => 0.0, 'net_forecast' => 0.0];
-            $totals[$currency][$row->direction === 'IN' ? 'expected_inflows' : 'expected_outflows'] +=
-                (float) $row->amount * ((float) $row->confidence / 100);
-            $totals[$currency]['net_forecast'] = $totals[$currency]['expected_inflows'] - $totals[$currency]['expected_outflows'];
+            $totals[$currency] ??= [
+                'expected_inflows' => BigDecimal::zero(),
+                'expected_outflows' => BigDecimal::zero(),
+                'net_forecast' => BigDecimal::zero(),
+            ];
+            $weighted = BigDecimal::of((string) $row->amount)
+                ->multipliedBy(BigDecimal::of((string) $row->confidence))
+                ->dividedBy(100, 2, RoundingMode::HALF_UP);
+            $key = $row->direction === 'IN' ? 'expected_inflows' : 'expected_outflows';
+            $totals[$currency][$key] = $totals[$currency][$key]->plus($weighted);
+            $totals[$currency]['net_forecast'] = $totals[$currency]['expected_inflows']
+                ->minus($totals[$currency]['expected_outflows']);
         }
-        return ['forecast_only' => true, 'currency_totals' => $totals, 'items' => $rows, 'item_limit' => 2000,
-            'history_may_be_truncated' => count($rows) >= 2000];
+        foreach ($totals as &$currencyTotals) {
+            foreach ($currencyTotals as $key => $value) {
+                $currencyTotals[$key] = $value->toScale(2, RoundingMode::HALF_UP)->__toString();
+            }
+        }
+        unset($currencyTotals);
+        return [
+            'forecast_only' => true, 'currency_totals' => $totals, 'items' => $rows,
+            'item_limit' => 2000, 'history_may_be_truncated' => count($rows) >= 2000,
+        ];
     }
 
     public function accountBalances(string $workspaceId, string $businessId): array
@@ -325,15 +343,28 @@ class F4CashFlowRepository
         $totals = [];
         foreach ($rows as $row) {
             $currency = $row->currency;
-            $totals[$currency] ??= ['inflows' => 0.0, 'outflows' => 0.0, 'net' => 0.0];
-            $totals[$currency][$row->direction === 'IN' ? 'inflows' : 'outflows'] += (float) $row->amount;
-            $totals[$currency]['net'] = $totals[$currency]['inflows'] - $totals[$currency]['outflows'];
+            $totals[$currency] ??= [
+                'inflows' => BigDecimal::zero(),
+                'outflows' => BigDecimal::zero(),
+                'net' => BigDecimal::zero(),
+            ];
+            $key = $row->direction === 'IN' ? 'inflows' : 'outflows';
+            $totals[$currency][$key] = $totals[$currency][$key]->plus(BigDecimal::of((string) $row->amount));
+            $totals[$currency]['net'] = $totals[$currency]['inflows']->minus($totals[$currency]['outflows']);
         }
+        foreach ($totals as &$currencyTotals) {
+            foreach ($currencyTotals as $key => $value) {
+                $currencyTotals[$key] = $value->toScale(2, RoundingMode::HALF_UP)->__toString();
+            }
+        }
+        unset($currencyTotals);
         return [
-            'actuals_only' => true, 'currency_totals' => $totals,
+            'actuals_only' => true,
+            'currency_totals' => $totals,
             'accounts' => $this->accountBalances($workspaceId, $businessId),
-            'transactions' => $rows, 'transaction_limit' => 1000,
+            'transactions' => $rows,
+            'transaction_limit' => 1000,
             'history_may_be_truncated' => count($rows) >= 1000,
         ];
     }
-}
+}}
