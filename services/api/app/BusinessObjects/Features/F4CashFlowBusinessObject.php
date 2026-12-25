@@ -13,7 +13,7 @@ final class F4CashFlowBusinessObject
     public function tableNames(): array
     {
         return ['f4_financial_accounts', 'f4_cash_transactions', 'f4_bank_statement_imports',
-            'f4_bank_statement_lines', 'f4_reconciliation_matches', 'business_payments', 'business_payment_allocations'];
+            'f4_bank_statement_lines', 'f4_reconciliation_matches', 'f4_cash_flow_forecasts', 'business_payments', 'business_payment_allocations'];
     }
 
     private function scope(string $workspaceId, string $businessId): void
@@ -44,6 +44,31 @@ final class F4CashFlowBusinessObject
     {
         $this->scope($workspaceId, $businessId);
         return $this->repo->transactions($workspaceId, $businessId, $filters);
+    }
+
+    public function forecastSummary(string $workspaceId, string $businessId, array $filters): array
+    {
+        $this->scope($workspaceId, $businessId);
+        return $this->repo->forecastSummary($workspaceId, $businessId, $filters);
+    }
+
+    public function createForecast(array $data): object
+    {
+        $this->scope($data['workspace_id'], $data['business_id']);
+        if (!in_array($data['direction'], ['IN', 'OUT'], true) || (float) $data['amount'] <= 0
+            || !preg_match('/^[A-Z]{3}$/', $data['currency'])
+            || (float) $data['confidence'] < 0 || (float) $data['confidence'] > 100
+            || trim($data['category']) === '') {
+            throw new DomainRuleViolation('Invalid cash flow forecast item.', 422, 'F4_INVALID_FORECAST');
+        }
+        $data['currency'] = strtoupper($data['currency']);
+        $data['created_by_user_id'] = $data['user_id'];
+        unset($data['user_id']);
+        try {
+            return $this->repo->createForecast($data);
+        } catch (\\DomainException $exception) {
+            $this->rejectRepositoryRule($exception, 'F4_FORECAST_REJECTED');
+        }
     }
 
     public function createAccount(array $data): object
