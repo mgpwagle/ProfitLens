@@ -112,6 +112,24 @@ final class F4CashFlowWorkflowHandler
         ])], 201);
     }
 
+    public function createTransfer(Request $request, string $businessId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object)
+    {
+        $workspaceId = $this->auth($request, $businessId, $access);
+        $data = $request->validate([
+            'from_account_id' => ['required', 'uuid', 'different:to_account_id'],
+            'to_account_id' => ['required', 'uuid'],
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'transaction_date' => ['required', 'date_format:Y-m-d'],
+            'reference' => ['nullable', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'uuid'],
+        ]);
+        return response()->json(['data' => $object->createTransfer($data + [
+            'workspace_id' => $workspaceId, 'business_id' => $businessId, 'user_id' => (string) $request->user()->id,
+        ])], 201);
+    }
+
     public function postBusinessPayment(Request $request, string $businessId, string $paymentId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object)
     {
         $workspaceId = $this->auth($request, $businessId, $access);
