@@ -1,17 +1,25 @@
 <?php
+
 namespace App\Http\Controllers\Api\V1;
+
+use App\BusinessObjects\Features\F4CashFlowBusinessObject;
 use App\Http\Controllers\Controller;
 use App\Http\Workflows\Api\V1\F4CashFlowWorkflowHandler;
-use App\BusinessObjects\Features\F4CashFlowBusinessObject;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
-final class F4CashFlowController extends Controller {
- public function __construct(private readonly F4CashFlowWorkflowHandler $w,private readonly F4CashFlowBusinessObject $o){}
- public function dashboard(Request $r,string $b,WorkspaceBusinessAccess $a){return $this->w->dashboard($r,$b,$a,$this->o);}
- public function accounts(Request $r,string $b,WorkspaceBusinessAccess $a){return $this->w->accounts($r,$b,$a,$this->o);}
- public function createAccount(Request $r,string $b,WorkspaceBusinessAccess $a){return $this->w->createAccount($r,$b,$a,$this->o);}
- public function transactions(Request $r,string $b,WorkspaceBusinessAccess $a){return $this->w->transactions($r,$b,$a,$this->o);}
- public function createTransaction(Request $r,string $b,WorkspaceBusinessAccess $a){return $this->w->createTransaction($r,$b,$a,$this->o);}
- public function importStatement(Request $r,string $b,WorkspaceBusinessAccess $a){return $this->w->import($r,$b,$a,$this->o);}
- public function reconcile(Request $r,string $b,string $s,WorkspaceBusinessAccess $a){return $this->w->reconcile($r,$b,$s,$a,$this->o);}
+
+final class F4CashFlowController extends Controller
+{
+    public function __construct(private readonly F4CashFlowWorkflowHandler $workflow, private readonly F4CashFlowBusinessObject $object) {}
+
+    public function dashboard(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->dashboard($request, $businessId, $access, $this->object); }
+    public function accounts(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->accounts($request, $businessId, $access, $this->object); }
+    public function createAccount(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->createAccount($request, $businessId, $access, $this->object); }
+    public function transactions(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->transactions($request, $businessId, $access, $this->object); }
+    public function createTransaction(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->createTransaction($request, $businessId, $access, $this->object); }
+    public function postBusinessPayment(Request $request, string $businessId, string $paymentId, WorkspaceBusinessAccess $access) { return $this->workflow->postBusinessPayment($request, $businessId, $paymentId, $access, $this->object); }
+    public function reverseTransaction(Request $request, string $businessId, string $transactionId, WorkspaceBusinessAccess $access) { return $this->workflow->reverseTransaction($request, $businessId, $transactionId, $access, $this->object); }
+    public function importStatement(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->import($request, $businessId, $access, $this->object); }
+    public function reconcile(Request $request, string $businessId, string $statementId, WorkspaceBusinessAccess $access) { return $this->workflow->reconcile($request, $businessId, $statementId, $access, $this->object); }
+    public function reverseReconciliation(Request $request, string $businessId, string $matchId, WorkspaceBusinessAccess $access) { return $this->workflow->reverseReconciliation($request, $businessId, $matchId, $access, $this->object); }
 }
