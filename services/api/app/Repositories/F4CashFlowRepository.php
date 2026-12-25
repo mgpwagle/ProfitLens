@@ -224,6 +224,7 @@ class F4CashFlowRepository
             $original = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->first();
             if (!$original) throw new \DomainException('Cash transaction not found.');
+            if ($original->entry_type === 'REVERSAL') throw new \DomainException('A reversal entry cannot itself be reversed.');
             $existing = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
                 ->where('reversal_of_cash_transaction_id', $transactionId)->first();
             if ($existing) return $existing;
