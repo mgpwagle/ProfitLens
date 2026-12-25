@@ -86,7 +86,6 @@ final class TableBusinessObjectRegistry
         'f4_bank_statement_imports' => 'App\\BusinessObjects\\Tables\\F4BankStatementImportsTableBusinessObject',
         'f4_bank_statement_lines' => 'App\\BusinessObjects\\Tables\\F4BankStatementLinesTableBusinessObject',
         'f4_reconciliation_matches' => 'App\\BusinessObjects\\Tables\\F4ReconciliationMatchesTableBusinessObject',
-        'f4_reconciliation_matches' => 'App\\BusinessObjects\\Tables\\F4ReconciliationMatchesTableBusinessObject',
         'f4_cash_flow_forecasts' => 'App\\BusinessObjects\\Tables\\F4CashFlowForecastsTableBusinessObject',
     ];
     public function get(string $table): AbstractTableBusinessObject
