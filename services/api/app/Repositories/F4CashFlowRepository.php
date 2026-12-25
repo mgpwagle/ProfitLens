@@ -157,7 +157,7 @@ class F4CashFlowRepository
             $account = $this->account($workspaceId, $businessId, $original->account_id, true);
             if (!$account) throw new \DomainException('Financial account not found.');
             DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)->where('id', $transactionId)
-                ->update(['status' => 'REVERSED', 'reversed_by_user_id' => $userId, 'reversed_at' => now(), 'reversal_reason' => $reason]);
+                ->update(['reversed_by_user_id' => $userId, 'reversed_at' => now(), 'reversal_reason' => $reason]);
             $id = (string) Str::uuid();
             DB::table('f4_cash_transactions')->insert([
                 'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
@@ -207,7 +207,7 @@ class F4CashFlowRepository
                 ->where('id', $lineId)->lockForUpdate()->first();
             $cash = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $transactionId)->where('status', 'POSTED')
-                ->lockForUpdate()->first();
+                ->whereNull('reversed_at')->lockForUpdate()->first();
             $statement = DB::table('f4_bank_statement_imports')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $statementId)->first();
             if (!$line || !$cash || !$statement) {
