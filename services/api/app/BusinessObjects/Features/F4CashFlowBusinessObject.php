@@ -118,7 +118,7 @@ final class F4CashFlowBusinessObject
         }
         $lines = $data['lines'];
         unset($data['lines']);
-        $balance = $data['opening_balance'] === null ? null : (float) $data['opening_balance'];
+        $balance = ($data['opening_balance'] ?? null) === null ? null : (float) $data['opening_balance'];
         foreach ($lines as $line) {
             $debit = (float) ($line['debit_amount'] ?? 0);
             $credit = (float) ($line['credit_amount'] ?? 0);
@@ -134,7 +134,7 @@ final class F4CashFlowBusinessObject
                 }
             }
         }
-        if ($balance !== null && $data['closing_balance'] !== null
+        if ($balance !== null && ($data['closing_balance'] ?? null) !== null
             && round($balance, 2) !== round((float) $data['closing_balance'], 2)) {
             throw new DomainRuleViolation('Statement closing balance does not match its transactions.', 422, 'F4_STATEMENT_BALANCE_MISMATCH');
         }
