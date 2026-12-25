@@ -75,6 +75,8 @@ final class TableBusinessObjectRegistry
         'f3_customer_segment_memberships' => 'App\\BusinessObjects\\Tables\\F3CustomerSegmentMembershipsTableBusinessObject',
         'f3_customer_activity_events' => 'App\\BusinessObjects\\Tables\\F3CustomerActivityEventsTableBusinessObject',
         'f3_retention_cohorts' => 'App\\BusinessObjects\\Tables\\F3RetentionCohortsTableBusinessObject',
+        'f3_customer_identity_reviews' => 'App\\BusinessObjects\\Tables\\F3CustomerIdentityReviewsTableBusinessObject',
+        'f3_customer_identity_merge_items' => 'App\\BusinessObjects\\Tables\\F3CustomerIdentityMergeItemsTableBusinessObject',
         'f5_staff_profiles' => 'App\\BusinessObjects\\Tables\\F5StaffProfilesTableBusinessObject',
         'f5_staff_shifts' => 'App\\BusinessObjects\\Tables\\F5StaffShiftsTableBusinessObject',
         'f5_staff_performance_events' => 'App\\BusinessObjects\\Tables\\F5StaffPerformanceEventsTableBusinessObject',

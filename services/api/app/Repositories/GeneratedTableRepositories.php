@@ -79,3 +79,6 @@ final class F4CashTransactionsRepository extends TableRepository { protected fun
 final class F4BankStatementImportsRepository extends TableRepository { protected function table(): string { return 'f4_bank_statement_imports'; } }
 final class F4BankStatementLinesRepository extends TableRepository { protected function table(): string { return 'f4_bank_statement_lines'; } }
 final class F4ReconciliationMatchesRepository extends TableRepository { protected function table(): string { return 'f4_reconciliation_matches'; } }
+
+final class F3CustomerIdentityReviewsRepository extends TableRepository { protected function table(): string { return 'f3_customer_identity_reviews'; } }
+final class F3CustomerIdentityMergeItemsRepository extends TableRepository { protected function table(): string { return 'f3_customer_identity_merge_items'; } }

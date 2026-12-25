@@ -80,3 +80,6 @@ final class F4CashTransactionsTableBusinessObject extends AbstractTableBusinessO
 final class F4BankStatementImportsTableBusinessObject extends AbstractTableBusinessObject { public function __construct(\App\Repositories\F4BankStatementImportsRepository $repository) { parent::__construct($repository); } }
 final class F4BankStatementLinesTableBusinessObject extends AbstractTableBusinessObject { public function __construct(\App\Repositories\F4BankStatementLinesRepository $repository) { parent::__construct($repository); } }
 final class F4ReconciliationMatchesTableBusinessObject extends AbstractTableBusinessObject { public function __construct(\App\Repositories\F4ReconciliationMatchesRepository $repository) { parent::__construct($repository); } }
+
+final class F3CustomerIdentityReviewsTableBusinessObject extends AbstractTableBusinessObject { public function __construct(\App\Repositories\F3CustomerIdentityReviewsRepository $repository) { parent::__construct($repository); } }
+final class F3CustomerIdentityMergeItemsTableBusinessObject extends AbstractTableBusinessObject { public function __construct(\App\Repositories\F3CustomerIdentityMergeItemsRepository $repository) { parent::__construct($repository); } }
