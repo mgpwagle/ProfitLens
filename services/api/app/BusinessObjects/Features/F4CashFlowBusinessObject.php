@@ -149,6 +149,19 @@ final class F4CashFlowBusinessObject
         }
     }
 
+    public function reverseTransfer(string $workspaceId, string $businessId, string $groupId, string $userId, string $reason): array
+    {
+        $this->scope($workspaceId, $businessId);
+        if (mb_strlen(trim($reason)) < 5) {
+            throw new DomainRuleViolation('A reversal reason of at least five characters is required.', 422, 'F4_REVERSAL_REASON_REQUIRED');
+        }
+        try {
+            return $this->repo->reverseTransferGroup($workspaceId, $businessId, $groupId, $userId, trim($reason));
+        } catch (\DomainException $exception) {
+            $this->rejectRepositoryRule($exception, 'F4_TRANSFER_REVERSAL_REJECTED');
+        }
+    }
+
     public function postBusinessPayment(string $workspaceId, string $businessId, string $paymentId, string $accountId, string $userId): object
     {
         $this->scope($workspaceId, $businessId);
