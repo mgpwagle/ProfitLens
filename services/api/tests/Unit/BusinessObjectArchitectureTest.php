@@ -32,7 +32,7 @@ class BusinessObjectArchitectureTest extends TestCase {
     $this->assertTrue(class_exists(\App\Repositories\F3CustomerRetentionRepository::class));
     $this->assertFalse(method_exists($bo,'listTable'));
     $this->assertFalse(method_exists($bo,'findTable'));
-    $source=file_get_contents((new \\ReflectionClass(\\App\\BusinessObjects\\Features\\F3CustomerRetentionBusinessObject::class))->getFileName());
+    $source=file_get_contents((new \ReflectionClass(\App\BusinessObjects\Features\F3CustomerRetentionBusinessObject::class))->getFileName());
     $this->assertStringNotContainsString('DB::',$source);
     $this->assertStringNotContainsString('Illuminate'.chr(92).'Http'.chr(92).'Request',$source);
    } else {
