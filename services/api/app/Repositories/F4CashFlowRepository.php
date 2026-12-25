@@ -605,7 +605,7 @@ class F4CashFlowRepository
             })
             ->where('t.workspace_id', $workspaceId)->where('t.business_id', $businessId)
             ->whereIn('t.transaction_type', ['SALE', 'PURCHASE'])->where('t.status', 'RECORDED')
-            ->whereBetween('t.due_date', [$asOf, $through])
+            ->where('t.due_date', '<=', $through)
             ->select('t.transaction_type', 't.currency', 't.grand_total')
             ->selectRaw('COALESCE(a.paid_amount, 0) AS paid_amount')
             ->selectRaw('COALESCE(a.credit_amount, 0) AS credit_amount')->get();
