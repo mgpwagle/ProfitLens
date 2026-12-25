@@ -3,6 +3,7 @@
 namespace App\Http\Workflows\Api\V1;
 
 use App\BusinessObjects\Features\F4CashFlowBusinessObject;
+use App\Services\AuditLogger;
 use App\Services\WorkspaceBusinessAccess;
 use Illuminate\Http\Request;
 
@@ -16,6 +17,17 @@ final class F4CashFlowWorkflowHandler
             $workspaceId, (string) $request->user()->id, (string) $membership->role_key, $businessId
         ), 404);
         return $workspaceId;
+    }
+
+    public function setInvoiceDueDate(Request $request, string $businessId, string $invoiceId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object, AuditLogger $audit)
+    {
+        $workspaceId = $this->auth($request, $businessId, $access);
+        $data = $request->validate(['due_date' => ['nullable', 'date_format:Y-m-d']]);
+        $record = $object->setInvoiceDueDate($workspaceId, $businessId, $invoiceId, $data['due_date'] ?? null);
+        $audit->record('F4_INVOICE_DUE_DATE_UPDATED', $workspaceId, (string) $request->user()->id, [
+            'business_id' => $businessId, 'invoice_id' => $invoiceId, 'due_date' => $data['due_date'] ?? null,
+        ]);
+        return response()->json(['data' => $record]);
     }
 
     public function forecastSummary(Request $request, string $businessId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object)
