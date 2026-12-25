@@ -292,13 +292,20 @@ class F4CashFlowRepository
             ->where('business_id', $businessId)->orderByDesc('statement_end')->limit(100)->get()->all();
     }
 
+    public function statementExists(string $workspaceId, string $businessId, string $statementId): bool
+    {
+        return DB::table('f4_bank_statement_imports')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('id', $statementId)->exists();
+    }
+
     public function statementLines(string $workspaceId, string $businessId, string $statementId): array
     {
         return DB::table('f4_bank_statement_lines as l')
             ->leftJoin('f4_reconciliation_matches as m', function ($join): void {
                 $join->on('m.workspace_id', '=', 'l.workspace_id')
                     ->on('m.business_id', '=', 'l.business_id')
-                    ->on('m.statement_line_id', '=', 'l.id');
+                    ->on('m.statement_line_id', '=', 'l.id')
+                    ->where('m.status', 'MATCHED');
             })
             ->leftJoin('f4_cash_transactions as c', function ($join): void {
                 $join->on('c.workspace_id', '=', 'm.workspace_id')
