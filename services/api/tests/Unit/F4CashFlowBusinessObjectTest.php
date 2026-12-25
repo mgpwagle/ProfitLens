@@ -59,4 +59,20 @@ final class F4CashFlowBusinessObjectTest extends TestCase {
   }
  }
 
+
+ public function test_forecast_confidence_must_be_between_zero_and_one_hundred():void {
+  $repo=Mockery::mock(F4CashFlowRepository::class);
+  $repo->shouldReceive('businessExists')->once()->andReturn(true);
+  $repo->shouldNotReceive('createForecast');
+  try {
+   (new F4CashFlowBusinessObject($repo))->createForecast([
+    'workspace_id'=>'w','business_id'=>'b','user_id'=>'u','direction'=>'IN','amount'=>100,
+    'currency'=>'INR','expected_date'=>'2027-01-01','category'=>'Sales','confidence'=>150,
+   ]);
+   $this->fail('Expected forecast confidence validation.');
+  } catch (DomainRuleViolation $e) {
+   $this->assertSame('F4_INVALID_FORECAST',$e->errorCode);
+  }
+ }
+
 }
