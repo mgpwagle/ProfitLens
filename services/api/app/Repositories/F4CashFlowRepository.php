@@ -240,6 +240,9 @@ final class F4CashFlowRepository
                 ->where('business_id', $businessId)->where('id', $matchId)->lockForUpdate()->first();
             if (!$match) throw new \DomainException('Reconciliation match not found.');
             if ($match->status === 'REVERSED') return $match;
+            $cash = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $match->cash_transaction_id)->lockForUpdate()->first();
+            if (!$cash) throw new \DomainException('Cash transaction not found.');
             $line = DB::table('f4_bank_statement_lines')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $match->statement_line_id)->lockForUpdate()->first();
             if (!$line) throw new \DomainException('Statement line not found.');
