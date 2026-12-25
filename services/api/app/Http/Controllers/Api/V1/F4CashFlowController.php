@@ -19,6 +19,7 @@ final class F4CashFlowController extends Controller
     public function createAccount(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->createAccount($request, $businessId, $access, $this->object); }
     public function transactions(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->transactions($request, $businessId, $access, $this->object); }
     public function createTransaction(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->createTransaction($request, $businessId, $access, $this->object); }
+    public function createTransfer(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->createTransfer($request, $businessId, $access, $this->object); }
     public function postBusinessPayment(Request $request, string $businessId, string $paymentId, WorkspaceBusinessAccess $access) { return $this->workflow->postBusinessPayment($request, $businessId, $paymentId, $access, $this->object); }
     public function reverseTransaction(Request $request, string $businessId, string $transactionId, WorkspaceBusinessAccess $access) { return $this->workflow->reverseTransaction($request, $businessId, $transactionId, $access, $this->object); }
     public function importStatement(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->import($request, $businessId, $access, $this->object); }
