@@ -57,7 +57,7 @@ class BusinessObjectArchitectureTest extends TestCase {
   $forbidden=['DB::','Schema::','queryTable(','findTable(','TableBusinessObjectRegistry','Illuminate'.chr(92).'Http'.chr(92).'Request'];
   foreach($forbidden as $needle) $this->assertStringNotContainsString($needle,$bo);
   $this->assertStringContainsString("DB::table('f1_observations')",$repository);
-  $this->assertStringContainsString("where('workspace_id',$workspace)",$repository);
+  $this->assertStringContainsString('where(\'workspace_id\',$workspace)',$repository);
   $this->assertStringContainsString('lockForUpdate()',$repository);
  }
 
