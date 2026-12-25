@@ -240,6 +240,45 @@ final class F4CashFlowRepository
         });
     }
 
+    public function forecasts(string $workspaceId, string $businessId, array $filters = []): array
+    {
+        $query = DB::table('f4_cash_flow_forecasts')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('status', 'OPEN');
+        if (!empty($filters['from'])) $query->where('expected_date', '>=', $filters['from']);
+        if (!empty($filters['to'])) $query->where('expected_date', '<=', $filters['to']);
+        if (!empty($filters['currency'])) $query->where('currency', $filters['currency']);
+        return $query->orderBy('expected_date')->orderBy('created_at')->limit(2000)->get()->all();
+    }
+
+    public function createForecast(array $data): object
+    {
+        if (!empty($data['account_id'])) {
+            $account = $this->account($data['workspace_id'], $data['business_id'], $data['account_id']);
+            if (!$account || $account->status !== 'ACTIVE' || $account->currency !== $data['currency']) {
+                throw new \\DomainException('Forecast account is unavailable or currency differs.');
+            }
+        }
+        $id = (string) Str::uuid();
+        DB::table('f4_cash_flow_forecasts')->insert($data + ['id' => $id, 'status' => 'OPEN', 'created_at' => now()]);
+        return DB::table('f4_cash_flow_forecasts')->where('workspace_id', $data['workspace_id'])
+            ->where('business_id', $data['business_id'])->where('id', $id)->first();
+    }
+
+    public function forecastSummary(string $workspaceId, string $businessId, array $filters = []): array
+    {
+        $rows = $this->forecasts($workspaceId, $businessId, $filters);
+        $totals = [];
+        foreach ($rows as $row) {
+            $currency = $row->currency;
+            $totals[$currency] ??= ['expected_inflows' => 0.0, 'expected_outflows' => 0.0, 'net_forecast' => 0.0];
+            $totals[$currency][$row->direction === 'IN' ? 'expected_inflows' : 'expected_outflows'] +=
+                (float) $row->amount * ((float) $row->confidence / 100);
+            $totals[$currency]['net_forecast'] = $totals[$currency]['expected_inflows'] - $totals[$currency]['expected_outflows'];
+        }
+        return ['forecast_only' => true, 'currency_totals' => $totals, 'items' => $rows, 'item_limit' => 2000,
+            'history_may_be_truncated' => count($rows) >= 2000];
+    }
+
     public function accountBalances(string $workspaceId, string $businessId): array
     {
         $accounts = $this->accounts($workspaceId, $businessId);
