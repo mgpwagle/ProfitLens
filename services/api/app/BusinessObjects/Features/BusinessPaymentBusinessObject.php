@@ -3,6 +3,7 @@
 namespace App\BusinessObjects\Features;
 
 use App\Http\Controllers\Controller;
+use App\Repositories\F4CashFlowRepository;
 use App\Services\AuditLogger;
 use App\Services\WorkspaceBusinessAccess;
 use Brick\Math\BigDecimal;
@@ -355,6 +356,9 @@ class BusinessPaymentBusinessObject
             DB::table('business_payment_allocations')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('payment_id', $paymentId)->where('status', 'POSTED')
                 ->update(['status' => 'REVERSED', 'reversed_by_user_id' => $userId, 'reversed_at' => now()]);
+            app(F4CashFlowRepository::class)->reverseBusinessPaymentMovement(
+                $workspaceId, $businessId, $paymentId, $userId, $data['reason']
+            );
             DB::table('business_payments')->where('workspace_id', $workspaceId)->where('id', $paymentId)->update([
                 'status' => 'REVERSED', 'reversed_by_user_id' => $userId, 'reversed_at' => now(),
                 'reversal_reason' => $data['reason'], 'allocated_amount' => '0.00', 'unallocated_amount' => '0.00',
