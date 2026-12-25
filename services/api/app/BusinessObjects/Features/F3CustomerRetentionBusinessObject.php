@@ -293,7 +293,7 @@ final class F3CustomerRetentionBusinessObject
             throw new DomainRuleViolation('Unsupported customer segment criteria.', 422, 'F3_INVALID_SEGMENT_CRITERIA');
         }
         foreach (['min_orders', 'max_days_since_last_purchase', 'min_days_since_last_purchase'] as $key) {
-            if (isset($criteria[$key]) && (!is_numeric($criteria[$key]) || (int) $criteria[$key] < 0 || (int) $criteria[$key] > 10000)) {
+            if (isset($criteria[$key]) && (!is_numeric($criteria[$key]) || (float) $criteria[$key] !== (float) (int) $criteria[$key] || (int) $criteria[$key] < 0 || (int) $criteria[$key] > 10000)) {
                 throw new DomainRuleViolation('Invalid customer segment threshold.', 422, 'F3_INVALID_SEGMENT_CRITERIA');
             }
         }
@@ -301,6 +301,9 @@ final class F3CustomerRetentionBusinessObject
             if (isset($criteria[$key]) && (!is_numeric($criteria[$key]) || (float) $criteria[$key] < 0)) {
                 throw new DomainRuleViolation('Invalid customer segment revenue threshold.', 422, 'F3_INVALID_SEGMENT_CRITERIA');
             }
+        }
+        if (isset($criteria['currency']) && (!is_string($criteria['currency']) || !preg_match('/^[A-Z]{3}$/', strtoupper($criteria['currency'])))) {
+            throw new DomainRuleViolation('Invalid customer segment currency.', 422, 'F3_INVALID_SEGMENT_CRITERIA');
         }
         foreach (['first_purchase_after', 'first_purchase_before'] as $key) {
             if (isset($criteria[$key]) && !$this->validDate((string) $criteria[$key])) {
@@ -316,6 +319,8 @@ final class F3CustomerRetentionBusinessObject
         if ($current === null) throw new DomainRuleViolation('Customer segment not found.', 404, 'F3_SEGMENT_NOT_FOUND');
         $data['segment_key'] = (string) $current->segment_key;
         $data['name'] ??= (string) $current->name;
+        $data['description'] ??= $current->description;
+        $data['criteria'] ??= json_decode((string) $current->criteria, true) ?: [];
         return $this->validatePost($data);
     }
 

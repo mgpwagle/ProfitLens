@@ -141,8 +141,9 @@ class F3CustomerRetentionRepository
             $sale = DB::table('business_transactions')->where('workspace_id', $workspace)->where('business_id', $business)
                 ->where('id', $transaction)->where('transaction_type', 'SALE')->lockForUpdate()->first();
             if ($sale === null) return 0;
-            return DB::table('business_transactions')->where('workspace_id', $workspace)->where('business_id', $business)
+            DB::table('business_transactions')->where('workspace_id', $workspace)->where('business_id', $business)
                 ->where('id', $transaction)->update(['customer_id' => $customer]);
+            return 1;
         });
     }
 
@@ -222,7 +223,7 @@ class F3CustomerRetentionRepository
             if (count($customers) !== 2) return false;
 
             $transactions = DB::table('business_transactions')->where('workspace_id', $workspace)->where('business_id', $business)
-                ->where('customer_id', $source)->lockForUpdate()->pluck('id')->all();
+                ->where('transaction_type', 'SALE')->where('customer_id', $source)->lockForUpdate()->pluck('id')->all();
             foreach ($transactions as $id) {
                 DB::table('f3_customer_identity_merge_items')->insert([
                     'id' => (string) Str::uuid(), 'workspace_id' => $workspace, 'business_id' => $business,
@@ -230,7 +231,7 @@ class F3CustomerRetentionRepository
                 ]);
             }
             DB::table('business_transactions')->where('workspace_id', $workspace)->where('business_id', $business)
-                ->where('customer_id', $source)->update(['customer_id' => $targetCustomerId]);
+                ->where('transaction_type', 'SALE')->where('customer_id', $source)->update(['customer_id' => $targetCustomerId]);
 
             $events = DB::table('f3_customer_activity_events')->where('workspace_id', $workspace)->where('business_id', $business)
                 ->where('customer_id', $source)->lockForUpdate()->pluck('id')->all();
