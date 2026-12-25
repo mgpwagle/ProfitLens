@@ -109,6 +109,28 @@ final class F4CashFlowWorkflowHandler
         return response()->json(['data' => $object->transactions($workspaceId, $businessId, $filters)]);
     }
 
+    public function statements(Request $request, string $businessId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object)
+    {
+        $workspaceId = $this->auth($request, $businessId, $access);
+        return response()->json(['data' => $object->statements($workspaceId, $businessId)]);
+    }
+
+    public function statementLines(Request $request, string $businessId, string $statementId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object)
+    {
+        $workspaceId = $this->auth($request, $businessId, $access);
+        return response()->json(['data' => $object->statementLines($workspaceId, $businessId, $statementId)]);
+    }
+
+    public function reconciliationMatches(Request $request, string $businessId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object)
+    {
+        $workspaceId = $this->auth($request, $businessId, $access);
+        $filters = $request->validate([
+            'status' => ['nullable', 'in:MATCHED,REVERSED'],
+            'statement_id' => ['nullable', 'uuid'],
+        ]);
+        return response()->json(['data' => $object->reconciliationMatches($workspaceId, $businessId, $filters)]);
+    }
+
     public function createTransaction(Request $request, string $businessId, WorkspaceBusinessAccess $access, F4CashFlowBusinessObject $object)
     {
         $workspaceId = $this->auth($request, $businessId, $access);
