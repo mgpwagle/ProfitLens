@@ -236,23 +236,27 @@ final class F4CashFlowRepository
     public function reverseReconciliation(string $workspaceId, string $businessId, string $matchId, string $userId, string $reason): object
     {
         return DB::transaction(function () use ($workspaceId, $businessId, $matchId, $userId, $reason): object {
+            $matchReference = DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $matchId)->first();
+            if (!$matchReference) throw new \DomainException('Reconciliation match not found.');
+
+            // Lock in the same line -> cash transaction -> match order used by reconcile().
+            $line = DB::table('f4_bank_statement_lines')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $matchReference->statement_line_id)
+                ->lockForUpdate()->first();
+            $cash = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $matchReference->cash_transaction_id)
+                ->lockForUpdate()->first();
             $match = DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $matchId)->lockForUpdate()->first();
-            if (!$match) throw new \DomainException('Reconciliation match not found.');
+            if (!$line || !$cash || !$match) throw new \DomainException('Reconciliation records are unavailable.');
             if ($match->status === 'REVERSED') return $match;
-            $cash = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
-                ->where('business_id', $businessId)->where('id', $match->cash_transaction_id)->lockForUpdate()->first();
-            if (!$cash) throw new \DomainException('Cash transaction not found.');
-            $line = DB::table('f4_bank_statement_lines')->where('workspace_id', $workspaceId)
-                ->where('business_id', $businessId)->where('id', $match->statement_line_id)->lockForUpdate()->first();
-            if (!$line) throw new \DomainException('Statement line not found.');
+
             DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)->where('id', $matchId)
                 ->update(['status' => 'REVERSED', 'reversed_at' => now(), 'reversed_by_user_id' => $userId, 'reversal_reason' => $reason]);
             DB::table('f4_bank_statement_lines')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
                 ->where('id', $line->id)->update(['match_status' => 'UNMATCHED']);
-            $cash = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
-                ->where('business_id', $businessId)->where('id', $match->cash_transaction_id)->first();
-            if ($cash?->business_payment_id !== null) {
+            if ($cash->business_payment_id !== null) {
                 DB::table('business_payments')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
                     ->where('id', $cash->business_payment_id)->update([
                         'reconciliation_status' => 'UNRECONCILED', 'bank_reference' => null, 'bank_date' => null,
