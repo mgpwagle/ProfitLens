@@ -40,8 +40,20 @@ class BusinessPaymentBusinessObject
             $existing = DB::table('business_payments')->where('workspace_id', $workspaceId)
                 ->where('idempotency_key', $data['idempotency_key'])->first();
             if ($existing) {
-                if ($existing->business_id !== $businessId || $existing->payment_type !== $data['payment_type']) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'This key is already used by another payment.']);
+                if ($existing->business_id !== $businessId || $existing->payment_type !== $data['payment_type']
+                    || number_format((float) $existing->amount, 2, '.', '') !== number_format((float) $data['amount'], 2, '.', '')
+                    || $existing->currency !== strtoupper($data['currency'])
+                    || $existing->payment_date !== $data['payment_date']) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'This key is already used by a different payment payload.']);
+                }
+                if (!empty($data['financial_account_id'])) {
+                    try {
+                        app(F4CashFlowRepository::class)->postBusinessPayment(
+                            $workspaceId, $businessId, $existing->id, $data['financial_account_id'], $userId
+                        );
+                    } catch (\DomainException $exception) {
+                        throw ValidationException::withMessages(['financial_account_id' => $exception->getMessage()]);
+                    }
                 }
                 return;
             }
