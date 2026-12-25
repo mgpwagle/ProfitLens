@@ -12,6 +12,7 @@ final class F4CashFlowController extends Controller
 {
     public function __construct(private readonly F4CashFlowWorkflowHandler $workflow, private readonly F4CashFlowBusinessObject $object) {}
 
+    public function setInvoiceDueDate(Request $request, string $businessId, string $invoiceId, WorkspaceBusinessAccess $access, \App\Services\AuditLogger $audit) { return $this->workflow->setInvoiceDueDate($request, $businessId, $invoiceId, $access, $this->object, $audit); }
     public function forecastSummary(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->forecastSummary($request, $businessId, $access, $this->object); }
     public function createForecast(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->createForecast($request, $businessId, $access, $this->object); }
     public function dashboard(Request $request, string $businessId, WorkspaceBusinessAccess $access) { return $this->workflow->dashboard($request, $businessId, $access, $this->object); }
