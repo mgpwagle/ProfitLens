@@ -195,6 +195,9 @@ class F3CustomerRetentionRepository
                 'customer_a_id' => $a, 'customer_b_id' => $b, 'status' => 'PENDING',
                 'review_note' => $note, 'created_by_user_id' => $user, 'created_at' => now(), 'updated_at' => now(),
             ]);
+            $this->audit->record('F3_CUSTOMER_IDENTITY_REVIEW_CREATED', $workspace, $user, [
+                'business_id' => $business, 'review_id' => $id, 'customer_a_id' => $a, 'customer_b_id' => $b,
+            ]);
             return $id;
         });
     }
@@ -205,8 +208,10 @@ class F3CustomerRetentionRepository
             $review = DB::table('f3_customer_identity_reviews')->where('workspace_id', $workspace)
                 ->where('business_id', $business)->where('id', $reviewId)->lockForUpdate()->first();
             if ($review === null || $review->status !== 'PENDING') return false;
-            return DB::table('f3_customer_identity_reviews')->where('workspace_id', $workspace)->where('business_id', $business)
-                ->where('id', $reviewId)->update(['status' => 'REJECTED', 'reviewed_by_user_id' => $user, 'updated_at' => now()]) > 0;
+            $updated = DB::table('f3_customer_identity_reviews')->where('workspace_id', $workspace)->where('business_id', $business)
+                ->where('id', $reviewId)->update(['status' => 'REJECTED', 'reviewed_by_user_id' => $user, 'updated_at' => now()]);
+            if ($updated > 0) $this->audit->record('F3_CUSTOMER_IDENTITY_REVIEW_REJECTED', $workspace, $user, ['business_id' => $business, 'review_id' => $reviewId]);
+            return $updated > 0;
         });
     }
 

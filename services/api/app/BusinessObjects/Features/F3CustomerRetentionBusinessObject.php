@@ -62,7 +62,7 @@ final class F3CustomerRetentionBusinessObject
             $stats[$id] ??= [
                 'customer_id' => $id, 'customer_name' => $sale->customer_name,
                 'first_purchase' => $date, 'last_purchase' => $date, 'lifetime_orders' => 0,
-                'period_orders' => 0, 'purchase_dates' => [], 'monthly_activity' => [],
+                'period_orders' => 0, 'purchase_dates' => [], 'monthly_activity' => [], 'monthly_returns' => [],
                 'lifetime_revenue_by_currency' => [], 'period_revenue_by_currency' => [],
             ];
             $stats[$id]['first_purchase'] = min($stats[$id]['first_purchase'], $date);
@@ -84,16 +84,22 @@ final class F3CustomerRetentionBusinessObject
                 $stats[$id]['period_revenue_by_currency'][$currency] = ($stats[$id]['period_revenue_by_currency'][$currency] ?? 0.0) + (float) $sale->grand_total;
             }
         }
+        $historyFrom = $stats ? min(array_map(fn ($customer) => $customer['first_purchase'], $stats)) : $from;
+        $cohortReturnRows = $this->repository->returnRows($workspace, $business, $historyFrom, $to);
         $anonymousReturns = 0;
-        foreach ($returnRows as $return) {
+        foreach ($cohortReturnRows as $return) {
             if ($return->customer_id === null) {
-                $anonymousReturns++;
+                if ((string) $return->return_date >= $from && (string) $return->return_date <= $to) $anonymousReturns++;
                 continue;
             }
             $id = (string) $return->customer_id;
             if (!isset($stats[$id])) continue;
             $currency = strtoupper((string) $return->currency);
-            $stats[$id]['period_revenue_by_currency'][$currency] = ($stats[$id]['period_revenue_by_currency'][$currency] ?? 0.0) - (float) $return->credit_total;
+            $returnMonth = substr((string) $return->return_date, 0, 7);
+            $stats[$id]['monthly_returns'][$returnMonth][$currency] = ($stats[$id]['monthly_returns'][$returnMonth][$currency] ?? 0.0) + (float) $return->credit_total;
+            if ((string) $return->return_date >= $from && (string) $return->return_date <= $to) {
+                $stats[$id]['period_revenue_by_currency'][$currency] = ($stats[$id]['period_revenue_by_currency'][$currency] ?? 0.0) - (float) $return->credit_total;
+            }
         }
 
         $cohorts = $this->buildCohorts($stats, $from, $to, $workspace, $business);
@@ -108,7 +114,7 @@ final class F3CustomerRetentionBusinessObject
             for ($i = 1; $i < count($dates); $i++) $intervals[] = (int) (new \DateTimeImmutable($dates[$i - 1]))->diff(new \DateTimeImmutable($dates[$i]))->days;
             $frequency = count($intervals) ? round(array_sum($intervals) / count($intervals), 1) : null;
             $recency = max(0, (int) (new \DateTimeImmutable($customer['last_purchase']))->diff(new \DateTimeImmutable($to))->days);
-            if ($customer['last_purchase'] < $cutoff) $lapsed++;
+            if ($recency >= $lapsedDays) $lapsed++;
             $reason = $recency >= $lapsedDays ? 'INACTIVE_'.$lapsedDays.'_DAYS'
                 : (($frequency !== null && $frequency > 0 && $recency >= $frequency * 1.5) ? 'PURCHASE_INTERVAL_EXCEEDED' : null);
             if ($reason !== null) $atRisk[] = [
@@ -184,8 +190,27 @@ final class F3CustomerRetentionBusinessObject
                         ($cohorts[$cohortMonth]['periods'][$month]['revenue_by_currency'][$currency] ?? 0.0) + $amount;
                 }
             }
+            foreach ($customer['monthly_returns'] as $month => $currencyReturns) {
+                if ($month < $cohortMonth || $month > $endMonth) continue;
+                $cohorts[$cohortMonth]['periods'][$month] ??= [
+                    'period_month' => $month, 'months_since_first_purchase' => $this->monthOffset($cohortMonth, $month),
+                    'retained_customers' => 0, 'repeat_customers' => 0, 'revenue_by_currency' => [],
+                ];
+                foreach ($currencyReturns as $currency => $amount) {
+                    $cohorts[$cohortMonth]['periods'][$month]['revenue_by_currency'][$currency] =
+                        ($cohorts[$cohortMonth]['periods'][$month]['revenue_by_currency'][$currency] ?? 0.0) - $amount;
+                }
+            }
         }
         foreach ($cohorts as $month => &$cohort) {
+            $cursor = $month;
+            while ($cursor <= $endMonth) {
+                $cohort['periods'][$cursor] ??= [
+                    'period_month' => $cursor, 'months_since_first_purchase' => $this->monthOffset($month, $cursor),
+                    'retained_customers' => 0, 'repeat_customers' => 0, 'revenue_by_currency' => [],
+                ];
+                $cursor = date('Y-m', strtotime($cursor.'-01 +1 month'));
+            }
             ksort($cohort['periods']);
             foreach ($cohort['periods'] as $periodMonth => &$period) {
                 $period['retention_rate_percent'] = $cohort['cohort_size'] ? round($period['retained_customers'] / $cohort['cohort_size'] * 100, 2) : 0.0;
