@@ -187,10 +187,28 @@ class F4CashFlowRepository
         return $this->reverseTransaction($workspaceId, $businessId, $cash->id, $userId, $reason, true);
     }
 
-    /** Reversal is represented by a compensating posted entry; the original remains auditable. */
-    public function reverseTransaction(string $workspaceId, string $businessId, string $transactionId, string $userId, string $reason, bool $allowLinkedPayment = false): object
+    public function reverseTransferGroup(string $workspaceId, string $businessId, string $groupId, string $userId, string $reason): array
     {
-        return DB::transaction(function () use ($workspaceId, $businessId, $transactionId, $userId, $reason, $allowLinkedPayment): object {
+        return DB::transaction(function () use ($workspaceId, $businessId, $groupId, $userId, $reason): array {
+            $originals = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('transfer_group_id', $groupId)
+                ->whereNull('reversal_of_cash_transaction_id')->orderBy('account_id')->lockForUpdate()->get()->all();
+            if (count($originals) !== 2 || !in_array($originals[0]->entry_type, ['TRANSFER_IN', 'TRANSFER_OUT'], true)
+                || !in_array($originals[1]->entry_type, ['TRANSFER_IN', 'TRANSFER_OUT'], true)) {
+                throw new \DomainException('Transfer group is unavailable or incomplete.');
+            }
+            $reversals = [];
+            foreach ($originals as $original) {
+                $reversals[] = $this->reverseTransaction($workspaceId, $businessId, $original->id, $userId, $reason, false, true);
+            }
+            return ['transfer_group_id' => $groupId, 'reversals' => $reversals];
+        });
+    }
+
+    /** Reversal is represented by a compensating posted entry; the original remains auditable. */
+    public function reverseTransaction(string $workspaceId, string $businessId, string $transactionId, string $userId, string $reason, bool $allowLinkedPayment = false, bool $allowTransfer = false): object
+    {
+        return DB::transaction(function () use ($workspaceId, $businessId, $transactionId, $userId, $reason, $allowLinkedPayment, $allowTransfer): object {
             $original = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->first();
             if (!$original) throw new \DomainException('Cash transaction not found.');
@@ -198,6 +216,7 @@ class F4CashFlowRepository
                 ->where('reversal_of_cash_transaction_id', $transactionId)->first();
             if ($existing) return $existing;
             if ($original->business_payment_id !== null && !$allowLinkedPayment) throw new \DomainException('Reverse the linked business payment through the payments workflow.');
+            if (in_array($original->entry_type, ['TRANSFER_IN', 'TRANSFER_OUT'], true) && !$allowTransfer) throw new \DomainException('Reverse the paired transfer through the transfer reversal workflow.');
             $activeMatch = DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('cash_transaction_id', $transactionId)->where('status', 'MATCHED')->exists();
             if ($activeMatch) throw new \DomainException('Reverse the bank reconciliation before reversing this cash transaction.');
@@ -210,7 +229,8 @@ class F4CashFlowRepository
             DB::table('f4_cash_transactions')->insert([
                 'id' => $id, 'workspace_id' => $workspaceId, 'business_id' => $businessId,
                 'account_id' => $original->account_id, 'business_payment_id' => null,
-                'reversal_of_cash_transaction_id' => $transactionId, 'entry_type' => 'REVERSAL',
+                'reversal_of_cash_transaction_id' => $transactionId, 'transfer_group_id' => $original->transfer_group_id,
+                'entry_type' => 'REVERSAL',
                 'direction' => $original->direction === 'IN' ? 'OUT' : 'IN', 'amount' => $original->amount,
                 'currency' => $original->currency, 'transaction_date' => now()->toDateString(),
                 'reference' => $original->reference, 'counterparty_name' => $original->counterparty_name,
