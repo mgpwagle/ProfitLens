@@ -120,6 +120,10 @@ final class F4CashFlowRepository
             $existing = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
                 ->where('reversal_of_cash_transaction_id', $transactionId)->first();
             if ($existing) return $existing;
+            if ($original->business_payment_id !== null && !$allowLinkedPayment) throw new \DomainException('Reverse the linked business payment through the payments workflow.');
+            $activeMatch = DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('cash_transaction_id', $transactionId)->where('status', 'MATCHED')->exists();
+            if ($activeMatch) throw new \DomainException('Reverse the bank reconciliation before reversing this cash transaction.');
             if ($original->status !== 'POSTED') throw new \DomainException('Only posted cash transactions can be reversed.');
             $account = $this->account($workspaceId, $businessId, $original->account_id, true);
             if (!$account) throw new \DomainException('Financial account not found.');
