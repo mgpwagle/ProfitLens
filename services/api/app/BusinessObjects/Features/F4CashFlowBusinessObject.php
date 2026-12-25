@@ -69,8 +69,11 @@ final class F4CashFlowBusinessObject
     public function setInvoiceDueDate(string $workspaceId, string $businessId, string $invoiceId, ?string $dueDate): object
     {
         $this->scope($workspaceId, $businessId);
-        if ($dueDate !== null && !preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $dueDate)) {
-            throw new DomainRuleViolation('Due date must use YYYY-MM-DD.', 422, 'F4_INVALID_DUE_DATE');
+        if ($dueDate !== null) {
+            $parts = explode('-', $dueDate);
+            if (count($parts) !== 3 || !checkdate((int) ($parts[1] ?? 0), (int) ($parts[2] ?? 0), (int) ($parts[0] ?? 0))) {
+                throw new DomainRuleViolation('Due date must be a valid YYYY-MM-DD date.', 422, 'F4_INVALID_DUE_DATE');
+            }
         }
         try {
             return $this->repo->setInvoiceDueDate($workspaceId, $businessId, $invoiceId, $dueDate);
