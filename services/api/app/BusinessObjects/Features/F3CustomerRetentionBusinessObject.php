@@ -246,8 +246,8 @@ final class F3CustomerRetentionBusinessObject
             'customer' => ['id' => $customer->id, 'customer_code' => $customer->customer_code, 'display_name' => $customer->display_name],
             'metrics' => [
                 'lifetime_orders' => count($sales), 'net_revenue_by_currency' => $revenue,
-                'first_purchase' => $sales ? min(array_map(fn ($sale) => (string) $sale->transaction_date, $sales)) : null,
-                'last_purchase' => $sales ? max(array_map(fn ($sale) => (string) $sale->transaction_date, $sales)) : null,
+                'first_purchase' => count($sales) > 0 ? min(array_map(fn ($sale) => (string) $sale->transaction_date, $sales->all())) : null,
+                'last_purchase' => count($sales) > 0 ? max(array_map(fn ($sale) => (string) $sale->transaction_date, $sales->all())) : null,
             ],
             'recent_sales' => array_slice($orders, 0, 100),
             'activity_events' => $this->repository->customerActivityEvents($workspace, $business, $customerId),
