@@ -105,13 +105,12 @@ class F3CustomerRetentionTest extends TestCase
 
     private function ownerAndBusiness(string $email): array
     {
-        $this->postJson('/api/v1/auth/register', [
+        $user = $this->postJson('/api/v1/auth/register', [
             'email' => $email, 'display_name' => 'F3 Owner', 'password' => 'a-very-long-secret-password',
-        ])->assertCreated();
+        ])->assertCreated()->json('data.user.id');
         $token = $this->postJson('/api/v1/auth/login', [
             'email' => $email, 'password' => 'a-very-long-secret-password',
         ])->assertOk()->json('data.token');
-        $user = DB::table('users')->where('email', $email)->value('id');
         $workspace = $this->withToken($token)->postJson('/api/v1/workspaces', [
             'name' => 'F3 Workspace', 'base_currency' => 'INR',
         ])->assertCreated()->json('data.workspace_id');
