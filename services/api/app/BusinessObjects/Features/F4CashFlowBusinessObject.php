@@ -66,7 +66,7 @@ final class F4CashFlowBusinessObject
         unset($data['user_id']);
         try {
             return $this->repo->createForecast($data);
-        } catch (\\DomainException $exception) {
+        } catch (\DomainException $exception) {
             $this->rejectRepositoryRule($exception, 'F4_FORECAST_REJECTED');
         }
     }
