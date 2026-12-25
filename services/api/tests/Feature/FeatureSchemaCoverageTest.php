@@ -27,6 +27,7 @@ class FeatureSchemaCoverageTest extends TestCase
             'f4_bank_statement_imports',
             'f4_bank_statement_lines',
             'f4_reconciliation_matches',
+            'f4_cash_flow_forecasts',
             'f5_staff_profiles',
             'f5_staff_shifts',
             'f5_staff_performance_events',
