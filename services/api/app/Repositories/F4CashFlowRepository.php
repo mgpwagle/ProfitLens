@@ -367,4 +367,4 @@ class F4CashFlowRepository
             'history_may_be_truncated' => count($rows) >= 1000,
         ];
     }
-}}
+}
