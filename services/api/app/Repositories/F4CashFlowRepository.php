@@ -101,10 +101,19 @@ final class F4CashFlowRepository
         });
     }
 
-    /** Reversal is represented by a compensating posted entry; the original remains auditable. */
-    public function reverseTransaction(string $workspaceId, string $businessId, string $transactionId, string $userId, string $reason): object
+    public function reverseBusinessPaymentMovement(string $workspaceId, string $businessId, string $paymentId, string $userId, string $reason): ?object
     {
-        return DB::transaction(function () use ($workspaceId, $businessId, $transactionId, $userId, $reason): object {
+        $cash = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->where('business_payment_id', $paymentId)
+            ->where('status', 'POSTED')->lockForUpdate()->first();
+        if (!$cash) return null;
+        return $this->reverseTransaction($workspaceId, $businessId, $cash->id, $userId, $reason, true);
+    }
+
+    /** Reversal is represented by a compensating posted entry; the original remains auditable. */
+    public function reverseTransaction(string $workspaceId, string $businessId, string $transactionId, string $userId, string $reason, bool $allowLinkedPayment = false): object
+    {
+        return DB::transaction(function () use ($workspaceId, $businessId, $transactionId, $userId, $reason, $allowLinkedPayment): object {
             $original = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $transactionId)->lockForUpdate()->first();
             if (!$original) throw new \DomainException('Cash transaction not found.');
