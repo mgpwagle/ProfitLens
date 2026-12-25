@@ -186,9 +186,14 @@ final class F4CashFlowRepository
                 ->lockForUpdate()->first();
             $statement = DB::table('f4_bank_statement_imports')->where('workspace_id', $workspaceId)
                 ->where('business_id', $businessId)->where('id', $statementId)->first();
-            if (!$line || !$cash || !$statement || $line->match_status === 'MATCHED') {
+            if (!$line || !$cash || !$statement) {
                 throw new \DomainException('Statement line or cash transaction unavailable.');
             }
+            $sameMatch = DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('statement_line_id', $lineId)
+                ->where('cash_transaction_id', $transactionId)->where('status', 'MATCHED')->first();
+            if ($sameMatch) return $sameMatch;
+            if ($line->match_status === 'MATCHED') throw new \DomainException('Statement line is already reconciled.');
             if ($statement->account_id !== $cash->account_id) {
                 throw new \DomainException('Bank statement and cash transaction must belong to the same financial account.');
             }
