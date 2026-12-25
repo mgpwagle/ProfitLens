@@ -74,7 +74,7 @@ final class F4CashFlowBusinessObject
         }
         try {
             return $this->repo->setInvoiceDueDate($workspaceId, $businessId, $invoiceId, $dueDate);
-        } catch (\\DomainException $exception) {
+        } catch (\DomainException $exception) {
             $this->rejectRepositoryRule($exception, 'F4_DUE_DATE_UPDATE_REJECTED');
         }
     }
