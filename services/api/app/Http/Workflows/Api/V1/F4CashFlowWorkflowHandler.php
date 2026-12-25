@@ -68,6 +68,7 @@ final class F4CashFlowWorkflowHandler
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'account_id' => ['nullable', 'uuid'],
+            'category' => ['nullable', 'string', 'max:80'],
             'outlook_days' => ['nullable', 'integer', 'in:7,14,30,60,90'],
         ]);
         return response()->json(['data' => $object->dashboard($workspaceId, $businessId, $filters)]);
@@ -103,6 +104,7 @@ final class F4CashFlowWorkflowHandler
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'account_id' => ['nullable', 'uuid'],
+            'category' => ['nullable', 'string', 'max:80'],
         ]);
         return response()->json(['data' => $object->transactions($workspaceId, $businessId, $filters)]);
     }
@@ -117,6 +119,7 @@ final class F4CashFlowWorkflowHandler
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'transaction_date' => ['required', 'date_format:Y-m-d'],
+            'category' => ['nullable', 'string', 'max:80'],
             'reference' => ['nullable', 'string', 'max:120'],
             'counterparty_name' => ['nullable', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:500'],
