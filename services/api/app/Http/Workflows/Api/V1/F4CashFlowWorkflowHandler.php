@@ -68,6 +68,7 @@ final class F4CashFlowWorkflowHandler
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'account_id' => ['nullable', 'uuid'],
+            'outlook_days' => ['nullable', 'integer', 'in:7,14,30,60,90'],
         ]);
         return response()->json(['data' => $object->dashboard($workspaceId, $businessId, $filters)]);
     }
