@@ -204,6 +204,10 @@ final class F4CashFlowRepository
             }
             DB::table('f4_bank_statement_lines')->where('workspace_id', $workspaceId)->where('id', $lineId)
                 ->update(['match_status' => 'MATCHED']);
+            if ($cash->business_payment_id !== null) {
+                DB::table('business_payments')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+                    ->where('id', $cash->business_payment_id)->update(['reconciliation_status' => 'RECONCILED']);
+            }
             return DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)->where('id', $matchId)->first();
         });
     }
@@ -222,6 +226,16 @@ final class F4CashFlowRepository
                 ->update(['status' => 'REVERSED', 'reversed_at' => now(), 'reversed_by_user_id' => $userId, 'reversal_reason' => $reason]);
             DB::table('f4_bank_statement_lines')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
                 ->where('id', $line->id)->update(['match_status' => 'UNMATCHED']);
+            $cash = DB::table('f4_cash_transactions')->where('workspace_id', $workspaceId)
+                ->where('business_id', $businessId)->where('id', $match->cash_transaction_id)->first();
+            if ($cash?->business_payment_id !== null) {
+                DB::table('business_payments')->where('workspace_id', $workspaceId)->where('business_id', $businessId)
+                    ->where('id', $cash->business_payment_id)->update([
+                        'reconciliation_status' => 'UNRECONCILED', 'bank_reference' => null, 'bank_date' => null,
+                        'bank_amount' => null, 'reconciled_by_user_id' => null, 'reconciled_at' => null,
+                        'reconciliation_note' => null,
+                    ]);
+            }
             return DB::table('f4_reconciliation_matches')->where('workspace_id', $workspaceId)->where('id', $matchId)->first();
         });
     }
