@@ -630,13 +630,14 @@ class F4CashFlowRepository
 
         $accountsByCurrency = [];
         foreach ($this->accountBalances($workspaceId, $businessId) as $account) {
+            if ($account->status !== 'ACTIVE') continue;
             $currency = $account->currency;
             $accountsByCurrency[$currency] ??= [
-                'opening_cash_balance' => BigDecimal::zero(), 'account_count' => 0, 'incomplete_account_count' => 0,
+                'current_cash_balance' => BigDecimal::zero(), 'account_count' => 0, 'incomplete_account_count' => 0,
             ];
             $accountsByCurrency[$currency]['account_count']++;
             if ($account->balance_complete) {
-                $accountsByCurrency[$currency]['opening_cash_balance'] =
+                $accountsByCurrency[$currency]['current_cash_balance'] =
                     $accountsByCurrency[$currency]['opening_cash_balance']->plus(BigDecimal::of((string) $account->book_balance));
             } else {
                 $accountsByCurrency[$currency]['incomplete_account_count']++;
@@ -648,19 +649,19 @@ class F4CashFlowRepository
         foreach ($currencies as $currency) {
             $due = $totals[$currency] ?? ['due_receivables' => BigDecimal::zero(), 'due_payables' => BigDecimal::zero()];
             $cash = $accountsByCurrency[$currency] ?? [
-                'opening_cash_balance' => BigDecimal::zero(), 'account_count' => 0, 'incomplete_account_count' => 0,
+                'current_cash_balance' => BigDecimal::zero(), 'account_count' => 0, 'incomplete_account_count' => 0,
             ];
             $net = $due['due_receivables']->minus($due['due_payables']);
             $complete = $cash['account_count'] > 0 && $cash['incomplete_account_count'] === 0;
             $row = [
                 'currency' => $currency,
-                'opening_cash_balance' => $complete ? $cash['opening_cash_balance']->toScale(2, RoundingMode::HALF_UP)->__toString() : null,
+                'current_cash_balance' => $complete ? $cash['current_cash_balance']->toScale(2, RoundingMode::HALF_UP)->__toString() : null,
                 'due_receivables' => $due['due_receivables']->toScale(2, RoundingMode::HALF_UP)->__toString(),
                 'due_payables' => $due['due_payables']->toScale(2, RoundingMode::HALF_UP)->__toString(),
                 'net_obligations' => $net->toScale(2, RoundingMode::HALF_UP)->__toString(),
                 'cash_position_complete' => $complete,
                 'projected_closing_cash' => $complete
-                    ? $cash['opening_cash_balance']->plus($net)->toScale(2, RoundingMode::HALF_UP)->__toString()
+                    ? $cash['current_cash_balance']->plus($net)->toScale(2, RoundingMode::HALF_UP)->__toString()
                     : null,
             ];
             $outlook[] = $row;
@@ -673,7 +674,7 @@ class F4CashFlowRepository
             'assumptions' => [
                 'basis' => 'Recorded SALE and PURCHASE invoices with due dates, less posted payment and credit-note allocations.',
                 'settlement_timing' => 'Assumes due invoices settle on their due date; this is not a payment prediction.',
-                'cash_position' => 'Projected closing cash is shown only when every tracked account in that currency has an explicit opening balance.',
+                'cash_position' => 'Projected closing cash is shown only when every active tracked account in that currency has an explicit opening balance plus posted movements.',
                 'exclusions' => ['Unposted invoices', 'Invoices without due dates', 'Manual forecast items', 'Unmatched bank statement lines'],
             ],
         ];
