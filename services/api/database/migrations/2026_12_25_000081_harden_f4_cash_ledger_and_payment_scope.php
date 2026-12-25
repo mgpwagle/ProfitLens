@@ -37,6 +37,8 @@ return new class extends Migration
             $table->dropForeign('fk_f4_cash_tx_revoker');
             $table->dropUnique('uq_f4_cash_tx_reversal');
             $table->dropColumn(['reversal_of_cash_transaction_id', 'reversed_by_user_id', 'reversed_at', 'reversal_reason']);
+            $table->foreign(['workspace_id', 'business_payment_id'], 'fk_f4_cash_tx_payment')
+                ->references(['workspace_id', 'id'])->on('business_payments');
         });
         Schema::table('business_payments', function (Blueprint $table): void {
             $table->dropUnique('uq_business_payment_business_scope');
