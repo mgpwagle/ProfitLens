@@ -286,6 +286,57 @@ class F4CashFlowRepository
         });
     }
 
+    public function statements(string $workspaceId, string $businessId): array
+    {
+        return DB::table('f4_bank_statement_imports')->where('workspace_id', $workspaceId)
+            ->where('business_id', $businessId)->orderByDesc('statement_end')->limit(100)->get()->all();
+    }
+
+    public function statementLines(string $workspaceId, string $businessId, string $statementId): array
+    {
+        return DB::table('f4_bank_statement_lines as l')
+            ->leftJoin('f4_reconciliation_matches as m', function ($join): void {
+                $join->on('m.workspace_id', '=', 'l.workspace_id')
+                    ->on('m.business_id', '=', 'l.business_id')
+                    ->on('m.statement_line_id', '=', 'l.id');
+            })
+            ->leftJoin('f4_cash_transactions as c', function ($join): void {
+                $join->on('c.workspace_id', '=', 'm.workspace_id')
+                    ->on('c.business_id', '=', 'm.business_id')
+                    ->on('c.id', '=', 'm.cash_transaction_id');
+            })
+            ->where('l.workspace_id', $workspaceId)->where('l.business_id', $businessId)
+            ->where('l.statement_import_id', $statementId)
+            ->select('l.*', 'm.id as reconciliation_match_id', 'm.status as reconciliation_status',
+                'm.matched_at', 'm.reversed_at', 'c.id as cash_transaction_id',
+                'c.entry_type as cash_entry_type', 'c.direction as cash_direction',
+                'c.amount as cash_amount', 'c.transaction_date as cash_transaction_date')
+            ->orderBy('l.line_number')->limit(5000)->get()->all();
+    }
+
+    public function reconciliationMatches(string $workspaceId, string $businessId, array $filters = []): array
+    {
+        $query = DB::table('f4_reconciliation_matches as m')
+            ->join('f4_bank_statement_lines as l', function ($join): void {
+                $join->on('l.workspace_id', '=', 'm.workspace_id')
+                    ->on('l.business_id', '=', 'm.business_id')
+                    ->on('l.id', '=', 'm.statement_line_id');
+            })
+            ->join('f4_cash_transactions as c', function ($join): void {
+                $join->on('c.workspace_id', '=', 'm.workspace_id')
+                    ->on('c.business_id', '=', 'm.business_id')
+                    ->on('c.id', '=', 'm.cash_transaction_id');
+            })
+            ->where('m.workspace_id', $workspaceId)->where('m.business_id', $businessId);
+        if (!empty($filters['status'])) $query->where('m.status', $filters['status']);
+        if (!empty($filters['statement_id'])) $query->where('l.statement_import_id', $filters['statement_id']);
+        return $query->select('m.*', 'l.line_number', 'l.posted_on', 'l.description as bank_description',
+            'l.debit_amount', 'l.credit_amount', 'l.bank_reference', 'c.account_id',
+            'c.entry_type', 'c.direction', 'c.amount as cash_amount', 'c.currency as cash_currency',
+            'c.transaction_date as cash_transaction_date')
+            ->orderByDesc('m.matched_at')->limit(1000)->get()->all();
+    }
+
     public function reconcile(string $workspaceId, string $businessId, string $statementId, string $lineId, string $transactionId, string $userId): object
     {
         return DB::transaction(function () use ($workspaceId, $businessId, $statementId, $lineId, $transactionId, $userId): object {
