@@ -59,8 +59,8 @@ final class F2BusinessObjectContractTest extends TestCase
         foreach (['DB::','Schema::','queryTable(','findTable(','TableBusinessObjectRegistry','AuditLogger'] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $bo);
         }
-        $this->assertMatchesRegularExpression('/where\\\\(\'workspace_id\',\\\\s*\\$workspace\\\\)/', $repository);
-        $this->assertMatchesRegularExpression('/where\\\\(\'business_id\',\\\\s*\\$business\\\\)/', $repository);
+        $this->assertMatchesRegularExpression('/where\(\s*[\'\"]workspace_id[\'\"]\s*,\s*\$workspace\s*\)/', $repository);
+        $this->assertMatchesRegularExpression('/where\(\s*[\'\"]business_id[\'\"]\s*,\s*\$business\s*\)/', $repository);
         $this->assertStringContainsString('lockForUpdate()', $repository);
         $this->assertStringContainsString('DB::transaction', $repository);
     }
